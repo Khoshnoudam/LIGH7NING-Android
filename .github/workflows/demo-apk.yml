@@ -28,10 +28,12 @@ jobs:
           python3 tools/prepare-engines.py
           ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --no-daemon
           mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk dist/LIGH7NING-Standalone-0.1.0-alpha.2-ARM64.apk
+          cp app/build/outputs/apk/debug/app-debug.apk dist/LIGH7NING-Standalone-0.1.0-alpha.3.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: LIGH7NING-Standalone-ARM64
+          name: LIGH7NING-Standalone
           path: dist/*.apk
           if-no-files-found: error
           retention-days: 14
+      - name: Install and launch on Android 11 (x86_64)
+        run: bash tools/smoke-emulator.sh dist/LIGH7NING-Standalone-0.1.0-alpha.3.apk

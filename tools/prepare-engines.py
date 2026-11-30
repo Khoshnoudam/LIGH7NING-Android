@@ -13,10 +13,23 @@ import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "app/vendor"
+AETHER_ABIS = {
+    "arm64-v8a": "arm64",
+    "armeabi-v7a": "armv7",
+    "x86_64": "x86_64",
+}
 SOURCES = {
     "aether-android-arm64.tar.gz": (
         "https://github.com/CluvexStudio/Aether/releases/download/v2.4.0/aether-android-arm64.tar.gz",
         "02f1a1d673cf2f3e5592c90ce7ef4d6f03e218d41a333bdd175e0da92ce2073c",
+    ),
+    "aether-android-armv7.tar.gz": (
+        "https://github.com/CluvexStudio/Aether/releases/download/v2.4.0/aether-android-armv7.tar.gz",
+        "13a170d175eab5a64d69c6fa3c174430754f01171d616a00eba0b3598315da1d",
+    ),
+    "aether-android-x86_64.tar.gz": (
+        "https://github.com/CluvexStudio/Aether/releases/download/v2.4.0/aether-android-x86_64.tar.gz",
+        "b8d18baf6b1efe120d04109f819d08ca822c1fafeb3d61297b0e035cf095ae07",
     ),
     "hev-socks5-tunnel.aar": (
         "https://github.com/heiher/hev-socks5-tunnel/releases/download/2.20.0/hev-socks5-tunnel.aar",
@@ -58,23 +71,25 @@ def prepare():
     cached = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else None
     with tempfile.TemporaryDirectory() as temporary:
         scratch = Path(temporary)
-        aether = fetch("aether-android-arm64.tar.gz", cached or scratch)
-        hev = fetch("hev-socks5-tunnel.aar", cached or scratch)
+        sources = cached or scratch
+        hev = fetch("hev-socks5-tunnel.aar", sources)
         data = signed_entries(scratch)
-        abi = OUT / "jni/arm64-v8a"
-        abi.mkdir(parents=True, exist_ok=True)
         assets = OUT / "assets"
-        assets.mkdir(parents=True, exist_ok=True)
-        with tarfile.open(aether) as package:
-            for member, library in (("aether", "libaether.so"), ("pt/psiphon-tunnel-core", "libpsiphon.so")):
-                with package.extractfile(member) as source, (abi / library).open("wb") as destination:
-                    shutil.copyfileobj(source, destination)
-            notices = assets / "licenses"
-            notices.mkdir(exist_ok=True)
-            for member in package.getmembers():
-                if member.isfile() and member.name.startswith("LICENSES/"):
-                    (notices / Path(member.name).name).write_bytes(package.extractfile(member).read())
-            shutil.copyfile(ROOT / "vendor/hev-LICENSE.txt", notices / "HEV-LICENSE.txt")
+        notices = assets / "licenses"
+        notices.mkdir(parents=True, exist_ok=True)
+        for abi, archive_arch in AETHER_ABIS.items():
+            archive = fetch(f"aether-android-{archive_arch}.tar.gz", sources)
+            libraries = OUT / "jni" / abi
+            libraries.mkdir(parents=True, exist_ok=True)
+            with tarfile.open(archive) as package:
+                for member, library in (("aether", "libaether.so"), ("pt/psiphon-tunnel-core", "libpsiphon.so")):
+                    with package.extractfile(member) as source, (libraries / library).open("wb") as destination:
+                        shutil.copyfileobj(source, destination)
+                if abi == "arm64-v8a":
+                    for member in package.getmembers():
+                        if member.isfile() and member.name.startswith("LICENSES/"):
+                            (notices / Path(member.name).name).write_bytes(package.extractfile(member).read())
+        shutil.copyfile(ROOT / "vendor/hev-LICENSE.txt", notices / "HEV-LICENSE.txt")
         shutil.copyfile(hev, OUT / hev.name)
         (assets / "psiphon-servers.txt").write_bytes(data)
 

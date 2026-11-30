@@ -2,6 +2,8 @@ plugins {
     id("com.android.application") version "9.3.1"
 }
 
+val supportedAbis = setOf("arm64-v8a", "armeabi-v7a", "x86_64")
+
 android {
     namespace = "com.ligh7ning.vpn"
     compileSdk = 37
@@ -10,9 +12,9 @@ android {
         applicationId = "com.ligh7ning.vpn"
         minSdk = 29
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.1.0-alpha.2"
-        ndk { abiFilters += "arm64-v8a" }
+        versionCode = 3
+        versionName = "0.1.0-alpha.3"
+        ndk { abiFilters += supportedAbis }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -36,8 +38,9 @@ dependencies {
 tasks.named("preBuild") {
     doFirst {
         check(file("vendor/hev-socks5-tunnel.aar").isFile &&
-            file("vendor/jni/arm64-v8a/libaether.so").isFile &&
-            file("vendor/jni/arm64-v8a/libpsiphon.so").isFile &&
+            supportedAbis.all { abi ->
+                file("vendor/jni/$abi/libaether.so").isFile && file("vendor/jni/$abi/libpsiphon.so").isFile
+            } &&
             file("vendor/assets/psiphon-servers.txt").isFile) {
             "Run python3 tools/prepare-engines.py from the project root before building."
         }
