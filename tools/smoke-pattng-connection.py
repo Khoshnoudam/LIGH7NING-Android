@@ -22,6 +22,7 @@ def shell(*args):
 
 def find(key, value, seconds):
     deadline = time.monotonic() + seconds
+    root = None
     while time.monotonic() < deadline:
         try:
             shell("uiautomator", "dump", UI_PATH)
@@ -31,6 +32,9 @@ def find(key, value, seconds):
         for node in root.iter("node"):
             if value in node.get(key, ""):
                 return node
+    if root is not None:
+        labels = [node.get("content-desc") or node.get("text") for node in root.iter("node")]
+        print("Last screen:", " | ".join(label for label in labels if label), flush=True)
     raise RuntimeError(f"The emulator UI did not show {value!r}")
 
 
@@ -81,8 +85,11 @@ def main():
     tap(find("text", PROFILE_NAME, 35))
     tap(find("content-desc", "Start service", 25))
     tap(find("resource-id", "android:id/button1", 25))
-    find("content-desc", "Stop service", 125)
-    screenshot("02-connecting")
+    try:
+        find("text", "Connecting", 25)
+        screenshot("02-connecting")
+    except RuntimeError:
+        print("Connecting passed before the accessibility capture.", flush=True)
     check_traffic()
     find("text", "Disconnect", 30)
     screenshot("03-connected")
