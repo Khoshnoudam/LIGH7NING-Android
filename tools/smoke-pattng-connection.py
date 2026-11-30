@@ -46,7 +46,7 @@ def main():
     tap(find("content-desc", "Start service", 25))
     tap(find("resource-id", "android:id/button1", 25))
     find("content-desc", "Stop service", 125)
-    tap(find("content-desc", "Check connectivity", 25))
+    tap(find("content-desc", "Tap to check connection", 25))
     find("content-desc", "Connection succeeded in", 60)
     print("LIGH7NING Aether live connection validated.")
 
