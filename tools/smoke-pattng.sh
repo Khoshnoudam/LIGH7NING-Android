@@ -15,7 +15,10 @@ sudo chmod a+rw /dev/kvm
   -no-snapshot -gpu swiftshader >"$build_dir/emulator.log" 2>&1 &
 emulator_pid=$!
 cleanup() {
-  if [[ $? != 0 ]]; then tail -80 "$build_dir/emulator.log"; fi
+  if [[ $? != 0 ]]; then
+    adb logcat -b crash -d -t 100 || true
+    tail -35 "$build_dir/emulator.log"
+  fi
   adb emu kill >/dev/null 2>&1 || kill "$emulator_pid" 2>/dev/null || true
   rm -rf "$build_dir"
 }
@@ -34,8 +37,12 @@ adb shell getprop ro.product.cpu.abi | tr -d '\r' | grep -Fx x86_64
 for apk in "$@"; do
   adb install "$apk"
 done
-adb shell am start -W -n "$app/com.v2ray.ang.ui.mobile.main.MainActivity" | tee /dev/stderr | grep '^Status: ok'
-sleep 3
+adb shell am start -n "$app/com.v2ray.ang.ui.mobile.main.MainActivity"
+deadline=$((SECONDS + 40))
+until adb shell pidof "$app"; do
+  if (( SECONDS >= deadline )); then exit 1; fi
+  sleep 2
+done
 adb shell pidof "$app"
 package_path="$(adb shell pm path "$app" | tr -d '\r')"
 native_dir="${package_path#package:}"
@@ -44,5 +51,6 @@ adb shell run-as "$app" /system/bin/toybox setsid "$native_dir/libaether.so" --v
 
 # Network availability is external to the build. Keep the APK even if the live check fails.
 if ! timeout 300 python3 tools/smoke-pattng-connection.py; then
+  adb logcat -b crash -d -t 100 || true
   echo '::warning::The Aether connection with the sample profile was not verified on this runner.'
 fi

@@ -6,6 +6,7 @@ on:
     paths-ignore:
       - .github/workflows/build.yml
       - tools/smoke-pattng-connection.py
+      - tools/smoke-pattng.sh
   workflow_dispatch:
     inputs:
       artifact_run_id:
