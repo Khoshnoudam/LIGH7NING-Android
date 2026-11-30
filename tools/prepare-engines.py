@@ -83,7 +83,8 @@ def build_hev(scratch, aar):
     with zipfile.ZipFile(aar) as java_api:
         (OUT / "hev-socks5-tunnel.jar").write_bytes(java_api.read("classes.jar"))
     for abi in AETHER_ABIS:
-        shutil.copyfile(scratch / "libs" / abi / "libhev-socks5-tunnel.so", OUT / "jni" / abi)
+        library = "libhev-socks5-tunnel.so"
+        shutil.copyfile(scratch / "libs" / abi / library, OUT / "jni" / abi / library)
 
 
 def prepare():
