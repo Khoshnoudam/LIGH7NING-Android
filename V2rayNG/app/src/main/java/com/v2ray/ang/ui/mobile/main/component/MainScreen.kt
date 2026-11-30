@@ -22,6 +22,7 @@ import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.LaunchedEffect
@@ -40,6 +41,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
@@ -121,18 +123,21 @@ fun MainScreen(
     }
 
     // The storm is dark in both app themes. Restore system icon contrast when opening the profile list.
-    DisposableEffect(showProfiles, context) {
-        val window = (context as? Activity)?.window
-        val controller = window?.let { WindowCompat.getInsetsController(it, it.decorView) }
+    val view = LocalView.current
+    val window = (view.context as? Activity)?.window
+    val controller = remember(window, view) { window?.let { WindowCompat.getInsetsController(it, view) } }
+    DisposableEffect(showProfiles, controller) {
         val previousStatus = controller?.isAppearanceLightStatusBars
         val previousNavigation = controller?.isAppearanceLightNavigationBars
-        if (!showProfiles) {
-            controller?.isAppearanceLightStatusBars = false
-            controller?.isAppearanceLightNavigationBars = false
-        }
         onDispose {
             if (previousStatus != null) controller?.isAppearanceLightStatusBars = previousStatus
             if (previousNavigation != null) controller?.isAppearanceLightNavigationBars = previousNavigation
+        }
+    }
+    SideEffect {
+        if (!showProfiles) {
+            controller?.isAppearanceLightStatusBars = false
+            controller?.isAppearanceLightNavigationBars = false
         }
     }
     var showSearch by rememberSaveable { mutableStateOf(false) }

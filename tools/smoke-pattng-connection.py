@@ -43,14 +43,13 @@ def screenshot(name):
     folder = Path(os.environ.get("STORM_SCREENSHOTS", "storm-screenshots"))
     folder.mkdir(exist_ok=True)
     path = folder / (name + ".png")
+    remote = "/sdcard/ligh7ning-screenshot.png"
     try:
-        with path.open("wb") as output:
-            subprocess.run(["adb", "exec-out", "screencap", "-p"], check=True, stdout=output, timeout=12)
+        subprocess.run(["adb", "shell", "screencap", "-p", remote], check=True, timeout=35)
+        subprocess.run(["adb", "pull", remote, str(path)], check=True, timeout=25)
     except subprocess.SubprocessError:
-        # Some graphics runners send the complete PNG before the capture process returns.
-        if not path.read_bytes().endswith(b"IEND\xaeB`\x82"):
-            path.unlink(missing_ok=True)
-            print(f"::warning::Unable to capture {name}")
+        path.unlink(missing_ok=True)
+        print(f"::warning::Unable to capture {name}")
 
 
 def check_traffic():
