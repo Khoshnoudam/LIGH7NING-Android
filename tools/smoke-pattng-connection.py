@@ -1,4 +1,4 @@
-"""Exercise profile import and the app's connectivity check on a fresh emulator."""
+"""Exercise profile import, VPN startup, and HTTPS through the app on a fresh emulator."""
 
 import re
 import shlex
@@ -37,6 +37,24 @@ def tap(node):
     shell("input", "tap", str((left + right) // 2), str((top + bottom) // 2))
 
 
+def check_traffic():
+    port = subprocess.check_output(["adb", "forward", "tcp:0", "tcp:10808"], text=True).strip()
+    try:
+        deadline = time.monotonic() + 50
+        while time.monotonic() < deadline:
+            response = subprocess.run(
+                ["curl", "--noproxy", "", "--socks5-hostname", f"127.0.0.1:{port}", "--fail",
+                 "--silent", "--connect-timeout", "5", "--max-time", "10",
+                 "-o", "/dev/null", "https://www.cloudflare.com/cdn-cgi/trace"],
+            )
+            if response.returncode == 0:
+                return
+            time.sleep(1)
+        raise RuntimeError("HTTPS did not pass through the app's SOCKS listener.")
+    finally:
+        subprocess.run(["adb", "forward", "--remove", f"tcp:{port}"], check=False)
+
+
 def main():
     profile = ("aether://?protocol=masque&scan=balanced&ip=v4&transport=h2"
                f"&psiphon=chain&psiphon_mode=auto#{PROFILE_NAME}")
@@ -46,8 +64,7 @@ def main():
     tap(find("content-desc", "Start service", 25))
     tap(find("resource-id", "android:id/button1", 25))
     find("content-desc", "Stop service", 125)
-    tap(find("content-desc", "Tap to check connection", 25))
-    find("content-desc", "Connection succeeded in", 60)
+    check_traffic()
     print("LIGH7NING Aether live connection validated.")
 
 

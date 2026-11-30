@@ -3,13 +3,23 @@ name: Build LIGH7NING PattNG base
 on:
   push:
     branches: [pattng/ligh7ning-base]
+    paths-ignore:
+      - .github/workflows/build.yml
+      - tools/smoke-pattng-connection.py
   workflow_dispatch:
+    inputs:
+      artifact_run_id:
+        description: Build run ID for optional re-testing of an existing APK
+        required: false
+        type: string
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   build:
+    if: ${{ !inputs.artifact_run_id }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -39,4 +49,24 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Install and launch on Android 10 (x86_64)
+        run: bash tools/smoke-pattng.sh dist/LIGH7NING_*_universal.apk
+
+  verify-existing:
+    if: ${{ inputs.artifact_run_id }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+      - uses: android-actions/setup-android@v4
+        with:
+          log-accepted-android-sdk-licenses: false
+          cmdline-tools-version: '14742923'
+          packages: 'platform-tools'
+      - uses: actions/download-artifact@v8
+        with:
+          name: LIGH7NING-PattNG-Universal
+          path: dist
+          run-id: ${{ inputs.artifact_run_id }}
+          github-token: ${{ github.token }}
+      - name: Install and verify the existing APKs
         run: bash tools/smoke-pattng.sh dist/LIGH7NING_*_universal.apk
