@@ -46,11 +46,14 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.v2ray.ang.R
+import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.dto.entities.ServersCache
+import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.extension.toSpeedString
 import com.v2ray.ang.dto.DashboardTraffic
 import kotlinx.coroutines.delay
@@ -179,7 +182,7 @@ private fun StormHeader(
 @Composable
 private fun HeaderIcon(mark: IconMark, description: String, tint: Color, onClick: () -> Unit) {
     Box(
-        Modifier.size(43.dp, 48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick)
+        Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center
     ) { StormIcon(mark, tint, Modifier.size(20.dp)) }
@@ -394,4 +397,40 @@ private fun StormIcon(mark: IconMark, color: Color, modifier: Modifier, checked:
             }
         }
     }
+}
+
+
+@Preview(name = "Storm · Disconnected", widthDp = 393, heightDp = 852)
+@Composable
+private fun StormDisconnectedPreview() = StormDashboardPreview(StormPhase.OFF)
+
+@Preview(name = "Storm · Connecting", widthDp = 393, heightDp = 852)
+@Composable
+private fun StormConnectingPreview() = StormDashboardPreview(StormPhase.CONNECTING)
+
+@Preview(name = "Storm · Connected", widthDp = 393, heightDp = 852)
+@Composable
+private fun StormConnectedPreview() = StormDashboardPreview(StormPhase.CONNECTED)
+
+@Composable
+private fun StormDashboardPreview(phase: StormPhase) {
+    val profile = ProfileItem.create(EConfigType.AETHER).apply {
+        remarks = "United States"
+        server = "192.0.2.42"
+        aetherPsiphonRegion = "US"
+    }
+    StormDashboard(
+        phase = phase,
+        statusDetail = null,
+        profile = ServersCache("preview", profile, 86),
+        traffic = DashboardTraffic(upload = 7_550_000, download = 9_550_000),
+        connectedAt = SystemClock.elapsedRealtime() - 3_230_000,
+        isRunning = phase != StormPhase.OFF,
+        onToggle = {},
+        onProfiles = {},
+        onSettings = {},
+        onDonate = {},
+        onInsights = {},
+        onAbout = {},
+    )
 }

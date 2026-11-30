@@ -273,7 +273,7 @@ fun MainScreen(
                 connectedAt = connectedAt.takeIf { it > 0L },
                 isRunning = isRunning,
                 onToggle = {
-                    if (!isRunning && selectedGuid == null) {
+                    if (!isRunning && selectedGuid.isNullOrBlank()) {
                         showProfiles = true
                     } else if (!requestedConnection || isRunning) {
                         if (!isRunning) requestedConnection = true
@@ -286,7 +286,8 @@ fun MainScreen(
                 onInsights = { showConnectionInfo = true },
                 onAbout = { onNavigate(MainDestination.About) },
             )
-        } else {
+            return@ModalNavigationDrawer
+        }
         Scaffold(
             contentWindowInsets = ScaffoldDefaults.contentWindowInsets,
             topBar = {
@@ -402,7 +403,6 @@ fun MainScreen(
                         .onSizeChanged { bottomBarHeightPx = it.height }
                 )
             }
-        }
         }
     }
 }

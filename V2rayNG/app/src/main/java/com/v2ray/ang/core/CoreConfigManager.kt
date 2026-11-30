@@ -154,19 +154,17 @@ object CoreConfigManager {
             result.aetherCore = dependency.core
         }
 
-        // Inject or remove traffic statistics configuration based on user preference
-        if (MmkvManager.decodeSettingsBool(AppConfig.PREF_SPEED_ENABLED) == true) {
+        // A running session also feeds the dashboard when notification speed is disabled.
+        if (routeAether || MmkvManager.decodeSettingsBool(AppConfig.PREF_SPEED_ENABLED)) {
             if (!json.has("stats")) {
                 json.add("stats", JsonObject())
             }
-            if (!json.has("policy")) {
-                val policyObj = JsonObject()
-                val systemObj = JsonObject()
-                systemObj.addProperty("statsOutboundUplink", true)
-                systemObj.addProperty("statsOutboundDownlink", true)
-                policyObj.add("system", systemObj)
-                json.add("policy", policyObj)
-            }
+            val policy = json.get("policy")?.takeIf { it.isJsonObject }?.asJsonObject
+                ?: JsonObject().also { json.add("policy", it) }
+            val system = policy.get("system")?.takeIf { it.isJsonObject }?.asJsonObject
+                ?: JsonObject().also { policy.add("system", it) }
+            system.addProperty("statsOutboundUplink", true)
+            system.addProperty("statsOutboundDownlink", true)
         } else {
             json.remove("stats")
             // Keep user-defined policy levels, only strip the stats-related system block
@@ -319,7 +317,7 @@ object CoreConfigManager {
         }
 
         applyObservability(v2rayConfig, balancerStrategies)
-        applySpeedDisabled(v2rayConfig)
+        // Keep the template's outbound counters for the dashboard. Speed tests strip them below.
         resolveOutboundDomainsToHosts(v2rayConfig)
 
         return v2rayConfig
@@ -1143,16 +1141,6 @@ object CoreConfigManager {
                     mux = null
                 )
             )
-        }
-    }
-
-    /**
-     * Remove speed-test runtime sections when the feature is disabled.
-     */
-    private fun applySpeedDisabled(v2rayConfig: V2rayConfig) {
-        if (MmkvManager.decodeSettingsBool(AppConfig.PREF_SPEED_ENABLED) != true) {
-            v2rayConfig.stats = null
-            v2rayConfig.policy?.system = null
         }
     }
 

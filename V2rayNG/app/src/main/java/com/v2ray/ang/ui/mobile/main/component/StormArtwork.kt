@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import com.v2ray.ang.R
@@ -97,25 +98,34 @@ internal fun StormWeather(
                 val x = ((streak.x + .32f * (1f - y / size.height)) % 1f) * (size.width * 1.10f)
                 val start = Offset(x, y)
                 val end = Offset(x - size.width * streak.length * .44f, y + size.height * streak.length)
-                drawLine(Brush.linearGradient(listOf(Color.Transparent,
-                    Color(0xFFA8DAFA).copy(alpha = streak.alpha * (1f - .23f * heat))), start, end),
+                drawLine(Color(0xFFA8DAFA).copy(alpha = streak.alpha * (1f - .23f * heat)),
                     start, end, strokeWidth = (.75f + streak.alpha) * density)
             }
 
             // The discharge stays local to the ring and never flashes the full screen.
             if (heat > .015f) {
                 val pulse = (.48f + .34f * sin(time * 2f * PI.toFloat())).coerceIn(0f, 1f)
-                bolts.forEachIndexed { index, bolt ->
-                    val wave = .55f + .45f * sin(2f * PI.toFloat() * (time + index * .173f))
-                    drawBolt(bolt, eye, size.width, heat * pulse * wave)
+                val width = size.width
+                withTransform({
+                    translate(eye.x, eye.y)
+                    scale(width, width, pivot = Offset.Zero)
+                }) {
+                    bolts.forEachIndexed { index, bolt ->
+                        val wave = .55f + .45f * sin(2f * PI.toFloat() * (time + index * .173f))
+                        drawBolt(bolt, density / width, heat * pulse * wave)
+                    }
                 }
             }
         }
     }
 }
 
-private fun buildBolts(): List<List<Offset>> {
+private fun buildBolts(): List<Path> {
     val random = Random(775)
+    fun line(points: List<Offset>) = Path().apply {
+        moveTo(points.first().x, points.first().y)
+        for (i in 1 until points.size) lineTo(points[i].x, points[i].y)
+    }
     return buildList {
         repeat(11) { index ->
             val angle = (index / 11f) * PI.toFloat() * 2f + (random.nextFloat() - .5f) * .27f
@@ -125,28 +135,24 @@ private fun buildBolts(): List<List<Offset>> {
                 val direction = angle + (random.nextFloat() - .5f) * .32f
                 Offset(cos(direction) * radius, sin(direction) * radius)
             }
-            add(branch)
+            add(line(branch))
             listOf(3, 6).forEach { join ->
                 val start = branch[join]
                 val fork = angle + if (join == 3) .87f else -.74f
-                add(listOf(start) + List(5) { step ->
+                add(line(listOf(start) + List(5) { step ->
                     val radius = (step + 1) * .024f
                     val shifted = fork + (random.nextFloat() - .5f) * .6f
                     start + Offset(cos(shifted) * radius, sin(shifted) * radius)
-                })
+                }))
             }
         }
     }
 }
 
-private fun DrawScope.drawBolt(points: List<Offset>, center: Offset, scale: Float, strength: Float) {
-    val path = Path().apply {
-        moveTo(center.x + points.first().x * scale, center.y + points.first().y * scale)
-        points.drop(1).forEach { point -> lineTo(center.x + point.x * scale, center.y + point.y * scale) }
-    }
-    drawPath(path, StormGold.copy(alpha = strength * .18f), style = Stroke(7f * density, cap = StrokeCap.Round))
-    drawPath(path, Color(0xFFFF9400).copy(alpha = strength * .63f), style = Stroke(2.4f * density))
-    drawPath(path, Color(0xFFFFE39A).copy(alpha = strength), style = Stroke(.95f * density))
+private fun DrawScope.drawBolt(path: Path, strokeScale: Float, strength: Float) {
+    drawPath(path, StormGold.copy(alpha = strength * .18f), style = Stroke(7f * strokeScale, cap = StrokeCap.Round))
+    drawPath(path, Color(0xFFFF9400).copy(alpha = strength * .63f), style = Stroke(2.4f * strokeScale))
+    drawPath(path, Color(0xFFFFE39A).copy(alpha = strength), style = Stroke(.95f * strokeScale))
 }
 
 @Composable
