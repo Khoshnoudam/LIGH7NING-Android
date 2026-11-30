@@ -7,6 +7,7 @@ import com.v2ray.ang.dto.LocateTarget
 import com.v2ray.ang.dto.RealPingResult
 import com.v2ray.ang.dto.entities.ProfileItem
 import java.util.UUID
+import com.v2ray.ang.dto.DashboardTraffic
 
 /** Locale-neutral state formatted only when it reaches the main UI. */
 sealed interface MainStatus {
@@ -109,6 +110,7 @@ sealed class MainServiceEvent {
     data class StateStartFailure(val message: String? = null) : MainServiceEvent()
     data class StateConnecting(val message: String) : MainServiceEvent()
     data object StateStopSuccess : MainServiceEvent()
+    internal data class Traffic(val sample: DashboardTraffic) : MainServiceEvent()
     data class MeasureDelayResult(val result: ConnectionTestResult, val requestId: String) : MainServiceEvent()
     data class MeasureDelayCancelled(val requestId: String) : MainServiceEvent()
     data class MeasureConfigSuccess(val result: RealPingResult, val requestId: String) : MainServiceEvent()

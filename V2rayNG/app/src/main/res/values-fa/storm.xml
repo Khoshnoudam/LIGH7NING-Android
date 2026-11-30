@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storm_status">وضعیت اتصال</string>
+    <string name="storm_off">قطع است</string>
+    <string name="storm_connected">متصل است</string>
+    <string name="storm_connecting">در حال اتصال</string>
+    <string name="storm_connect">برای اتصال لمس کن</string>
+    <string name="storm_disconnect">قطع اتصال</string>
+    <string name="storm_download">دانلود</string>
+    <string name="storm_upload">آپلود</string>
+    <string name="storm_profiles">پروفایل‌ها</string>
+    <string name="storm_choose_profile">انتخاب پروفایل</string>
+    <string name="storm_insights">جزئیات اتصال</string>
+    <string name="storm_home">خانه</string>
+</resources>

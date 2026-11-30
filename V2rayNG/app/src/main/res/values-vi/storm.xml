@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storm_status">Trạng thái kết nối</string>
+    <string name="storm_off">Chưa kết nối</string>
+    <string name="storm_connected">Đã kết nối</string>
+    <string name="storm_connecting">Đang kết nối</string>
+    <string name="storm_connect">Chạm để kết nối</string>
+    <string name="storm_disconnect">Ngắt kết nối</string>
+    <string name="storm_download">Tải xuống</string>
+    <string name="storm_upload">Tải lên</string>
+    <string name="storm_profiles">Hồ sơ</string>
+    <string name="storm_choose_profile">Chọn hồ sơ</string>
+    <string name="storm_insights">Chi tiết kết nối</string>
+    <string name="storm_home">Trang chủ</string>
+</resources>

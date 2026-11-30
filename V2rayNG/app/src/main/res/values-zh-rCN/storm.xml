@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storm_status">连接状态</string>
+    <string name="storm_off">未连接</string>
+    <string name="storm_connected">已连接</string>
+    <string name="storm_connecting">正在连接</string>
+    <string name="storm_connect">点击连接</string>
+    <string name="storm_disconnect">断开连接</string>
+    <string name="storm_download">下载</string>
+    <string name="storm_upload">上传</string>
+    <string name="storm_profiles">配置</string>
+    <string name="storm_choose_profile">选择配置</string>
+    <string name="storm_insights">连接详情</string>
+    <string name="storm_home">首页</string>
+</resources>

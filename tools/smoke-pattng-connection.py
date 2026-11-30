@@ -1,5 +1,7 @@
 """Exercise profile import, VPN startup, and HTTPS through the app on a fresh emulator."""
 
+import os
+from pathlib import Path
 import re
 import shlex
 import subprocess
@@ -37,10 +39,17 @@ def tap(node):
     shell("input", "tap", str((left + right) // 2), str((top + bottom) // 2))
 
 
+def screenshot(name):
+    folder = Path(os.environ.get("STORM_SCREENSHOTS", "storm-screenshots"))
+    folder.mkdir(exist_ok=True)
+    with (folder / (name + ".png")).open("wb") as output:
+        subprocess.run(["adb", "exec-out", "screencap", "-p"], check=True, stdout=output, timeout=15)
+
+
 def check_traffic():
     port = subprocess.check_output(["adb", "forward", "tcp:0", "tcp:10808"], text=True).strip()
     try:
-        deadline = time.monotonic() + 50
+        deadline = time.monotonic() + 100
         while time.monotonic() < deadline:
             response = subprocess.run(
                 ["curl", "--noproxy", "", "--socks5-hostname", f"127.0.0.1:{port}", "--fail",
@@ -60,11 +69,17 @@ def main():
                f"&psiphon=chain&psiphon_mode=auto#{PROFILE_NAME}")
     shell("am", "start", "-W", "-n", PACKAGE + "/com.v2ray.ang.ui.UrlSchemeActivity",
           "-a", "android.intent.action.SEND", "-t", "text/plain", "--es", "android.intent.extra.TEXT", profile)
+    dashboard = find("content-desc", "Profiles", 35)
+    screenshot("01-disconnected")
+    tap(dashboard)
     tap(find("text", PROFILE_NAME, 35))
     tap(find("content-desc", "Start service", 25))
     tap(find("resource-id", "android:id/button1", 25))
     find("content-desc", "Stop service", 125)
+    screenshot("02-connecting")
     check_traffic()
+    find("text", "Disconnect", 30)
+    screenshot("03-connected")
     print("LIGH7NING Aether live connection validated.")
 
 

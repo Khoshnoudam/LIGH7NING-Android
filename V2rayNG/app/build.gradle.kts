@@ -17,8 +17,8 @@ android {
         applicationId = "com.ligh7ning.pattngbase"
         minSdk = 29
         targetSdk = 37
-        versionCode = 763
-        versionName = (project.findProperty("pattngVersion") as? String)?.takeIf { it.isNotBlank() } ?: "2.4.3-ligh7ning.1"
+        versionCode = 764
+        versionName = (project.findProperty("pattngVersion") as? String)?.takeIf { it.isNotBlank() } ?: "2.4.3-ligh7ning.2"
 
         val abiFilterList = (properties["ABI_FILTERS"] as? String)?.split(';')
         splits {

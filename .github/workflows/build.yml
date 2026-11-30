@@ -2,7 +2,7 @@ name: Build LIGH7NING PattNG base
 
 on:
   push:
-    branches: [pattng/ligh7ning-base]
+    branches: [pattng/ligh7ning-base, ui/ligh7ning-storm]
     paths-ignore:
       - .github/workflows/build.yml
       - tools/smoke-pattng-connection.py
@@ -50,6 +50,12 @@ jobs:
           retention-days: 30
       - name: Install and launch on Android 10 (x86_64)
         run: bash tools/smoke-pattng.sh dist/LIGH7NING_*_universal.apk
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: LIGH7NING-Storm-Screenshots
+          path: storm-screenshots/*.png
+          if-no-files-found: ignore
 
   verify-existing:
     if: ${{ inputs.artifact_run_id }}
@@ -70,3 +76,9 @@ jobs:
           github-token: ${{ github.token }}
       - name: Install and verify the existing APKs
         run: bash tools/smoke-pattng.sh dist/LIGH7NING_*_universal.apk
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: LIGH7NING-Storm-Screenshots
+          path: storm-screenshots/*.png
+          if-no-files-found: ignore

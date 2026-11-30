@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storm_status">সংযোগের অবস্থা</string>
+    <string name="storm_off">সংযুক্ত নয়</string>
+    <string name="storm_connected">সংযুক্ত</string>
+    <string name="storm_connecting">সংযোগ হচ্ছে</string>
+    <string name="storm_connect">সংযোগ করতে চাপুন</string>
+    <string name="storm_disconnect">সংযোগ বিচ্ছিন্ন করুন</string>
+    <string name="storm_download">ডাউনলোড</string>
+    <string name="storm_upload">আপলোড</string>
+    <string name="storm_profiles">প্রোফাইল</string>
+    <string name="storm_choose_profile">প্রোফাইল বেছে নিন</string>
+    <string name="storm_insights">সংযোগের বিবরণ</string>
+    <string name="storm_home">হোম</string>
+</resources>

@@ -15,6 +15,8 @@ import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.extension.delay
 import com.v2ray.ang.extension.toSpeedString
 import com.v2ray.ang.helper.NotificationHelper
+import com.v2ray.ang.helper.MessageHelper
+import com.v2ray.ang.dto.DashboardTraffic
 import com.v2ray.ang.ui.mobile.main.MainActivity
 import com.v2ray.ang.util.LogUtil
 import kotlinx.coroutines.CoroutineScope
@@ -63,14 +65,14 @@ object NotificationManager {
      * @param currentConfig The current profile configuration.
      */
     fun startSpeedNotification() {
-        if (MmkvManager.decodeSettingsBool(AppConfig.PREF_SPEED_ENABLED) != true) return
+        val showNotificationSpeed = MmkvManager.decodeSettingsBool(AppConfig.PREF_SPEED_ENABLED)
         if (speedNotificationJob != null || CoreServiceManager.isRunning() == false) return
 
         var lastZeroSpeed = false
 
         speedNotificationJob = CoroutineScope(Dispatchers.IO).launch {
             while (isActive) {
-                lastZeroSpeed = updateSpeedNotificationOnce(lastZeroSpeed)
+                lastZeroSpeed = updateSpeedNotificationOnce(lastZeroSpeed, showNotificationSpeed)
                 delay(QUERY_INTERVAL_MS)
             }
         }
@@ -247,7 +249,7 @@ object NotificationManager {
      * @param lastZeroSpeed The previous zero speed state.
      * @return The current zero speed state.
      */
-    private fun updateSpeedNotificationOnce(lastZeroSpeed: Boolean): Boolean {
+    private fun updateSpeedNotificationOnce(lastZeroSpeed: Boolean, showNotificationSpeed: Boolean): Boolean {
         val queryTime = System.currentTimeMillis()
         val sinceLastQueryIn = (queryTime - lastQueryTime)
 
@@ -290,6 +292,15 @@ object NotificationManager {
         val directTotal = directUplink + directDownlink
         val zeroSpeed = proxyTotal + directTotal == 0L
         if (!zeroSpeed || !lastZeroSpeed) {
+            val upload = proxyUplink / sinceLastQueryInSeconds
+            val download = proxyDownlink / sinceLastQueryInSeconds
+            getService()?.let { service ->
+                MessageHelper.sendMsg2UI(service, AppConfig.MSG_DASHBOARD_TRAFFIC, DashboardTraffic(upload.toLong(), download.toLong()))
+            }
+            if (!showNotificationSpeed) {
+                lastQueryTime = queryTime
+                return zeroSpeed
+            }
             val text = StringBuilder()
             appendSpeedString(
                 text, AppConfig.TAG_PROXY,

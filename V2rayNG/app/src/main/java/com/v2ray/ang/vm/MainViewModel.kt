@@ -26,6 +26,7 @@ import com.v2ray.ang.extension.matchesPattern
 import com.v2ray.ang.extension.moveItem
 import com.v2ray.ang.handler.AngConfigManager
 import com.v2ray.ang.ui.mobile.main.MainAction
+import com.v2ray.ang.dto.DashboardTraffic
 import com.v2ray.ang.ui.mobile.main.MainServiceEvent
 import com.v2ray.ang.ui.mobile.main.MainStatus
 import com.v2ray.ang.ui.mobile.main.MainTestRequests
@@ -179,6 +180,9 @@ class MainViewModel(
 
     internal suspend fun awaitInitialProfilePage() = initialPageReady.await()
 
+    private val _dashboardTraffic = MutableStateFlow(DashboardTraffic())
+    internal val dashboardTraffic = _dashboardTraffic.asStateFlow()
+
     // ---------- Service events ----------
     init {
         collectServiceEvents()
@@ -191,6 +195,10 @@ class MainViewModel(
                 handleServiceEvent(event)
             }
         }
+    }
+
+    internal suspend fun dashboardProfile(guid: String): ServersCache? = withContext(Dispatchers.IO) {
+        decodeServerConfig(guid)?.let { ServersCache(guid, it, decodeAffiliationInfo(guid)?.testDelayMillis ?: 0L) }
     }
 
     private fun handleServiceEvent(event: MainServiceEvent) {
@@ -220,6 +228,7 @@ class MainViewModel(
             }
 
             MainServiceEvent.StateStopSuccess -> updateRunningState(false)
+            is MainServiceEvent.Traffic -> if (uiState.value.isRunning) _dashboardTraffic.value = event.sample
             is MainServiceEvent.MeasureDelayResult -> {
                 // PattNG: the delay, then the IP lookup, of this request only; a late reply to an older one changes nothing.
                 if (!uiState.value.isRunning || !testRequests.answerCurrent(event.requestId)) return
@@ -1108,6 +1117,7 @@ class MainViewModel(
 
     // ---------- Running state ----------
     private fun updateRunningState(running: Boolean, clearTestingText: Boolean = true) {
+        if (!running) _dashboardTraffic.value = DashboardTraffic()
         if (!running || clearTestingText) testRequests.invalidateCurrent()
         _uiState.update { state ->
             state.copy(

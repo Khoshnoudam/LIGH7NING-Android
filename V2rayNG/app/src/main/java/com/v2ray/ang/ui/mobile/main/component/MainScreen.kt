@@ -1,5 +1,8 @@
 package com.v2ray.ang.ui.mobile.main.component
 
+import android.app.Activity
+import android.os.SystemClock
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -9,12 +12,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -33,15 +42,19 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.ProfileItem
+import com.v2ray.ang.dto.entities.ServersCache
 import com.v2ray.ang.extension.toastError
 import com.v2ray.ang.vm.MainViewModel
 import com.v2ray.ang.ui.mobile.compose.LocalDarkTheme
 import com.v2ray.ang.ui.mobile.compose.QRCodeDialog
 import com.v2ray.ang.ui.mobile.compose.SubscriptionUpdateDialog
 import com.v2ray.ang.ui.mobile.main.MainAction
+import com.v2ray.ang.ui.mobile.main.MainStatus
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
@@ -76,6 +89,52 @@ fun MainScreen(
     val isDarkTheme = LocalDarkTheme.current
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
+    var showProfiles by rememberSaveable { mutableStateOf(false) }
+    var showConnectionInfo by rememberSaveable { mutableStateOf(false) }
+    var requestedConnection by remember { mutableStateOf(false) }
+    val traffic by mainViewModel.dashboardTraffic.collectAsStateWithLifecycle()
+
+    val selectedGroup = remember(uiState.selectedGroupId) { mainViewModel.serverGroupState(uiState.selectedGroupId) }
+    val groupState by selectedGroup.collectAsStateWithLifecycle()
+    val selectedProfile by produceState<ServersCache?>(null, selectedGuid, groupState) {
+        value = selectedGuid?.let { guid ->
+            groupState.servers.firstOrNull { it.guid == guid } ?: mainViewModel.dashboardProfile(guid)
+        }
+    }
+    val daemonConnecting = uiState.status is MainStatus.Connecting
+    val phase = when {
+        daemonConnecting || requestedConnection -> StormPhase.CONNECTING
+        isRunning -> StormPhase.CONNECTED
+        else -> StormPhase.OFF
+    }
+    // Show immediate touch feedback while the daemon accepts the start command, then follow its events.
+    LaunchedEffect(requestedConnection, isRunning) {
+        if (requestedConnection) {
+            if (!isRunning) delay(1400)
+            requestedConnection = false
+        }
+    }
+    var connectedAt by rememberSaveable { mutableLongStateOf(0L) }
+    LaunchedEffect(phase) {
+        if (phase == StormPhase.CONNECTED && connectedAt == 0L) connectedAt = SystemClock.elapsedRealtime()
+        if (phase != StormPhase.CONNECTED) connectedAt = 0L
+    }
+
+    // The storm is dark in both app themes. Restore system icon contrast when opening the profile list.
+    DisposableEffect(showProfiles, context) {
+        val window = (context as? Activity)?.window
+        val controller = window?.let { WindowCompat.getInsetsController(it, it.decorView) }
+        val previousStatus = controller?.isAppearanceLightStatusBars
+        val previousNavigation = controller?.isAppearanceLightNavigationBars
+        if (!showProfiles) {
+            controller?.isAppearanceLightStatusBars = false
+            controller?.isAppearanceLightNavigationBars = false
+        }
+        onDispose {
+            if (previousStatus != null) controller?.isAppearanceLightStatusBars = previousStatus
+            if (previousNavigation != null) controller?.isAppearanceLightNavigationBars = previousNavigation
+        }
+    }
     var showSearch by rememberSaveable { mutableStateOf(false) }
     val searchQuery = uiState.searchQuery
     var showDelAllConfirm by remember { mutableStateOf(false) }
@@ -168,6 +227,31 @@ fun MainScreen(
         )
     }
 
+    if (showConnectionInfo) {
+        AlertDialog(
+            onDismissRequest = { showConnectionInfo = false },
+            title = { Text(stringResource(R.string.storm_insights)) },
+            text = { Text(displayText) },
+            confirmButton = {
+                TextButton(
+                    onClick = { onAction(MainAction.TestCurrentServer) },
+                    enabled = phase == StormPhase.CONNECTED && !uiState.isTesting
+                ) { Text(stringResource(R.string.connection_test_pending)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showConnectionInfo = false }) { Text(stringResource(android.R.string.cancel)) }
+            },
+        )
+    }
+    BackHandler(showProfiles && drawerState.isClosed) {
+        if (showSearch) {
+            onAction(MainAction.Search(""))
+            showSearch = false
+        } else {
+            showProfiles = false
+        }
+    }
+
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
@@ -180,6 +264,29 @@ fun MainScreen(
             )
         }
     ) {
+        if (!showProfiles) {
+            StormDashboard(
+                phase = phase,
+                statusDetail = (uiState.status as? MainStatus.Connecting)?.message,
+                profile = selectedProfile,
+                traffic = traffic,
+                connectedAt = connectedAt.takeIf { it > 0L },
+                isRunning = isRunning,
+                onToggle = {
+                    if (!isRunning && selectedGuid == null) {
+                        showProfiles = true
+                    } else if (!requestedConnection || isRunning) {
+                        if (!isRunning) requestedConnection = true
+                        onAction(MainAction.ToggleService)
+                    }
+                },
+                onProfiles = { showProfiles = true },
+                onSettings = { onNavigate(MainDestination.Settings) },
+                onDonate = { showDonate = true },
+                onInsights = { showConnectionInfo = true },
+                onAbout = { onNavigate(MainDestination.About) },
+            )
+        } else {
         Scaffold(
             contentWindowInsets = ScaffoldDefaults.contentWindowInsets,
             topBar = {
@@ -194,7 +301,7 @@ fun MainScreen(
                     },
                     onSearchToggle = { show: Boolean -> showSearch = show },
                     onMenuClick = { scope.launch { drawerState.open() } },
-                    onDonateClick = { showDonate = true },
+                    onHomeClick = { showProfiles = false },
                     onAction = onAction,
                     onMoreMenuAction = { action ->
                         when (action) {
@@ -261,7 +368,12 @@ fun MainScreen(
                             locateTarget = uiState.locateTarget,
                             doubleColumnDisplay = doubleColumnDisplay,
                             searchQuery = searchQuery,
-                            onSelectServer = { guid -> onAction(MainAction.SelectServer(guid)) },
+                            onSelectServer = { guid ->
+                                onAction(MainAction.SelectServer(guid))
+                                onAction(MainAction.Search(""))
+                                showSearch = false
+                                showProfiles = false
+                            },
                             onEditServer = { guid, profile -> onAction(MainAction.EditServer(guid, profile)) },
                             onShareServer = { guid, profile ->
                                 shareTarget = Triple(guid, profile, false)
@@ -290,6 +402,7 @@ fun MainScreen(
                         .onSizeChanged { bottomBarHeightPx = it.height }
                 )
             }
+        }
         }
     }
 }

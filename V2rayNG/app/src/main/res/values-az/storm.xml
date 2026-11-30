@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storm_status">Bağlantı vəziyyəti</string>
+    <string name="storm_off">Bağlı deyil</string>
+    <string name="storm_connected">Bağlıdır</string>
+    <string name="storm_connecting">Bağlanır</string>
+    <string name="storm_connect">Bağlanmaq üçün toxunun</string>
+    <string name="storm_disconnect">Bağlantını kəs</string>
+    <string name="storm_download">Endirmə</string>
+    <string name="storm_upload">Yükləmə</string>
+    <string name="storm_profiles">Profillər</string>
+    <string name="storm_choose_profile">Profil seçin</string>
+    <string name="storm_insights">Bağlantı məlumatları</string>
+    <string name="storm_home">Ana səhifə</string>
+</resources>
