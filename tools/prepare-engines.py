@@ -106,7 +106,8 @@ def prepare():
                 libraries = OUT / "jni" / abi
                 libraries.mkdir(parents=True, exist_ok=True)
                 with tarfile.open(archive) as package:
-                    for member, library in (("aether", "libaether"), ("pt/psiphon-tunnel-core", "libpsiphon")):
+                    for member, library in (("aether", "libaether"), ("pt/psiphon-tunnel-core", "libpsiphon"),
+                                            ("pt/lyrebird", "liblyrebird")):
                         with package.extractfile(member) as source, (libraries / f"{library}{suffix}.so").open("wb") as destination:
                             shutil.copyfileobj(source, destination)
                     if abi == "arm64-v8a":

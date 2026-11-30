@@ -27,11 +27,13 @@ jobs:
           ln -sfn android-37.0 "$ANDROID_HOME/platforms/android-37"
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018"
           python3 tools/prepare-engines.py
-          ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --no-daemon
+          ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon
           mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk dist/LIGH7NING-Universal-0.1.0-alpha.5.apk
+          cp app/build/outputs/apk/debug/app-debug.apk dist/LIGH7NING-Universal-0.1.0-alpha.6.apk
       - name: Verify Android 7 installation and Aether connection arguments
-        run: bash tools/smoke-emulator.sh dist/LIGH7NING-Universal-0.1.0-alpha.5.apk
+        run: |
+          bash tools/smoke-emulator.sh dist/LIGH7NING-Universal-0.1.0-alpha.6.apk \
+            app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
       - uses: actions/upload-artifact@v4
         with:
           name: LIGH7NING-Universal

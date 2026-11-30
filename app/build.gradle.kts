@@ -12,8 +12,9 @@ android {
         applicationId = "com.ligh7ning.vpn"
         minSdk = 24
         targetSdk = 36
-        versionCode = 5
-        versionName = "0.1.0-alpha.5"
+        versionCode = 6
+        versionName = "0.1.0-alpha.6"
+        testInstrumentationRunner = "com.ligh7ning.vpn.AetherNetworkInstrumentation"
         ndk { abiFilters += supportedAbis }
     }
     compileOptions {
@@ -26,7 +27,7 @@ android {
     }
     packaging {
         jniLibs.useLegacyPackaging = true
-        jniLibs.keepDebugSymbols += setOf("**/libaether*.so", "**/libpsiphon*.so")
+        jniLibs.keepDebugSymbols += setOf("**/libaether*.so", "**/libpsiphon*.so", "**/liblyrebird*.so")
     }
 }
 
@@ -40,6 +41,7 @@ tasks.named("preBuild") {
         check(file("vendor/hev-socks5-tunnel.jar").isFile &&
             supportedAbis.all { abi ->
                 setOf("libaether.so", "libpsiphon.so", "libaether_legacy.so", "libpsiphon_legacy.so",
+                    "liblyrebird.so", "liblyrebird_legacy.so",
                     "libhev-socks5-tunnel.so").all { file("vendor/jni/$abi/$it").isFile }
             } &&
             file("vendor/assets/psiphon-servers.txt").isFile) {

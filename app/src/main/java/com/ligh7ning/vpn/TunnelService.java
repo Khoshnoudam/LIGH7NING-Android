@@ -69,8 +69,8 @@ public final class TunnelService extends VpnService {
             if (stored == null) throw new IOException("پروفایل پیدا نشد.");
             AetherProfile profile = AetherProfile.parse(stored.link());
             if (cancel.get()) return;
-            engine = AetherEngine.start(this, profile);
-            if (!awaitInternet(engine, profile.psiphon(), cancel)) return;
+            engine = AetherEngine.start(this, profile, cancel, message -> publish(cancel, Phase.STARTING, message));
+            if (engine == null || !awaitInternet(engine, profile, cancel)) return;
             if (cancel.get()) return;
             publish(cancel, Phase.STARTING, "در حال فعال‌سازی VPN اندروید");
             tun = new Builder().setSession("LIGH7NING").setMtu(1400)
@@ -116,13 +116,13 @@ public final class TunnelService extends VpnService {
         }
     }
 
-    private boolean awaitInternet(AetherEngine engine, boolean needsPsiphon, AtomicBoolean cancel) throws IOException {
-        // Psiphon can need up to 180 seconds after the underlying tunnel opens.
-        long deadline = SystemClock.elapsedRealtime() + (needsPsiphon ? 240_000 : 120_000);
+    private boolean awaitInternet(AetherEngine engine, AetherProfile profile, AtomicBoolean cancel) throws IOException {
+        // A carrier may need additional time after its underlying connection opens.
+        long deadline = SystemClock.elapsedRealtime() + (profile.canRegisterThroughCarrier() ? 240_000 : 120_000);
         while (!cancel.get() && SystemClock.elapsedRealtime() < deadline) {
             if (!engine.isAlive()) throw new IOException("موتور Aether متوقف شد. " + engine.stage());
             publish(cancel, Phase.STARTING, engine.stage());
-            if (engine.canProbe(needsPsiphon) && SocksProbe.internet(engine.proxyPort) && engine.isAlive()) return true;
+            if (engine.canProbe(profile) && SocksProbe.internet(engine.proxyPort) && engine.isAlive()) return true;
             SystemClock.sleep(650);
         }
         if (cancel.get()) return false;
