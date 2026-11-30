@@ -194,8 +194,10 @@ public final class MainActivity extends Activity {
         pendingId = -1;
         if (id < 0) return;
         getPreferences(MODE_PRIVATE).edit().putLong("selected", id).apply();
-        startForegroundService(new Intent(this, TunnelService.class).setAction(TunnelService.START)
-            .putExtra(TunnelService.PROFILE, id));
+        Intent connection = new Intent(this, TunnelService.class).setAction(TunnelService.START)
+            .putExtra(TunnelService.PROFILE, id);
+        if (Build.VERSION.SDK_INT >= 26) startForegroundService(connection);
+        else startService(connection);
         var settings = getPreferences(MODE_PRIVATE);
         if (Build.VERSION.SDK_INT >= 33 && !settings.getBoolean("asked-notifications", false) &&
                 checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {

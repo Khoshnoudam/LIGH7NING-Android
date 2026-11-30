@@ -20,20 +20,21 @@ jobs:
           java-version: '17'
       - uses: android-actions/setup-android@v3
         with:
-          packages: platform-tools platforms;android-37.0
+          packages: platform-tools platforms;android-37.0 ndk;27.2.12479018
       - name: Prepare dependencies and build
         run: |
           test -d "$ANDROID_HOME/platforms/android-37.0"
           ln -sfn android-37.0 "$ANDROID_HOME/platforms/android-37"
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018"
           python3 tools/prepare-engines.py
           ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --no-daemon
           mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk dist/LIGH7NING-Standalone-0.1.0-alpha.3.apk
+          cp app/build/outputs/apk/debug/app-debug.apk dist/LIGH7NING-Universal-0.1.0-alpha.4.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: LIGH7NING-Standalone
+          name: LIGH7NING-Universal
           path: dist/*.apk
           if-no-files-found: error
           retention-days: 14
-      - name: Install and launch on Android 11 (x86_64)
-        run: bash tools/smoke-emulator.sh dist/LIGH7NING-Standalone-0.1.0-alpha.3.apk
+      - name: Install and launch on Android 7.0 (x86_64)
+        run: bash tools/smoke-emulator.sh dist/LIGH7NING-Universal-0.1.0-alpha.4.apk

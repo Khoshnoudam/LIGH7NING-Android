@@ -10,10 +10,10 @@ android {
 
     defaultConfig {
         applicationId = "com.ligh7ning.vpn"
-        minSdk = 29
+        minSdk = 24
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.1.0-alpha.3"
+        versionCode = 4
+        versionName = "0.1.0-alpha.4"
         ndk { abiFilters += supportedAbis }
     }
     compileOptions {
@@ -26,20 +26,21 @@ android {
     }
     packaging {
         jniLibs.useLegacyPackaging = true
-        jniLibs.keepDebugSymbols += setOf("**/libaether.so", "**/libpsiphon.so")
+        jniLibs.keepDebugSymbols += setOf("**/libaether*.so", "**/libpsiphon*.so")
     }
 }
 
 dependencies {
-    implementation(files("vendor/hev-socks5-tunnel.aar"))
+    implementation(files("vendor/hev-socks5-tunnel.jar"))
     testImplementation("junit:junit:4.13.2")
 }
 
 tasks.named("preBuild") {
     doFirst {
-        check(file("vendor/hev-socks5-tunnel.aar").isFile &&
+        check(file("vendor/hev-socks5-tunnel.jar").isFile &&
             supportedAbis.all { abi ->
-                file("vendor/jni/$abi/libaether.so").isFile && file("vendor/jni/$abi/libpsiphon.so").isFile
+                setOf("libaether.so", "libpsiphon.so", "libaether_legacy.so", "libpsiphon_legacy.so",
+                    "libhev-socks5-tunnel.so").all { file("vendor/jni/$abi/$it").isFile }
             } &&
             file("vendor/assets/psiphon-servers.txt").isFile) {
             "Run python3 tools/prepare-engines.py from the project root before building."

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-image='system-images;android-30;google_apis;x86_64'
+image='system-images;android-24;google_apis;x86_64'
 name='ligh7ning-install'
 log="$(mktemp)"
 export ANDROID_AVD_HOME="$(mktemp -d)"
@@ -27,9 +27,15 @@ until [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || tru
   fi
   sleep 3
 done
-adb shell getprop ro.build.version.sdk
+sdk=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
+echo "Android API: $sdk"
+test "$sdk" = 24
 adb shell getprop ro.product.cpu.abi
 adb install "$1"
 adb shell am start -W -n com.ligh7ning.vpn/.MainActivity | tee /dev/stderr | grep '^Status: ok'
 sleep 2
 adb shell pidof com.ligh7ning.vpn
+package_path=$(adb shell pm path com.ligh7ning.vpn | tr -d '\r')
+native_dir="${package_path#package:}"
+native_dir="${native_dir%/*}/lib/x86_64"
+adb shell run-as com.ligh7ning.vpn /system/bin/toybox setsid "$native_dir/libaether_legacy.so" --version | grep -F '2.3.0'

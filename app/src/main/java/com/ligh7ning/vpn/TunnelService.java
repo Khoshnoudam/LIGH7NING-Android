@@ -15,9 +15,9 @@ import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import hev.htproxy.TProxyService;
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -45,7 +45,10 @@ public final class TunnelService extends VpnService {
         }
         if (!START.equals(intent.getAction()) || stop != null) return START_NOT_STICKY;
         var manager = getSystemService(NotificationManager.class);
-        manager.createNotificationChannel(new NotificationChannel(CHANNEL, "اتصال VPN", NotificationManager.IMPORTANCE_LOW));
+        if (Build.VERSION.SDK_INT >= 26) {
+            manager.createNotificationChannel(new NotificationChannel(CHANNEL, "اتصال VPN",
+                NotificationManager.IMPORTANCE_LOW));
+        }
         current = new State(Phase.STARTING, "در حال خواندن پروفایل");
         startForeground(NOTIFICATION, notification(current.text()));
         stop = new AtomicBoolean();
@@ -76,7 +79,9 @@ public final class TunnelService extends VpnService {
                 .establish();
             if (tun == null) throw new IOException("اندروید مجوز ساخت VPN را نداد.");
             config = File.createTempFile("tun-", ".yml", getCacheDir());
-            Files.write(config.toPath(), tunConfig(engine.proxyPort).getBytes(StandardCharsets.UTF_8));
+            try (var output = new FileOutputStream(config)) {
+                output.write(tunConfig(engine.proxyPort).getBytes(StandardCharsets.UTF_8));
+            }
             tunStarted = TProxyService.TProxyStartService(config.getAbsolutePath(), tun.getFd());
             if (!tunStarted) throw new IOException("انتقال ترافیک اندروید شروع نشد.");
             SystemClock.sleep(350);
@@ -178,11 +183,14 @@ public final class TunnelService extends VpnService {
         });
     }
 
+    @SuppressWarnings("deprecation")
     private Notification notification(String message) {
         int immutable = PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT;
         var open = PendingIntent.getActivity(this, 1, new Intent(this, MainActivity.class), immutable);
         var disconnect = PendingIntent.getService(this, 2, new Intent(this, TunnelService.class).setAction(STOP), immutable);
-        return new Notification.Builder(this, CHANNEL).setSmallIcon(android.R.drawable.ic_lock_lock)
+        var builder = Build.VERSION.SDK_INT >= 26
+            ? new Notification.Builder(this, CHANNEL) : new Notification.Builder(this);
+        return builder.setSmallIcon(android.R.drawable.ic_lock_lock)
             .setContentTitle("LIGH7NING").setContentText(message).setContentIntent(open).setOngoing(true)
             .addAction(new Notification.Action.Builder(null, "قطع اتصال", disconnect).build()).build();
     }

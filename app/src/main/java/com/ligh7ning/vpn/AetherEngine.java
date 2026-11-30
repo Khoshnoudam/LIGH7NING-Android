@@ -1,22 +1,23 @@
 package com.ligh7ning.vpn;
 
 import android.content.Context;
+import android.os.Build;
+import android.os.SystemClock;
 import android.system.ErrnoException;
 import android.system.Os;
 import android.system.OsConstants;
 import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.FileReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Locale;
-import java.util.concurrent.TimeUnit;
 
 final class AetherEngine implements AutoCloseable {
     private final Process process;
@@ -26,11 +27,12 @@ final class AetherEngine implements AutoCloseable {
     final int proxyPort;
 
     static AetherEngine start(Context context, AetherProfile profile) throws IOException {
-        File home = new File(context.getFilesDir(), "aether");
+        boolean legacy = Build.VERSION.SDK_INT < 29;
+        File home = new File(context.getFilesDir(), legacy ? "aether-legacy" : "aether");
         if (!home.isDirectory() && !home.mkdirs()) throw new IOException("Engine directory");
         File libraries = new File(context.getApplicationInfo().nativeLibraryDir);
-        File aether = new File(libraries, "libaether.so");
-        File psiphon = new File(libraries, "libpsiphon.so");
+        File aether = new File(libraries, legacy ? "libaether_legacy.so" : "libaether.so");
+        File psiphon = new File(libraries, legacy ? "libpsiphon_legacy.so" : "libpsiphon.so");
         if (!aether.canExecute() || (profile.psiphon() && !psiphon.canExecute())) {
             throw new IOException("کتابخانهٔ اجرایی این دستگاه قابل اجرا نیست.");
         }
@@ -65,8 +67,10 @@ final class AetherEngine implements AutoCloseable {
         env.put("AETHER_WG_CONFIG", new File(home, "wireguard.toml").getAbsolutePath());
         if (profile.psiphon()) {
             File entries = new File(home, "psiphon-servers.txt");
-            try (var input = context.getAssets().open("psiphon-servers.txt")) {
-                Files.copy(input, entries.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            try (var input = context.getAssets().open("psiphon-servers.txt");
+                 var output = new FileOutputStream(entries)) {
+                byte[] buffer = new byte[8192];
+                for (int size; (size = input.read(buffer)) != -1;) output.write(buffer, 0, size);
             }
             File state = new File(home, "psiphon");
             if (!state.isDirectory() && !state.mkdirs()) throw new IOException("Psiphon directory");
@@ -109,28 +113,34 @@ final class AetherEngine implements AutoCloseable {
         }
     }
 
-    boolean isAlive() { return process.isAlive(); }
+    boolean isAlive() {
+        try {
+            process.exitValue();
+            return false;
+        } catch (IllegalThreadStateException running) {
+            return true;
+        }
+    }
     boolean canProbe(boolean needsPsiphon) { return !needsPsiphon || psiphonReady; }
     String stage() { return stage; }
 
     @Override public void close() {
         Integer group = null;
-        try {
-            group = Integer.valueOf(new String(Files.readAllBytes(groupFile.toPath()), StandardCharsets.US_ASCII).trim());
+        try (var reader = new BufferedReader(new FileReader(groupFile))) {
+            group = Integer.valueOf(reader.readLine());
             if (group > 1) Os.kill(-group, OsConstants.SIGTERM);
         } catch (IOException | NumberFormatException | ErrnoException ignored) {
             process.destroy();
         }
-        try {
-            if (!process.waitFor(1200, TimeUnit.MILLISECONDS)) process.destroyForcibly();
-        } catch (InterruptedException interrupted) {
-            process.destroyForcibly();
-            Thread.currentThread().interrupt();
-        } finally {
-            if (group != null && group > 1) {
-                try { Os.kill(-group, OsConstants.SIGKILL); } catch (ErrnoException ignored) { }
-            }
-            groupFile.delete();
+        long deadline = SystemClock.elapsedRealtime() + 1200;
+        while (isAlive() && SystemClock.elapsedRealtime() < deadline) SystemClock.sleep(25);
+        if (group != null && group > 1) {
+            try { Os.kill(-group, OsConstants.SIGKILL); } catch (ErrnoException ignored) { }
         }
+        if (isAlive()) {
+            if (Build.VERSION.SDK_INT >= 26) process.destroyForcibly();
+            else process.destroy();
+        }
+        groupFile.delete();
     }
 }
