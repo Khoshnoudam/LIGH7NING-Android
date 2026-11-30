@@ -1,0 +1,17 @@
+<resources>
+    <string name="ligh7ning_status">Connection status</string>
+    <string name="ligh7ning_connected">Connected</string>
+    <string name="ligh7ning_connect">Tap to connect</string>
+    <string name="ligh7ning_disconnect">Disconnect</string>
+    <string name="ligh7ning_cancel">Cancel connection</string>
+    <string name="ligh7ning_download">Download</string>
+    <string name="ligh7ning_upload">Upload</string>
+    <string name="ligh7ning_choose_server">Choose a server</string>
+    <string name="ligh7ning_servers">Servers</string>
+    <string name="ligh7ning_tools">Connection tools</string>
+    <string name="ligh7ning_profile">Profile</string>
+    <string name="ligh7ning_test_current">Test current connection</string>
+    <string name="ligh7ning_test_all">Test all servers</string>
+    <string name="ligh7ning_home">Home</string>
+    <string name="ligh7ning_smart">Smart Connect</string>
+</resources>

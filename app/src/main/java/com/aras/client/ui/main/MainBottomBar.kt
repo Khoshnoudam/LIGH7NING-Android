@@ -247,14 +247,20 @@ fun MainBottomBar(
     }
 }
 
-/** Time and live rates for the running session, folded into the connect panel. */
-@Composable
-private fun SessionStatsRow(palette: GlassPalette) {
-    var snapshot by remember { mutableStateOf(ConnectionStatsManager.snapshot()) }
-    var downRate by remember { mutableFloatStateOf(0f) }
-    var upRate by remember { mutableFloatStateOf(0f) }
+internal data class SessionReadout(
+    val sessionMillis: Long = 0,
+    val downRate: Float = 0f,
+    val upRate: Float = 0f,
+)
 
-    LaunchedEffect(Unit) {
+@Composable
+internal fun rememberSessionReadout(enabled: Boolean): SessionReadout {
+    var snapshot by remember(enabled) { mutableStateOf(ConnectionStatsManager.snapshot()) }
+    var downRate by remember(enabled) { mutableFloatStateOf(0f) }
+    var upRate by remember(enabled) { mutableFloatStateOf(0f) }
+
+    LaunchedEffect(enabled) {
+        if (!enabled) return@LaunchedEffect
         var lastDown = snapshot.sessionDown
         var lastUp = snapshot.sessionUp
         var lastAt = SystemClock.elapsedRealtime()
@@ -276,6 +282,14 @@ private fun SessionStatsRow(palette: GlassPalette) {
         }
     }
 
+    return if (enabled) SessionReadout(snapshot.sessionMillis, downRate, upRate) else SessionReadout()
+}
+
+/** Time and live rates for the running session, folded into the connect panel. */
+@Composable
+private fun SessionStatsRow(palette: GlassPalette) {
+    val (sessionMillis, downRate, upRate) = rememberSessionReadout(true)
+
     // Traffic numbers are language-neutral; pin the strip to LTR so "351 B/s"
     // and its arrow never get bidi-reordered inside the RTL UI.
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -288,7 +302,7 @@ private fun SessionStatsRow(palette: GlassPalette) {
         ) {
             SessionStat(
                 iconRes = R.drawable.ic_timer_24dp,
-                value = formatDuration(snapshot.sessionMillis),
+                value = formatDuration(sessionMillis),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
             SessionStat(

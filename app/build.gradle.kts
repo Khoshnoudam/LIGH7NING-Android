@@ -17,11 +17,11 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.aras.client"
+        applicationId = "com.aras.client.ligh7ning"
         minSdk = 24
         targetSdk = 37
-        versionCode = 1895
-        versionName = "1.8.95"
+        versionCode = 1900
+        versionName = "1.8.96-test.1"
 
         val abiFilterList = (properties["ABI_FILTERS"] as? String)?.split(';')
         splits {
@@ -101,7 +101,7 @@ android {
             .map { it as com.android.build.gradle.internal.api.ApkVariantOutputImpl }
             .forEach { output ->
                 val abi = output.getFilter("ABI") ?: "universal"
-                output.outputFileName = "ArasClient_${variant.versionName}_${abi}.apk"
+                output.outputFileName = "LIGH7NING_${variant.versionName}_${abi}.apk"
                 output.versionCodeOverride =
                     variant.versionCode + (abiVersionCodes[abi] ?: 0)
             }

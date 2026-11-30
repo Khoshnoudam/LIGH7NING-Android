@@ -1,12 +1,14 @@
 package com.aras.client.fmt
 
 import android.util.Log
+import com.aras.client.core.aether.AetherCoreManager
 import com.aras.client.dto.AetherEndpoint
 import com.aras.client.dto.AetherRange
 import com.aras.client.enums.AetherIpVersion
 import com.aras.client.enums.AetherPsiphonCdnSet
 import com.aras.client.enums.AetherProtocol
 import com.aras.client.enums.AetherScanMode
+import com.aras.client.handler.AngConfigManager
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -92,6 +94,36 @@ class AetherFmtTest {
         assertEquals("DE", config.aetherExitLoc)
 
         assertEquals(link.removePrefix(SCHEME), AetherFmt.toUri(config))
+    }
+
+    @Test
+    fun `preserves a masque h2 profile with chained Psiphon and a US region`() {
+        val link = "aether://192.0.2.42:8443?protocol=masque&scan=balanced&ip=v4" +
+            "&transport=h2&psiphon=chain&psiphon_mode=auto&region=US#USA%20-%20PC"
+
+        val profile = requireNotNull(AngConfigManager.parseAnyLink(link))
+
+        assertNull(AetherFmt.normalize(profile))
+        assertEquals("USA - PC", profile.remarks)
+        assertEquals("192.0.2.42", profile.server)
+        assertEquals("8443", profile.serverPort)
+        assertEquals("masque", profile.aetherProtocol)
+        assertEquals("balanced", profile.aetherScanMode)
+        assertEquals("v4", profile.aetherIpVersion)
+        assertEquals("h2", profile.aetherTransport)
+        assertEquals("chain", profile.aetherPsiphon)
+        assertEquals("auto", profile.aetherPsiphonMode)
+        assertEquals("US", profile.aetherPsiphonRegion)
+        assertEquals(link.removePrefix(SCHEME), AetherFmt.toUri(profile))
+
+        val args = AetherCoreManager.buildArguments(profile, port = 10800)
+        assertTrue("--h2" in args)
+        assertTrue("--psiphon" in args)
+        val argumentPairs = args.windowed(2)
+        assertTrue(listOf("--peer", "192.0.2.42:8443") in argumentPairs)
+        assertTrue(listOf("--protocol", "masque") in argumentPairs)
+        assertTrue(listOf("--psiphon-mode", "auto") in argumentPairs)
+        assertTrue(listOf("--psiphon-region", "US") in argumentPairs)
     }
 
     @Test

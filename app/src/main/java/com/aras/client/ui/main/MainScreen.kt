@@ -30,7 +30,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.aras.client.dto.entities.ProfileItem
 import com.aras.client.R
 import com.aras.client.ui.compose.LocalAppSnackbar
@@ -72,10 +71,6 @@ fun MainScreen(
         mainViewModel.connectedServerTitle(),
         egressCountryName
     )
-    LifecycleResumeEffect(mainViewModel) {
-        mainViewModel.setMainScreenActive(true)
-        onPauseOrDispose { mainViewModel.setMainScreenActive(false) }
-    }
     val selectedGuid = uiState.selectedGuid
     val doubleColumnDisplay = uiState.doubleColumnDisplay
     val confirmRemove = uiState.confirmRemove

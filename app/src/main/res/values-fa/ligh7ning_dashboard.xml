@@ -1,0 +1,17 @@
+<resources>
+    <string name="ligh7ning_status">وضعیت اتصال</string>
+    <string name="ligh7ning_connected">متصل</string>
+    <string name="ligh7ning_connect">برای اتصال بزنید</string>
+    <string name="ligh7ning_disconnect">قطع اتصال</string>
+    <string name="ligh7ning_cancel">لغو اتصال</string>
+    <string name="ligh7ning_download">دریافت</string>
+    <string name="ligh7ning_upload">ارسال</string>
+    <string name="ligh7ning_choose_server">انتخاب سرور</string>
+    <string name="ligh7ning_servers">سرورها</string>
+    <string name="ligh7ning_tools">ابزارهای اتصال</string>
+    <string name="ligh7ning_profile">مدیریت و حساب</string>
+    <string name="ligh7ning_test_current">آزمون اتصال فعلی</string>
+    <string name="ligh7ning_test_all">آزمون همهٔ سرورها</string>
+    <string name="ligh7ning_home">خانه</string>
+    <string name="ligh7ning_smart">اتصال هوشمند</string>
+</resources>

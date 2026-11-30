@@ -8,14 +8,9 @@ import android.view.KeyEvent
 import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -181,38 +176,7 @@ class MainActivity : HelperBaseComponentActivity() {
     @Composable
     override fun ScreenContent() {
         BackHandler { moveTaskToBack(false) }
-        // No first-run questions: the defaults (auto sort on, auto connect off,
-        // ping chips on, traffic/expiry/announcement on, Free subs on) already
-        // match them, and every toggle lives in Settings for changing later.
-        var showQuickSettingsInfo by remember {
-            mutableStateOf(
-                !MmkvManager.decodeSettingsBool(
-                    AppConfig.PREF_QUICK_SETTINGS_TILES_INFO_SHOWN,
-                    false,
-                )
-            )
-        }
         val uiState by mainViewModel.uiState.collectAsStateWithLifecycle()
-
-        if (showQuickSettingsInfo) {
-            val dismissQuickSettingsInfo = {
-                MmkvManager.encodeSettings(
-                    AppConfig.PREF_QUICK_SETTINGS_TILES_INFO_SHOWN,
-                    true,
-                )
-                showQuickSettingsInfo = false
-            }
-            AlertDialog(
-                onDismissRequest = dismissQuickSettingsInfo,
-                title = { Text(stringResource(R.string.quick_settings_tiles_title)) },
-                text = { Text(stringResource(R.string.quick_settings_tiles_message)) },
-                confirmButton = {
-                    TextButton(onClick = dismissQuickSettingsInfo) {
-                        Text(stringResource(R.string.action_got_it))
-                    }
-                },
-            )
-        }
 
         LaunchedEffect(uiState.requestServiceStart) {
             if (uiState.requestServiceStart) {
@@ -224,8 +188,8 @@ class MainActivity : HelperBaseComponentActivity() {
                 }
             }
         }
-        MainScreen(
-            mainViewModel = mainViewModel,
+        Ligh7ningRoute(
+            viewModel = mainViewModel,
             onAction = { action ->
                 when (action) {
                     MainAction.ToggleService -> handleFabAction()
