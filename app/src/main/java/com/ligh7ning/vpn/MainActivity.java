@@ -1,14 +1,17 @@
 package com.ligh7ning.vpn;
 
+import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.res.ColorStateList;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.VpnService;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -193,6 +196,12 @@ public final class MainActivity extends Activity {
         getPreferences(MODE_PRIVATE).edit().putLong("selected", id).apply();
         startForegroundService(new Intent(this, TunnelService.class).setAction(TunnelService.START)
             .putExtra(TunnelService.PROFILE, id));
+        var settings = getPreferences(MODE_PRIVATE);
+        if (Build.VERSION.SDK_INT >= 33 && !settings.getBoolean("asked-notifications", false) &&
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            settings.edit().putBoolean("asked-notifications", true).apply();
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 42);
+        }
     }
 
     private void importProfile() {
