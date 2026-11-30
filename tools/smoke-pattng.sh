@@ -41,3 +41,8 @@ package_path="$(adb shell pm path "$app" | tr -d '\r')"
 native_dir="${package_path#package:}"
 native_dir="${native_dir%/*}/lib/x86_64"
 adb shell run-as "$app" /system/bin/toybox setsid "$native_dir/libaether.so" --version | grep -i '^aether '
+
+# Network availability is external to the build. Keep the APK even if the live check fails.
+if ! timeout 300 python3 tools/smoke-pattng-connection.py; then
+  echo '::warning::The Aether connection with the sample profile was not verified on this runner.'
+fi

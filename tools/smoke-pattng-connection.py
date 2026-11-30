@@ -1,0 +1,55 @@
+"""Exercise profile import and the app's connectivity check on a fresh emulator."""
+
+import re
+import shlex
+import subprocess
+import time
+import xml.etree.ElementTree as ET
+
+PACKAGE = "com.ligh7ning.pattngbase"
+UI_PATH = "/sdcard/ligh7ning-smoke.xml"
+PROFILE_NAME = "LIGH7NING-CI"
+
+
+def shell(*args):
+    return subprocess.run(
+        ["adb", "shell", shlex.join(args)], check=True, text=True,
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=15,
+    ).stdout
+
+
+def find(key, value, seconds):
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        try:
+            shell("uiautomator", "dump", UI_PATH)
+            root = ET.fromstring(shell("cat", UI_PATH))
+        except (subprocess.SubprocessError, ET.ParseError):
+            continue
+        for node in root.iter("node"):
+            if value in node.get(key, ""):
+                return node
+    raise RuntimeError(f"The emulator UI did not show {value!r}")
+
+
+def tap(node):
+    left, top, right, bottom = map(int, re.findall(r"\d+", node.get("bounds", "")))
+    shell("input", "tap", str((left + right) // 2), str((top + bottom) // 2))
+
+
+def main():
+    profile = ("aether://?protocol=masque&scan=balanced&ip=v4&transport=h2"
+               f"&psiphon=chain&psiphon_mode=auto#{PROFILE_NAME}")
+    shell("am", "start", "-W", "-n", PACKAGE + "/com.v2ray.ang.ui.UrlSchemeActivity",
+          "-a", "android.intent.action.SEND", "-t", "text/plain", "--es", "android.intent.extra.TEXT", profile)
+    tap(find("text", PROFILE_NAME, 35))
+    tap(find("content-desc", "Start service", 25))
+    tap(find("resource-id", "android:id/button1", 25))
+    find("content-desc", "Stop service", 125)
+    tap(find("content-desc", "Check connectivity", 25))
+    find("content-desc", "Connection succeeded in", 60)
+    print("LIGH7NING Aether live connection validated.")
+
+
+if __name__ == "__main__":
+    main()

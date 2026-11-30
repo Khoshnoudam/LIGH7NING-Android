@@ -10,6 +10,7 @@ import com.v2ray.ang.util.LogUtil
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 
@@ -143,11 +144,21 @@ class CoreOutboundBuilderXdriveTest {
     }
 
     companion object {
+        private val logLevel = LogUtil::class.java.getDeclaredField("cachedMinPriority").apply { isAccessible = true }
+        private var previousLogLevel = 0
+
         /** Invalid-JSON branches log through LogUtil; silence it so no Android or MMKV call runs. */
         @BeforeAll
         @JvmStatic
         fun silenceLogs() {
-            LogUtil::class.java.getDeclaredField("cachedMinPriority").apply { isAccessible = true }.set(null, Int.MAX_VALUE)
+            previousLogLevel = logLevel.getInt(null)
+            logLevel.setInt(null, Int.MAX_VALUE)
+        }
+
+        @AfterAll
+        @JvmStatic
+        fun restoreLogs() {
+            logLevel.setInt(null, previousLogLevel)
         }
     }
 }
