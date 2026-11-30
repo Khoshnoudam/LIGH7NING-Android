@@ -4,8 +4,11 @@ set -euo pipefail
 image='system-images;android-30;google_apis;x86_64'
 name='ligh7ning-install'
 log="$(mktemp)"
+export ANDROID_AVD_HOME="$(mktemp -d)"
 sdkmanager emulator "$image"
-avdmanager create avd --force --name "$name" --package "$image" <<< no
+avdmanager create avd --force --name "$name" --package "$image" \
+  --device pixel_2 --path "$ANDROID_AVD_HOME/$name.avd" <<< no
+"$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx "$name"
 sudo chmod a+rw /dev/kvm
 "$ANDROID_HOME/emulator/emulator" -avd "$name" -no-window -no-audio -no-boot-anim \
   -no-snapshot -gpu swiftshader >"$log" 2>&1 &
@@ -15,8 +18,15 @@ cleanup() {
   adb emu kill >/dev/null 2>&1 || kill "$emulator_pid" 2>/dev/null || true
 }
 trap cleanup EXIT
-timeout 180s adb wait-for-device
-timeout 180s bash -c 'until [[ "$(adb shell getprop sys.boot_completed | tr -d "\r")" == 1 ]]; do sleep 3; done'
+adb start-server
+deadline=$((SECONDS + 240))
+until [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)" == 1 ]]; do
+  if ! kill -0 "$emulator_pid" 2>/dev/null || (( SECONDS >= deadline )); then
+    echo "The Android emulator did not complete boot."
+    exit 1
+  fi
+  sleep 3
+done
 adb shell getprop ro.build.version.sdk
 adb shell getprop ro.product.cpu.abi
 adb install "$1"
