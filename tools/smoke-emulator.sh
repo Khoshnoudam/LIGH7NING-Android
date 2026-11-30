@@ -5,6 +5,9 @@ image='system-images;android-24;google_apis;x86_64'
 name='ligh7ning-install'
 log="$(mktemp)"
 export ANDROID_AVD_HOME="$(mktemp -d)"
+javac -d "$ANDROID_AVD_HOME" app/src/main/java/com/ligh7ning/vpn/AetherProfile.java tools/AetherSmokeArguments.java
+java -cp "$ANDROID_AVD_HOME" com.ligh7ning.vpn.AetherSmokeArguments >"$ANDROID_AVD_HOME/aether-args"
+mapfile -t aether_args <"$ANDROID_AVD_HOME/aether-args"
 sdkmanager emulator "$image"
 avdmanager create avd --force --name "$name" --package "$image" \
   --device pixel_2 --path "$ANDROID_AVD_HOME/$name.avd" <<< no
@@ -38,4 +41,6 @@ adb shell pidof com.ligh7ning.vpn
 package_path=$(adb shell pm path com.ligh7ning.vpn | tr -d '\r')
 native_dir="${package_path#package:}"
 native_dir="${native_dir%/*}/lib/x86_64"
-adb shell run-as com.ligh7ning.vpn /system/bin/toybox setsid "$native_dir/libaether_legacy.so" --version | grep -F '2.3.0'
+# --version comes last, so the engine parses the profile's arguments before exiting.
+adb shell run-as com.ligh7ning.vpn /system/bin/toybox setsid \
+  "$native_dir/libaether_legacy.so" "${aether_args[@]}" --version | grep -Fx 'aether 2.3.0'

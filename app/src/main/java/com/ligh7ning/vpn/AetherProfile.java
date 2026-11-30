@@ -72,7 +72,7 @@ record AetherProfile(String name, String endpoint, String protocol, String scan,
     }
 
     List<String> arguments(int carrierPort, int exitPort) {
-        List<String> args = new ArrayList<>(Arrays.asList("run", "--bind", "127.0.0.1:" + carrierPort,
+        List<String> args = new ArrayList<>(Arrays.asList("--bind", "127.0.0.1:" + carrierPort,
             "--peer", endpoint, "--protocol", protocol, "--scan", scan, "--ip", "v4",
             "--quick-reconnect", "--log-level", "info"));
         if (protocol.equals("masque")) args.add("--" + transport);

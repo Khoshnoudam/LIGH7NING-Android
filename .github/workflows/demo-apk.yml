@@ -29,12 +29,12 @@ jobs:
           python3 tools/prepare-engines.py
           ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --no-daemon
           mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk dist/LIGH7NING-Universal-0.1.0-alpha.4.apk
+          cp app/build/outputs/apk/debug/app-debug.apk dist/LIGH7NING-Universal-0.1.0-alpha.5.apk
+      - name: Verify Android 7 installation and Aether connection arguments
+        run: bash tools/smoke-emulator.sh dist/LIGH7NING-Universal-0.1.0-alpha.5.apk
       - uses: actions/upload-artifact@v4
         with:
           name: LIGH7NING-Universal
           path: dist/*.apk
           if-no-files-found: error
           retention-days: 14
-      - name: Install and launch on Android 7.0 (x86_64)
-        run: bash tools/smoke-emulator.sh dist/LIGH7NING-Universal-0.1.0-alpha.4.apk

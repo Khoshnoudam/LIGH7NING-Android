@@ -117,7 +117,8 @@ public final class TunnelService extends VpnService {
     }
 
     private boolean awaitInternet(AetherEngine engine, boolean needsPsiphon, AtomicBoolean cancel) throws IOException {
-        long deadline = SystemClock.elapsedRealtime() + 120_000;
+        // Psiphon can need up to 180 seconds after the underlying tunnel opens.
+        long deadline = SystemClock.elapsedRealtime() + (needsPsiphon ? 240_000 : 120_000);
         while (!cancel.get() && SystemClock.elapsedRealtime() < deadline) {
             if (!engine.isAlive()) throw new IOException("موتور Aether متوقف شد. " + engine.stage());
             publish(cancel, Phase.STARTING, engine.stage());

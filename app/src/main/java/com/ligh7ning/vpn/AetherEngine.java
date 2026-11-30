@@ -102,9 +102,15 @@ final class AetherEngine implements AutoCloseable {
             String line;
             while ((line = output.readLine()) != null) {
                 String lower = line.toLowerCase(Locale.ROOT);
-                if (lower.contains("psiphon is ready")) psiphonReady = true;
+                if (lower.contains("unknown option")) {
+                    stage = "موتور Aether یکی از گزینه‌های اتصال را نپذیرفت.";
+                } else if (lower.contains("registration:") && lower.contains("error:")) {
+                    stage = "ارتباط با سرویس ثبت هویت WARP برقرار نشد.";
+                } else if (lower.contains("psiphon is ready")) psiphonReady = true;
                 else if (lower.contains("starting psiphon")) stage = "در انتظار آماده شدن Psiphon";
-                else if (lower.contains("register") || lower.contains("identity")) stage = "در حال آماده‌سازی هویت WARP";
+                else if (lower.contains("register") || lower.contains("registration") || lower.contains("identity")) {
+                    stage = "در حال آماده‌سازی هویت WARP";
+                }
                 else if (lower.contains("handshake")) stage = "در حال مذاکره با درگاه Aether";
                 else if (lower.contains("certificate")) stage = "خطا یا تأخیر در بررسی گواهی اتصال";
             }

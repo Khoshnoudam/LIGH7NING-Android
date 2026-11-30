@@ -11,7 +11,7 @@ public class AetherProfileTest {
         assertEquals("USA - PC", profile.name());
         assertEquals("192.0.2.42:8443", profile.endpoint());
         assertEquals("US", profile.region());
-        assertEquals(Arrays.asList("run", "--bind", "127.0.0.1:19080", "--peer", "192.0.2.42:8443",
+        assertEquals(Arrays.asList("--bind", "127.0.0.1:19080", "--peer", "192.0.2.42:8443",
             "--protocol", "masque", "--scan", "balanced", "--ip", "v4", "--quick-reconnect",
             "--log-level", "info", "--h2", "--psiphon", "--psiphon-bind", "127.0.0.1:19081",
             "--psiphon-mode", "auto", "--psiphon-region", "US"), profile.arguments(19080, 19081));
