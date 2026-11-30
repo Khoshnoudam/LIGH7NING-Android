@@ -34,6 +34,8 @@ until [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || tru
 done
 adb shell getprop ro.build.version.sdk | tr -d '\r' | grep -Fx 29
 adb shell getprop ro.product.cpu.abi | tr -d '\r' | grep -Fx x86_64
+adb shell wm size 900x1800
+adb shell wm density 360
 for apk in "$@"; do
   adb install "$apk"
 done

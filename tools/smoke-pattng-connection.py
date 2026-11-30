@@ -42,8 +42,15 @@ def tap(node):
 def screenshot(name):
     folder = Path(os.environ.get("STORM_SCREENSHOTS", "storm-screenshots"))
     folder.mkdir(exist_ok=True)
-    with (folder / (name + ".png")).open("wb") as output:
-        subprocess.run(["adb", "exec-out", "screencap", "-p"], check=True, stdout=output, timeout=15)
+    path = folder / (name + ".png")
+    try:
+        with path.open("wb") as output:
+            subprocess.run(["adb", "exec-out", "screencap", "-p"], check=True, stdout=output, timeout=12)
+    except subprocess.SubprocessError:
+        # Some graphics runners send the complete PNG before the capture process returns.
+        if not path.read_bytes().endswith(b"IEND\xaeB`\x82"):
+            path.unlink(missing_ok=True)
+            print(f"::warning::Unable to capture {name}")
 
 
 def check_traffic():
