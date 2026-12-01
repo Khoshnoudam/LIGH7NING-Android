@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="locations_title">選擇位置</string>
+    <string name="locations_choose_country">選擇國家以查看可用位置</string>
+    <string name="locations_choose_city">選擇 %1$s 的位置</string>
+    <string name="locations_search">搜尋國家…</string>
+    <string name="locations_refresh">重新整理延遲</string>
+    <string name="locations_fastest">最快位置</string>
+    <string name="locations_finding_fastest">正在尋找最快位置…</string>
+    <string name="locations_all">全部（%1$d）</string>
+    <string name="locations_recommended">推薦</string>
+    <string name="locations_low_ping">低延遲</string>
+    <string name="locations_gateway_ping">閘道延遲（TCP）</string>
+    <string name="locations_tunnel_ping">VPN 延遲測試</string>
+    <string name="locations_ping_failed">線路無法回應</string>
+    <string name="locations_empty">尚未安裝私人位置清單。</string>
+    <string name="locations_load_failed">無法讀取私人位置清單。</string>
+    <string name="locations_no_results">找不到符合的國家</string>
+    <plurals name="locations_count">
+        <item quantity="one">%d 個位置</item>
+        <item quantity="other">%d 個位置</item>
+    </plurals>
+</resources>

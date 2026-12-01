@@ -2,7 +2,7 @@ name: Build LIGH7NING PattNG base
 
 on:
   push:
-    branches: [pattng/ligh7ning-base, ui/ligh7ning-storm]
+    branches: [pattng/ligh7ning-base, ui/ligh7ning-storm, ui/ligh7ning-locations]
     paths-ignore:
       - .github/workflows/build.yml
       - tools/smoke-pattng-connection.py
@@ -48,6 +48,11 @@ jobs:
           name: LIGH7NING-PattNG-Universal
           path: dist/LIGH7NING_*_universal.apk
           if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v7
+        with:
+          name: LIGH7NING-Private-Location-Installer
+          path: tools/Install-Private-Locations.*
           retention-days: 30
       - name: Install and launch on Android 10 (x86_64)
         run: bash tools/smoke-pattng.sh dist/LIGH7NING_*_universal.apk

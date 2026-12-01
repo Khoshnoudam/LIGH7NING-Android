@@ -51,9 +51,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.v2ray.ang.R
-import com.v2ray.ang.dto.entities.ProfileItem
-import com.v2ray.ang.dto.entities.ServersCache
-import com.v2ray.ang.enums.EConfigType
+import com.v2ray.ang.handler.CatalogLocation
 import com.v2ray.ang.extension.toSpeedString
 import com.v2ray.ang.dto.DashboardTraffic
 import kotlinx.coroutines.delay
@@ -69,7 +67,8 @@ private val DarkGlass = Brush.verticalGradient(listOf(Color(0xF1202D35), Color(0
 internal fun StormDashboard(
     phase: StormPhase,
     statusDetail: String?,
-    profile: ServersCache?,
+    profile: CatalogLocation?,
+    ping: Long?,
     traffic: DashboardTraffic,
     connectedAt: Long?,
     isRunning: Boolean,
@@ -130,6 +129,7 @@ internal fun StormDashboard(
 
                     StormServerCard(
                         profile = profile,
+                        ping = ping,
                         onClick = onProfiles,
                         modifier = Modifier.align(Alignment.TopCenter).widthIn(max = 360.dp).fillMaxWidth()
                             .offset(y = pageHeight * .751f)
@@ -230,17 +230,10 @@ private fun TrafficCard(label: String, value: Long, down: Boolean, modifier: Mod
 }
 
 @Composable
-private fun StormServerCard(profile: ServersCache?, onClick: () -> Unit, modifier: Modifier) {
-    val code = profile?.profile?.aetherPsiphonRegion?.trim()?.uppercase(Locale.ROOT)
-        ?.takeIf { it.length == 2 && it.all { letter -> letter in 'A'..'Z' } }
-    val flag = code?.let { country ->
-        country.map { String(Character.toChars(0x1F1E6 + (it - 'A'))) }.joinToString("")
-    }
-    val heading = profile?.profile?.remarks?.takeIf { it.isNotBlank() } ?: stringResource(R.string.storm_choose_profile)
-    val country = code?.let { Locale.Builder().setRegion(it).build().getDisplayCountry(Locale.getDefault()) }
-    val host = profile?.profile?.server?.takeIf { it.isNotBlank() }
-    val ping = profile?.testDelayMillis?.takeIf { it > 0 }
-    val profilesDescription = stringResource(R.string.storm_profiles)
+private fun StormServerCard(profile: CatalogLocation?, ping: Long?, onClick: () -> Unit, modifier: Modifier) {
+    val flag = profile?.code?.let(::countryFlag)
+    val heading = profile?.country ?: stringResource(R.string.storm_choose_profile)
+    val profilesDescription = stringResource(R.string.locations_title)
     Row(
         modifier.height(61.dp).clip(CircleShape).background(DarkGlass)
             .border(1.dp, Brush.linearGradient(listOf(StormCyan.copy(alpha = .61f), GlassRim, GlassRim)), CircleShape)
@@ -260,8 +253,8 @@ private fun StormServerCard(profile: ServersCache?, onClick: () -> Unit, modifie
         Column(Modifier.weight(1f).padding(start = 10.dp, end = 4.dp)) {
             Text(heading, color = StormWhite, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (host != null || country != null) {
-                Text(host ?: country.orEmpty(), color = Frost, fontSize = 11.sp, maxLines = 1,
+            if (profile != null) {
+                Text(profile.city, color = Frost, fontSize = 11.sp, maxLines = 1,
                     overflow = TextOverflow.Ellipsis)
             }
         }
@@ -277,7 +270,7 @@ private fun StormServerCard(profile: ServersCache?, onClick: () -> Unit, modifie
 }
 
 @Composable
-private fun SignalBars(ping: Long?, modifier: Modifier) {
+internal fun SignalBars(ping: Long?, modifier: Modifier) {
     val lit = when {
         ping == null -> 0
         ping < 90 -> 5
@@ -303,7 +296,7 @@ private fun StormNavigation(onInsights: () -> Unit, onProfiles: () -> Unit, onAb
         // The home pill is a selected destination, so no duplicate navigation action is needed.
         NavigationMark(IconMark.Home, stringResource(R.string.storm_home), null, Modifier.weight(1.45f))
         NavigationMark(IconMark.Gauge, stringResource(R.string.storm_insights), onInsights, Modifier.weight(1f))
-        NavigationMark(IconMark.Globe, stringResource(R.string.storm_profiles), onProfiles, Modifier.weight(1f))
+        NavigationMark(IconMark.Globe, stringResource(R.string.locations_title), onProfiles, Modifier.weight(1f))
         NavigationMark(IconMark.Person, stringResource(R.string.title_about), onAbout, Modifier.weight(1f))
     }
 }
@@ -414,15 +407,11 @@ private fun StormConnectedPreview() = StormDashboardPreview(StormPhase.CONNECTED
 
 @Composable
 private fun StormDashboardPreview(phase: StormPhase) {
-    val profile = ProfileItem.create(EConfigType.AETHER).apply {
-        remarks = "United States"
-        server = "192.0.2.42"
-        aetherPsiphonRegion = "US"
-    }
     StormDashboard(
         phase = phase,
         statusDetail = null,
-        profile = ServersCache("preview", profile, 86),
+        profile = CatalogLocation("preview", "US", "United States", "New Jersey"),
+        ping = 86,
         traffic = DashboardTraffic(upload = 7_550_000, download = 9_550_000),
         connectedAt = SystemClock.elapsedRealtime() - 3_230_000,
         isRunning = phase != StormPhase.OFF,

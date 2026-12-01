@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="locations_title">Chọn vị trí</string>
+    <string name="locations_choose_country">Chọn quốc gia để xem vị trí</string>
+    <string name="locations_choose_city">Chọn một vị trí tại %1$s</string>
+    <string name="locations_search">Tìm quốc gia…</string>
+    <string name="locations_refresh">Làm mới độ trễ</string>
+    <string name="locations_fastest">Vị trí nhanh nhất</string>
+    <string name="locations_finding_fastest">Đang tìm vị trí nhanh nhất…</string>
+    <string name="locations_all">Tất cả (%1$d)</string>
+    <string name="locations_recommended">Đề xuất</string>
+    <string name="locations_low_ping">Ping thấp</string>
+    <string name="locations_gateway_ping">Độ trễ cổng (TCP)</string>
+    <string name="locations_tunnel_ping">Kiểm tra độ trễ VPN</string>
+    <string name="locations_ping_failed">Tuyến không phản hồi</string>
+    <string name="locations_empty">Chưa cài danh sách vị trí riêng.</string>
+    <string name="locations_load_failed">Không đọc được danh sách vị trí riêng.</string>
+    <string name="locations_no_results">Không có quốc gia phù hợp</string>
+    <plurals name="locations_count">
+        <item quantity="one">%d vị trí</item>
+        <item quantity="other">%d vị trí</item>
+    </plurals>
+</resources>

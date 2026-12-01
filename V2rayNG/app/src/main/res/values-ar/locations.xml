@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="locations_title">اختيار الموقع</string>
+    <string name="locations_choose_country">اختر بلداً لعرض مواقعه</string>
+    <string name="locations_choose_city">اختر موقعاً في %1$s</string>
+    <string name="locations_search">ابحث عن بلد…</string>
+    <string name="locations_refresh">تحديث زمن الاستجابة</string>
+    <string name="locations_fastest">أسرع موقع</string>
+    <string name="locations_finding_fastest">جارٍ اختيار أسرع موقع…</string>
+    <string name="locations_all">الكل (%1$d)</string>
+    <string name="locations_recommended">مقترحة</string>
+    <string name="locations_low_ping">استجابة سريعة</string>
+    <string name="locations_gateway_ping">زمن استجابة البوابة (TCP)</string>
+    <string name="locations_tunnel_ping">اختبار زمن استجابة VPN</string>
+    <string name="locations_ping_failed">لم يستجب المسار</string>
+    <string name="locations_empty">لم تُثبّت قائمة المواقع الخاصة.</string>
+    <string name="locations_load_failed">تعذر قراءة قائمة المواقع الخاصة.</string>
+    <string name="locations_no_results">لا توجد بلدان مطابقة</string>
+    <plurals name="locations_count">
+        <item quantity="one">موقع واحد (%d)</item>
+        <item quantity="other">%d مواقع</item>
+    </plurals>
+</resources>

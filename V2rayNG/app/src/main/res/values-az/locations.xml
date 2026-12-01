@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="locations_title">Məkan seçin</string>
+    <string name="locations_choose_country">Məkanlarını görmək üçün ölkə seçin</string>
+    <string name="locations_choose_city">%1$s üçün məkan seçin</string>
+    <string name="locations_search">Ölkə axtar…</string>
+    <string name="locations_refresh">Gecikməni yenilə</string>
+    <string name="locations_fastest">Ən sürətli məkan</string>
+    <string name="locations_finding_fastest">Ən sürətli məkan axtarılır…</string>
+    <string name="locations_all">Hamısı (%1$d)</string>
+    <string name="locations_recommended">Tövsiyə olunan</string>
+    <string name="locations_low_ping">Aşağı gecikmə</string>
+    <string name="locations_gateway_ping">Şlüz gecikməsi (TCP)</string>
+    <string name="locations_tunnel_ping">VPN gecikmə testi</string>
+    <string name="locations_ping_failed">Marşrut cavab vermədi</string>
+    <string name="locations_empty">Məxfi məkan siyahısı quraşdırılmayıb.</string>
+    <string name="locations_load_failed">Məxfi məkan siyahısı oxunmadı.</string>
+    <string name="locations_no_results">Uyğun ölkə yoxdur</string>
+    <plurals name="locations_count">
+        <item quantity="one">%d məkan</item>
+        <item quantity="other">%d məkan</item>
+    </plurals>
+</resources>

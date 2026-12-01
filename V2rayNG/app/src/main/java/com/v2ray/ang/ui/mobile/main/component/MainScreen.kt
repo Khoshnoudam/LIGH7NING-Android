@@ -3,62 +3,28 @@ package com.v2ray.ang.ui.mobile.main.component
 import android.app.Activity
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ScaffoldDefaults
-import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.produceState
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.R
-import com.v2ray.ang.dto.entities.ProfileItem
-import com.v2ray.ang.dto.entities.ServersCache
-import com.v2ray.ang.extension.toastError
-import com.v2ray.ang.vm.MainViewModel
-import com.v2ray.ang.ui.mobile.compose.LocalDarkTheme
-import com.v2ray.ang.ui.mobile.compose.QRCodeDialog
-import com.v2ray.ang.ui.mobile.compose.SubscriptionUpdateDialog
 import com.v2ray.ang.ui.mobile.main.MainAction
 import com.v2ray.ang.ui.mobile.main.MainStatus
+import com.v2ray.ang.vm.MainViewModel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.launch
 
 @Composable
 fun MainScreen(
@@ -66,67 +32,65 @@ fun MainScreen(
     onAction: (MainAction) -> Unit,
     onNavigate: (MainDestination) -> Unit,
 ) {
-    val uiState by mainViewModel.uiState.collectAsStateWithLifecycle()
-    val groups = uiState.groups
-    val isLoading by mainViewModel.isLoading.collectAsStateWithLifecycle()
-    val isRunning = uiState.isRunning
-    val displayText = mainViewModel.formatStatus(uiState.status)
-    val selectedGuid = uiState.selectedGuid
-    val doubleColumnDisplay = uiState.doubleColumnDisplay
-    val confirmRemove = uiState.confirmRemove
-    val shareQRCodeBitmap = uiState.shareQRCodeBitmap
-
-    // PattNG: a move of a profile the storage refused is told once, each refusal by its number, so that one set again
-    // right after the last was told is told too; the groups are shown anew, as stored.
-    val context = LocalContext.current
-    val failureText = stringResource(R.string.toast_failure)
-    val moveRefusal = uiState.moveRefusal
-    LaunchedEffect(moveRefusal) {
-        if (moveRefusal != null) {
-            context.toastError(failureText)
-            onAction(MainAction.MoveRefusalShown(moveRefusal))
-        }
-    }
-
-    val isDarkTheme = LocalDarkTheme.current
-    val drawerState = rememberDrawerState(DrawerValue.Closed)
-    val scope = rememberCoroutineScope()
-    var showProfiles by rememberSaveable { mutableStateOf(false) }
-    var showConnectionInfo by rememberSaveable { mutableStateOf(false) }
-    var requestedConnection by remember { mutableStateOf(false) }
+    val ui by mainViewModel.uiState.collectAsStateWithLifecycle()
     val traffic by mainViewModel.dashboardTraffic.collectAsStateWithLifecycle()
+    val catalog by mainViewModel.locations.state.collectAsStateWithLifecycle()
+    val profile = catalog.locations.firstOrNull { it.id == ui.selectedGuid }
+    var showLocations by rememberSaveable { mutableStateOf(false) }
+    var countryCode by rememberSaveable { mutableStateOf<String?>(null) }
+    var showPing by rememberSaveable { mutableStateOf(false) }
+    var showDonate by rememberSaveable { mutableStateOf(false) }
+    var requestedConnection by remember { mutableStateOf(false) }
+    var autoConnect by rememberSaveable { mutableStateOf<String?>(null) }
+    var connectedAt by rememberSaveable { mutableLongStateOf(0L) }
 
-    val selectedGroup = remember(uiState.selectedGroupId) { mainViewModel.serverGroupState(uiState.selectedGroupId) }
-    val groupState by selectedGroup.collectAsStateWithLifecycle()
-    val selectedProfile by produceState<ServersCache?>(null, selectedGuid, groupState) {
-        value = selectedGuid?.let { guid ->
-            groupState.servers.firstOrNull { it.guid == guid } ?: mainViewModel.dashboardProfile(guid)
-        }
-    }
-    val daemonConnecting = uiState.status is MainStatus.Connecting
     val phase = when {
-        daemonConnecting || requestedConnection -> StormPhase.CONNECTING
-        isRunning -> StormPhase.CONNECTED
+        ui.status is MainStatus.Connecting || requestedConnection -> StormPhase.CONNECTING
+        ui.isRunning -> StormPhase.CONNECTED
         else -> StormPhase.OFF
     }
-    // Show immediate touch feedback while the daemon accepts the start command, then follow its events.
-    LaunchedEffect(requestedConnection, isRunning) {
+    LaunchedEffect(mainViewModel) { mainViewModel.loadLocations() }
+    LaunchedEffect(requestedConnection, ui.isRunning) {
         if (requestedConnection) {
-            if (!isRunning) delay(1400)
+            if (!ui.isRunning) delay(1400)
             requestedConnection = false
         }
     }
-    var connectedAt by rememberSaveable { mutableLongStateOf(0L) }
-    LaunchedEffect(phase) {
-        if (phase == StormPhase.CONNECTED && connectedAt == 0L) connectedAt = SystemClock.elapsedRealtime()
+    LaunchedEffect(phase, profile?.id) {
+        if (phase == StormPhase.CONNECTED && connectedAt == 0L) {
+            connectedAt = SystemClock.elapsedRealtime()
+            if (profile != null) mainViewModel.testCurrentServerRealPing()
+        }
         if (phase != StormPhase.CONNECTED) connectedAt = 0L
     }
+    LaunchedEffect(showLocations, catalog.locations.size) {
+        if (showLocations && catalog.locations.isNotEmpty()) {
+            while (true) {
+                mainViewModel.locations.refresh()
+                delay(45_000)
+            }
+        }
+    }
+    LaunchedEffect(catalog.fastest) {
+        val fastest = catalog.fastest ?: return@LaunchedEffect
+        mainViewModel.locations.consumeFastest()
+        if (ui.selectedGuid != fastest || !ui.isRunning) autoConnect = fastest
+        onAction(MainAction.SelectServer(fastest))
+        showLocations = false
+        countryCode = null
+    }
+    LaunchedEffect(autoConnect, ui.selectedGuid, ui.isRunning) {
+        if (autoConnect != null && autoConnect == ui.selectedGuid && !ui.isRunning) {
+            autoConnect = null
+            requestedConnection = true
+            onAction(MainAction.ToggleService)
+        }
+    }
 
-    // The storm is dark in both app themes. Restore system icon contrast when opening the profile list.
     val view = LocalView.current
     val window = (view.context as? Activity)?.window
     val controller = remember(window, view) { window?.let { WindowCompat.getInsetsController(it, view) } }
-    DisposableEffect(showProfiles, controller) {
+    DisposableEffect(controller) {
         val previousStatus = controller?.isAppearanceLightStatusBars
         val previousNavigation = controller?.isAppearanceLightNavigationBars
         onDispose {
@@ -135,279 +99,98 @@ fun MainScreen(
         }
     }
     SideEffect {
-        if (!showProfiles) {
-            controller?.isAppearanceLightStatusBars = false
-            controller?.isAppearanceLightNavigationBars = false
-        }
-    }
-    var showSearch by rememberSaveable { mutableStateOf(false) }
-    val searchQuery = uiState.searchQuery
-    var showDelAllConfirm by remember { mutableStateOf(false) }
-    var showDelDuplicateConfirm by remember { mutableStateOf(false) }
-    var showDelInvalidConfirm by remember { mutableStateOf(false) }
-    var showRemoveConfirm by rememberSaveable(stateSaver = ServerDeleteTarget.Saver) {
-        mutableStateOf<ServerDeleteTarget?>(null)
-    }
-    var showDonate by rememberSaveable { mutableStateOf(false) }
-    var showUpdateSubDialog by remember { mutableStateOf(false) }
-
-    var shareTarget by remember { mutableStateOf<Triple<String, ProfileItem, Boolean>?>(null) }
-    val removeServer: (String, String) -> Unit = { guid, profileName ->
-        if (confirmRemove) {
-            showRemoveConfirm = ServerDeleteTarget(guid, profileName)
-        } else {
-            onAction(MainAction.RemoveServer(guid))
-        }
+        controller?.isAppearanceLightStatusBars = false
+        controller?.isAppearanceLightNavigationBars = false
     }
 
-    val pagerState = rememberPagerState(
-        initialPage = 0,
-        pageCount = { groups.size.coerceAtLeast(1) }
-    )
-
-    LaunchedEffect(groups, uiState.selectedGroupId) {
-        if (groups.isEmpty()) return@LaunchedEffect
-        val selectedIndex = groups.indexOfFirst { it.id == uiState.selectedGroupId }
-            .takeIf { it >= 0 } ?: 0
-        if (!pagerState.isScrollInProgress && pagerState.settledPage != selectedIndex) {
-            pagerState.scrollToPage(selectedIndex)
-        }
+    val back = {
+        if (countryCode != null) countryCode = null else showLocations = false
     }
+    BackHandler(showLocations, onBack = back)
 
-    val latestGroups by rememberUpdatedState(groups)
-    // Height of the floating connection bar, so the server lists can scroll clear of it.
-    var bottomBarHeightPx by remember { mutableIntStateOf(0) }
-
-    LaunchedEffect(pagerState) {
-        snapshotFlow { pagerState.settledPage }
-            .distinctUntilChanged()
-            .collect { page ->
-                val currentGroups = latestGroups
-                if (page in currentGroups.indices) {
-                    onAction(MainAction.SelectGroup(currentGroups[page].id))
-                }
+    val delayMillis = profile?.let { catalog.tunnel[it.id] }
+    val isTesting = profile != null && (catalog.testing == profile.id || ui.isTesting)
+    val runPing: () -> Unit = {
+        profile?.let {
+            when (phase) {
+                StormPhase.CONNECTED -> mainViewModel.testCurrentServerRealPing()
+                StormPhase.OFF -> mainViewModel.locations.testOffline(it.id)
+                StormPhase.CONNECTING -> Unit
             }
+        }
     }
-
-    MainDialogs(
-        showDelAllConfirm = showDelAllConfirm,
-        onDismissDelAll = { showDelAllConfirm = false },
-        onConfirmDelAll = { showDelAllConfirm = false; onAction(MainAction.RemoveAllServers) },
-        showDelDuplicateConfirm = showDelDuplicateConfirm,
-        onDismissDelDuplicate = { showDelDuplicateConfirm = false },
-        onConfirmDelDuplicate = { showDelDuplicateConfirm = false; onAction(MainAction.RemoveDuplicateServers) },
-        showDelInvalidConfirm = showDelInvalidConfirm,
-        onDismissDelInvalid = { showDelInvalidConfirm = false },
-        onConfirmDelInvalid = { showDelInvalidConfirm = false; onAction(MainAction.RemoveInvalidServers) },
-        showRemoveConfirm = showRemoveConfirm,
-        onDismissRemove = { showRemoveConfirm = null },
-        onConfirmRemove = { guid -> showRemoveConfirm = null; onAction(MainAction.RemoveServer(guid)) },
-        showDonate = showDonate,
-        onDismissDonate = { showDonate = false },
-        onCopyDonationAddress = { address -> onAction(MainAction.CopyDonationAddress(address)) },
-        onOpenAuthorTelegram = { onAction(MainAction.OpenAuthorTelegram) }
-    )
-
-    if (shareTarget != null) {
-        val (guid, profile, more) = shareTarget!!
-        ShareMethodDialog(
-            guid = guid,
-            profile = profile,
-            more = more,
-            onDismiss = { shareTarget = null },
-            onAction = onAction,
-            onRemove = removeServer,
-        )
-    }
-    if (shareQRCodeBitmap != null) {
-        QRCodeDialog(bitmap = shareQRCodeBitmap, onDismiss = { onAction(MainAction.DismissQRCodeDialog) })
-    }
-
-    if (showUpdateSubDialog) {
-        SubscriptionUpdateDialog(
-            subId = uiState.selectedGroupId,
-            onLoadingStateChanged = { loading -> mainViewModel.setLoading(loading) },
-            onUpdated = { onAction(MainAction.RefreshGroups) },
-            onDismiss = { showUpdateSubDialog = false }
-        )
-    }
-
-    if (showConnectionInfo) {
+    if (showPing) {
         AlertDialog(
-            onDismissRequest = { showConnectionInfo = false },
+            onDismissRequest = { showPing = false },
             title = { Text(stringResource(R.string.storm_insights)) },
-            text = { Text(displayText) },
+            text = {
+                Text(when {
+                    profile == null -> stringResource(R.string.storm_choose_profile)
+                    isTesting -> stringResource(R.string.connection_test_testing)
+                    delayMillis != null && delayMillis > 0 -> stringResource(R.string.server_test_delay_value, delayMillis)
+                    delayMillis != null -> stringResource(R.string.locations_ping_failed)
+                    phase == StormPhase.CONNECTING -> stringResource(R.string.storm_connecting)
+                    else -> stringResource(R.string.locations_tunnel_ping)
+                })
+            },
             confirmButton = {
-                TextButton(
-                    onClick = { onAction(MainAction.TestCurrentServer) },
-                    enabled = phase == StormPhase.CONNECTED && !uiState.isTesting
-                ) { Text(stringResource(R.string.connection_test_pending)) }
+                TextButton(onClick = runPing, enabled = profile != null && !isTesting && phase != StormPhase.CONNECTING) {
+                    Text(stringResource(R.string.connection_test_pending))
+                }
             },
             dismissButton = {
-                TextButton(onClick = { showConnectionInfo = false }) { Text(stringResource(android.R.string.cancel)) }
+                TextButton(onClick = { showPing = false }) { Text(stringResource(android.R.string.cancel)) }
             },
         )
     }
-    BackHandler(showProfiles && drawerState.isClosed) {
-        if (showSearch) {
-            onAction(MainAction.Search(""))
-            showSearch = false
-        } else {
-            showProfiles = false
-        }
+    if (showDonate) {
+        DonateDialog(
+            onCopy = { onAction(MainAction.CopyDonationAddress(it)) },
+            onOpenAuthor = { onAction(MainAction.OpenAuthorTelegram) },
+            onDismiss = { showDonate = false }
+        )
     }
 
-    ModalNavigationDrawer(
-        drawerState = drawerState,
-        drawerContent = {
-            MainDrawerContent(
-                drawerState = drawerState,
-                onNavigate = { route ->
-                    scope.launch { drawerState.close() }
-                    onNavigate(route)
-                }
-            )
-        }
-    ) {
-        if (!showProfiles) {
-            StormDashboard(
-                phase = phase,
-                statusDetail = (uiState.status as? MainStatus.Connecting)?.message,
-                profile = selectedProfile,
-                traffic = traffic,
-                connectedAt = connectedAt.takeIf { it > 0L },
-                isRunning = isRunning,
-                onToggle = {
-                    if (!isRunning && selectedGuid.isNullOrBlank()) {
-                        showProfiles = true
-                    } else if (!requestedConnection || isRunning) {
-                        if (!isRunning) requestedConnection = true
-                        onAction(MainAction.ToggleService)
-                    }
-                },
-                onProfiles = { showProfiles = true },
-                onSettings = { onNavigate(MainDestination.Settings) },
-                onDonate = { showDonate = true },
-                onInsights = { showConnectionInfo = true },
-                onAbout = { onNavigate(MainDestination.About) },
-            )
-            return@ModalNavigationDrawer
-        }
-        Scaffold(
-            contentWindowInsets = ScaffoldDefaults.contentWindowInsets,
-            topBar = {
-                MainTopBar(
-                    isLoading = isLoading,
-                    showSearch = showSearch,
-                    searchQuery = searchQuery,
-                    onSearchQueryChange = { onAction(MainAction.Search(it)) },
-                    onSearchClose = {
-                        onAction(MainAction.Search(""))
-                        showSearch = false
-                    },
-                    onSearchToggle = { show: Boolean -> showSearch = show },
-                    onMenuClick = { scope.launch { drawerState.open() } },
-                    onHomeClick = { showProfiles = false },
-                    onAction = onAction,
-                    onMoreMenuAction = { action ->
-                        when (action) {
-                            MainMoreMenuAction.RestartService -> onAction(MainAction.RestartService)
-                            MainMoreMenuAction.DeleteAll -> showDelAllConfirm = true
-                            MainMoreMenuAction.DeleteDuplicate -> showDelDuplicateConfirm = true
-                            MainMoreMenuAction.DeleteInvalid -> showDelInvalidConfirm = true
-                            MainMoreMenuAction.ExportAll -> onAction(MainAction.ExportAll)
-                            MainMoreMenuAction.LocateSelected -> onAction(MainAction.LocateSelectedServer)
-                            MainMoreMenuAction.SortByTestResults -> onAction(MainAction.SortByTestResults)
-                            MainMoreMenuAction.TestAll -> onAction(MainAction.TestAllServers)
-                            MainMoreMenuAction.TestAllRealPing -> onAction(MainAction.TestRealAllServers)
-                            MainMoreMenuAction.UpdateSubscriptions -> showUpdateSubDialog = true
-                        }
-                    }
-                )
+    if (showLocations) {
+        LocationPicker(
+            state = catalog,
+            countryCode = countryCode,
+            selected = profile?.id,
+            onBack = back,
+            onRefresh = {
+                if (catalog.locations.isEmpty()) mainViewModel.loadLocations() else mainViewModel.locations.refresh()
             },
-            floatingActionButton = {},
-        ) { innerPadding ->
-            val layoutDirection = LocalLayoutDirection.current
-            val bottomBarHeight = with(LocalDensity.current) { bottomBarHeightPx.toDp() }
-
-            Box(Modifier.fillMaxSize()) {
-            if (groups.isNotEmpty()) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        // No bottom padding: the lists run behind the floating connection bar.
-                        .padding(
-                            start = innerPadding.calculateStartPadding(layoutDirection),
-                            top = innerPadding.calculateTopPadding(),
-                            end = innerPadding.calculateEndPadding(layoutDirection)
-                        )
-                ) {
-                    if (groups.size > 1) {
-                        GroupTabBar(
-                            groups = groups,
-                            selectedTabIndex = pagerState.currentPage.coerceIn(0, groups.lastIndex),
-                            mainViewModel = mainViewModel,
-                            onTabClick = { targetIndex ->
-                                scope.launch {
-                                    pagerState.navigateToPageOptimized(
-                                        targetPage = targetIndex,
-                                        animateAdjacentPage = true
-                                    )
-                                }
-                            }
-                        )
-                    }
-
-                    HorizontalPager(
-                        state = pagerState,
-                        modifier = Modifier.fillMaxSize(),
-                        userScrollEnabled = true,
-                        beyondViewportPageCount = 1,
-                        key = { page -> groups.getOrNull(page)?.id ?: "group-page-$page" }
-                    ) { page ->
-                        val group = groups.getOrNull(page) ?: return@HorizontalPager
-
-                        GroupPagerPage(
-                            groupId = group.id,
-                            mainViewModel = mainViewModel,
-                            selectedGuid = selectedGuid,
-                            locateTarget = uiState.locateTarget,
-                            doubleColumnDisplay = doubleColumnDisplay,
-                            searchQuery = searchQuery,
-                            onSelectServer = { guid ->
-                                onAction(MainAction.SelectServer(guid))
-                                onAction(MainAction.Search(""))
-                                showSearch = false
-                                showProfiles = false
-                            },
-                            onEditServer = { guid, profile -> onAction(MainAction.EditServer(guid, profile)) },
-                            onShareServer = { guid, profile ->
-                                shareTarget = Triple(guid, profile, false)
-                            },
-                            onMoreServer = { guid, profile ->
-                                shareTarget = Triple(guid, profile, true)
-                            },
-                            onRemoveServer = removeServer,
-                            contentPadding = PaddingValues(
-                                start = 0.dp,
-                                top = 0.dp,
-                                end = 0.dp,
-                                bottom = bottomBarHeight + 8.dp
-                            )
-                        )
-                    }
+            onFastest = { mainViewModel.locations.findFastest(ui.isRunning) },
+            onCountry = { countryCode = it },
+            onSelect = { id ->
+                mainViewModel.locations.consumeFastest()
+                onAction(MainAction.SelectServer(id))
+                showLocations = false
+                countryCode = null
+            },
+            onDonate = { showDonate = true },
+        )
+    } else {
+        StormDashboard(
+            phase = phase,
+            statusDetail = (ui.status as? MainStatus.Connecting)?.message,
+            profile = profile,
+            ping = delayMillis?.takeIf { it > 0 },
+            traffic = traffic,
+            connectedAt = connectedAt.takeIf { it > 0 },
+            isRunning = ui.isRunning,
+            onToggle = {
+                if (profile == null && !ui.isRunning) showLocations = true
+                else if (!requestedConnection || ui.isRunning) {
+                    if (!ui.isRunning) requestedConnection = true
+                    onAction(MainAction.ToggleService)
                 }
-            }
-                MainBottomBar(
-                    displayText = displayText,
-                    isRunning = isRunning,
-                    isDarkTheme = isDarkTheme,
-                    onAction = onAction,
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .onSizeChanged { bottomBarHeightPx = it.height }
-                )
-            }
-        }
+            },
+            onProfiles = { showLocations = true },
+            onSettings = { onNavigate(MainDestination.Settings) },
+            onDonate = { showDonate = true },
+            onInsights = { showPing = true; if (!isTesting) runPing() },
+            onAbout = { onNavigate(MainDestination.About) },
+        )
     }
 }

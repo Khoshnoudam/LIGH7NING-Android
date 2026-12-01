@@ -97,7 +97,7 @@ fun MainDialogs(
  * ID, a link to the author's Telegram; OK closes it.
  */
 @Composable
-private fun DonateDialog(onCopy: (String) -> Unit, onOpenAuthor: () -> Unit, onDismiss: () -> Unit) {
+internal fun DonateDialog(onCopy: (String) -> Unit, onOpenAuthor: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.title_donate)) },

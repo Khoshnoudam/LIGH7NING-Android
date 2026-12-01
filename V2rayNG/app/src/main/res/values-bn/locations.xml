@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="locations_title">লোকেশন বেছে নিন</string>
+    <string name="locations_choose_country">লোকেশন দেখতে দেশ বেছে নিন</string>
+    <string name="locations_choose_city">%1$s-এ লোকেশন বেছে নিন</string>
+    <string name="locations_search">দেশ খুঁজুন…</string>
+    <string name="locations_refresh">ল্যাটেন্সি রিফ্রেশ করুন</string>
+    <string name="locations_fastest">দ্রুততম লোকেশন</string>
+    <string name="locations_finding_fastest">দ্রুততম লোকেশন খোঁজা হচ্ছে…</string>
+    <string name="locations_all">সব (%1$d)</string>
+    <string name="locations_recommended">প্রস্তাবিত</string>
+    <string name="locations_low_ping">কম পিং</string>
+    <string name="locations_gateway_ping">গেটওয়ে ল্যাটেন্সি (TCP)</string>
+    <string name="locations_tunnel_ping">VPN ল্যাটেন্সি পরীক্ষা</string>
+    <string name="locations_ping_failed">রুট সাড়া দেয়নি</string>
+    <string name="locations_empty">ব্যক্তিগত লোকেশন তালিকা ইনস্টল করা নেই।</string>
+    <string name="locations_load_failed">ব্যক্তিগত লোকেশন তালিকা পড়া যায়নি।</string>
+    <string name="locations_no_results">মিল পাওয়া যায়নি</string>
+    <plurals name="locations_count">
+        <item quantity="one">%dটি লোকেশন</item>
+        <item quantity="other">%dটি লোকেশন</item>
+    </plurals>
+</resources>

@@ -180,6 +180,7 @@ class MainViewModel(
 
     internal suspend fun awaitInitialProfilePage() = initialPageReady.await()
 
+    internal val locations = LocationDashboard(viewModelScope, ::sendMsg2TestService)
     private val _dashboardTraffic = MutableStateFlow(DashboardTraffic())
     internal val dashboardTraffic = _dashboardTraffic.asStateFlow()
 
@@ -201,7 +202,10 @@ class MainViewModel(
         decodeServerConfig(guid)?.let { ServersCache(guid, it, decodeAffiliationInfo(guid)?.testDelayMillis ?: 0L) }
     }
 
+    internal fun loadLocations() = locations.load(getApplication<Application>())
+
     private fun handleServiceEvent(event: MainServiceEvent) {
+        if (locations.handle(event)) return
         when (event) {
             MainServiceEvent.StateRunning -> updateRunningState(true, clearTestingText = false)
             MainServiceEvent.StateNotRunning -> updateRunningState(false, clearTestingText = false)
@@ -232,6 +236,7 @@ class MainViewModel(
             is MainServiceEvent.MeasureDelayResult -> {
                 // PattNG: the delay, then the IP lookup, of this request only; a late reply to an older one changes nothing.
                 if (!uiState.value.isRunning || !testRequests.answerCurrent(event.requestId)) return
+                locations.liveResult(uiState.value.selectedGuid, event.result.delayMillis)
                 _uiState.update { it.copy(isTesting = testRequests.isTesting, status = MainStatus.ConnectionTest(event.result)) }
             }
 

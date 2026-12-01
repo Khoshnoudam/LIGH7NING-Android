@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="locations_title">انتخاب لوکیشن</string>
+    <string name="locations_choose_country">کشوری را برای دیدن سرورهایش انتخاب کن</string>
+    <string name="locations_choose_city">یک لوکیشن در %1$s انتخاب کن</string>
+    <string name="locations_search">جست‌وجوی کشور…</string>
+    <string name="locations_refresh">تازه‌سازی پینگ</string>
+    <string name="locations_fastest">سریع‌ترین لوکیشن</string>
+    <string name="locations_finding_fastest">در حال یافتن سریع‌ترین لوکیشن…</string>
+    <string name="locations_all">همه (%1$d)</string>
+    <string name="locations_recommended">پیشنهادی</string>
+    <string name="locations_low_ping">پینگ پایین</string>
+    <string name="locations_gateway_ping">پینگ درگاه (TCP)</string>
+    <string name="locations_tunnel_ping">آزمون پینگ از مسیر VPN</string>
+    <string name="locations_ping_failed">این مسیر پاسخ نداد</string>
+    <string name="locations_empty">فهرست خصوصی لوکیشن‌ها هنوز نصب نشده است.</string>
+    <string name="locations_load_failed">خواندن فهرست خصوصی لوکیشن‌ها ممکن نبود.</string>
+    <string name="locations_no_results">کشوری با این مشخصات پیدا نشد</string>
+    <plurals name="locations_count">
+        <item quantity="one">%d لوکیشن</item>
+        <item quantity="other">%d لوکیشن</item>
+    </plurals>
+</resources>

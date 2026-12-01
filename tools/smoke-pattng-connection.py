@@ -76,23 +76,32 @@ def check_traffic():
 
 def main():
     profile = ("aether://?protocol=masque&scan=balanced&ip=v4&transport=h2"
-               f"&psiphon=chain&psiphon_mode=auto#{PROFILE_NAME}")
-    shell("am", "start", "-W", "-n", PACKAGE + "/com.v2ray.ang.ui.UrlSchemeActivity",
-          "-a", "android.intent.action.SEND", "-t", "text/plain", "--es", "android.intent.extra.TEXT", profile)
-    dashboard = find("content-desc", "Profiles", 35)
-    screenshot("01-disconnected")
-    tap(dashboard)
-    tap(find("text", PROFILE_NAME, 35))
+               "&psiphon=chain&psiphon_mode=auto&region=US#CI")
+    catalog = f"United States\nUnited States - {PROFILE_NAME}\n{profile}\n"
+    shell("am", "force-stop", PACKAGE)
+    install = ("run-as " + PACKAGE
+               + " sh -c 'umask 077; mkdir -p no_backup && cat > no_backup/ligh7ning-locations.txt'")
+    subprocess.run(["adb", "shell", "-T", install], input=catalog, check=True, text=True, timeout=20)
+    shell("am", "start", "-n", PACKAGE + "/com.v2ray.ang.ui.mobile.main.MainActivity")
+    tap(find("content-desc", "Select location", 35))
+    find("text", "United States", 35)
+    screenshot("01-countries")
+    tap(find("text", "United States", 20))
+    find("text", PROFILE_NAME, 30)
+    screenshot("02-servers")
+    tap(find("text", PROFILE_NAME, 20))
+    find("text", PROFILE_NAME, 30)
+    screenshot("03-selected")
     tap(find("content-desc", "Start service", 25))
     tap(find("resource-id", "android:id/button1", 25))
     try:
         find("text", "Connecting", 25)
-        screenshot("02-connecting")
+        screenshot("04-connecting")
     except RuntimeError:
         print("Connecting passed before the accessibility capture.", flush=True)
     check_traffic()
     find("text", "Disconnect", 30)
-    screenshot("03-connected")
+    screenshot("05-connected")
     print("LIGH7NING Aether live connection validated.")
 
 

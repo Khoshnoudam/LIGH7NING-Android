@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="locations_title">Select location</string>
+    <string name="locations_choose_country">Choose a country to see its locations</string>
+    <string name="locations_choose_city">Choose a location in %1$s</string>
+    <string name="locations_search">Search countries…</string>
+    <string name="locations_refresh">Refresh latency</string>
+    <string name="locations_fastest">Fastest Location</string>
+    <string name="locations_finding_fastest">Finding the fastest location…</string>
+    <string name="locations_all">All (%1$d)</string>
+    <string name="locations_recommended">Recommended</string>
+    <string name="locations_low_ping">Low ping</string>
+    <string name="locations_gateway_ping">Gateway latency (TCP)</string>
+    <string name="locations_tunnel_ping">VPN latency test</string>
+    <string name="locations_ping_failed">No response from the route</string>
+    <string name="locations_empty">No private location list is installed.</string>
+    <string name="locations_load_failed">The private location list could not be read.</string>
+    <string name="locations_no_results">No matching countries</string>
+    <plurals name="locations_count">
+        <item quantity="one">%d location</item>
+        <item quantity="other">%d locations</item>
+    </plurals>
+</resources>

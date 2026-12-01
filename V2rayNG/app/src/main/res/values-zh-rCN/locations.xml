@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="locations_title">选择位置</string>
+    <string name="locations_choose_country">选择国家以查看可用位置</string>
+    <string name="locations_choose_city">选择 %1$s 的位置</string>
+    <string name="locations_search">搜索国家…</string>
+    <string name="locations_refresh">刷新延迟</string>
+    <string name="locations_fastest">最快位置</string>
+    <string name="locations_finding_fastest">正在查找最快位置…</string>
+    <string name="locations_all">全部（%1$d）</string>
+    <string name="locations_recommended">推荐</string>
+    <string name="locations_low_ping">低延迟</string>
+    <string name="locations_gateway_ping">网关延迟（TCP）</string>
+    <string name="locations_tunnel_ping">VPN 延迟测试</string>
+    <string name="locations_ping_failed">线路无响应</string>
+    <string name="locations_empty">尚未安装私有位置列表。</string>
+    <string name="locations_load_failed">无法读取私有位置列表。</string>
+    <string name="locations_no_results">未找到匹配的国家</string>
+    <plurals name="locations_count">
+        <item quantity="one">%d 个位置</item>
+        <item quantity="other">%d 个位置</item>
+    </plurals>
+</resources>
