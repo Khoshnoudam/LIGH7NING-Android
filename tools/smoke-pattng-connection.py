@@ -1,4 +1,4 @@
-"""Exercise profile import, VPN startup, and HTTPS through the app on a fresh emulator."""
+"""Exercise private locations, VPN startup, connectivity tests, and tunneled HTTPS."""
 
 import os
 from pathlib import Path
@@ -30,7 +30,10 @@ def find(key, value, seconds):
         except (subprocess.SubprocessError, ET.ParseError):
             continue
         for node in root.iter("node"):
-            if value in node.get(key, ""):
+            label = node.get(key, "")
+            if (isinstance(value, str) and value in label) or (
+                isinstance(value, re.Pattern) and value.fullmatch(label)
+            ):
                 return node
     if root is not None:
         labels = [node.get("content-desc") or node.get("text") for node in root.iter("node")]
@@ -74,6 +77,15 @@ def check_traffic():
         subprocess.run(["adb", "forward", "--remove", f"tcp:{port}"], check=False)
 
 
+def check_latency(name):
+    tap(find("content-desc", "Connection details", 20))
+    find("text", "Connection details", 20)
+    result = find("text", re.compile(r"\d+ ms|No response from the route"), 35).get("text")
+    print(f"{name} latency: {result}", flush=True)
+    screenshot(name)
+    tap(find("text", "Cancel", 15))
+
+
 def main():
     profile = ("aether://?protocol=masque&scan=balanced&ip=v4&transport=h2"
                "&psiphon=chain&psiphon_mode=auto&region=US#CI")
@@ -92,17 +104,19 @@ def main():
     tap(find("text", PROFILE_NAME, 20))
     find("text", PROFILE_NAME, 30)
     screenshot("03-selected")
+    check_latency("04-offline-ping")
     tap(find("content-desc", "Start service", 25))
     tap(find("resource-id", "android:id/button1", 25))
     try:
         find("text", "Connecting", 25)
-        screenshot("04-connecting")
+        screenshot("05-connecting")
     except RuntimeError:
         print("Connecting passed before the accessibility capture.", flush=True)
     check_traffic()
     find("text", "Disconnect", 30)
-    screenshot("05-connected")
+    screenshot("06-connected")
     print("LIGH7NING Aether live connection validated.")
+    check_latency("07-online-ping")
 
 
 if __name__ == "__main__":
