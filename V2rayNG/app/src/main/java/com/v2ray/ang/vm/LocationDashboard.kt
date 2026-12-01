@@ -2,6 +2,7 @@ package com.v2ray.ang.vm
 
 import android.content.Context
 import com.v2ray.ang.AppConfig
+import com.v2ray.ang.core.AetherDelayTester
 import com.v2ray.ang.dto.TestServiceMessage
 import com.v2ray.ang.handler.CatalogLocation
 import com.v2ray.ang.handler.LocationCatalog
@@ -11,6 +12,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -48,6 +50,7 @@ internal class LocationDashboard(
     private var loading: Job? = null
     private var refresh: Job? = null
     private var selection: Job? = null
+    private var testDeadline: Job? = null
     private val _state = MutableStateFlow(LocationDashboardState())
     val state = _state.asStateFlow()
 
@@ -124,7 +127,7 @@ internal class LocationDashboard(
         selection?.cancel()
         selection = null
         val previous = test
-        test = null
+        clearTest()
         _state.update { it.copy(findingFastest = false, fastest = null, fastestFailed = false, testing = null) }
         if (previous != null) {
             sendTest(TestServiceMessage(AppConfig.MSG_MEASURE_CONFIG_CANCEL), previous.id)
@@ -135,6 +138,14 @@ internal class LocationDashboard(
         val next = Test(UUID.randomUUID().toString(), profiles, fastest)
         test = next
         if (fastest) _state.update { it.copy(tunnel = it.tunnel - profiles.toSet()) }
+        val timeoutMillis = (AetherDelayTester.TEST_BUDGET_MS + 6_000) * profiles.size
+        testDeadline = scope.launch {
+            delay(timeoutMillis)
+            if (test == next) {
+                finishTest(next)
+                sendTest(TestServiceMessage(AppConfig.MSG_MEASURE_CONFIG_CANCEL), next.id)
+            }
+        }
         sendTest(TestServiceMessage(AppConfig.MSG_MEASURE_CONFIG_START, serverGuids = profiles), next.id)
     }
 
@@ -147,27 +158,35 @@ internal class LocationDashboard(
             }
             is MainServiceEvent.MeasureConfigFinish -> {
                 if (event.requestId != request.id) return false
-                test = null
-                if (request.fastest) {
-                    val best = quickestTunnel(request.profiles, state.value.tunnel)
-                    // Cold Aether startup can outlast the latency probe. Try the lowest reachable gateway in that case.
-                    endSelection(best ?: request.profiles.firstOrNull())
-                } else {
-                    val id = request.profiles.single()
-                    _state.update { it.copy(testing = null, tunnel = it.tunnel + (id to (it.tunnel[id] ?: -1))) }
-                }
+                finishTest(request)
             }
             is MainServiceEvent.MeasureConfigCancelled -> {
                 if (event.requestId != request.id) return false
-                test = null
-                if (request.fastest) endSelection(null) else {
-                    val id = request.profiles.single()
-                    _state.update { it.copy(testing = null, tunnel = it.tunnel + (id to -1)) }
-                }
+                finishTest(request, cancelled = true)
             }
             else -> return false
         }
         return true
+    }
+
+    private fun clearTest() {
+        test = null
+        testDeadline?.cancel()
+        testDeadline = null
+    }
+
+    private fun finishTest(request: Test, cancelled: Boolean = false) {
+        clearTest()
+        if (request.fastest) {
+            // A slow tunnel launch can outlast the probe. In that case, use the best measured gateway.
+            val best = if (cancelled) null else {
+                quickestTunnel(request.profiles, state.value.tunnel) ?: request.profiles.first()
+            }
+            endSelection(best)
+        } else {
+            val id = request.profiles.single()
+            _state.update { it.copy(testing = null, tunnel = it.tunnel + (id to (it.tunnel[id] ?: -1))) }
+        }
     }
 
     private fun endSelection(id: String?) {
