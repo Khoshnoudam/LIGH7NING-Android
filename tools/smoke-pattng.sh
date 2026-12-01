@@ -19,8 +19,10 @@ cleanup() {
     adb logcat -b crash -d -t 100 || true
     tail -35 "$build_dir/emulator.log"
   fi
-  adb emu kill >/dev/null 2>&1 || kill "$emulator_pid" 2>/dev/null || true
-  rm -rf "$build_dir"
+  adb emu kill >/dev/null 2>&1 || true
+  kill "$emulator_pid" 2>/dev/null || true
+  wait "$emulator_pid" 2>/dev/null || true
+  rm -rf "$build_dir" || true
 }
 trap cleanup EXIT
 adb start-server
@@ -54,5 +56,6 @@ adb shell run-as "$app" /system/bin/toybox setsid "$native_dir/libaether.so" --v
 # Network availability is external to the build. Keep the APK even if the live check fails.
 if ! timeout 300 python3 tools/smoke-pattng-connection.py; then
   adb logcat -b crash -d -t 100 || true
+  timeout 15 adb logcat -d -s "$app" | tail -95 || true
   echo '::warning::The Aether connection with the sample profile was not verified on this runner.'
 fi
