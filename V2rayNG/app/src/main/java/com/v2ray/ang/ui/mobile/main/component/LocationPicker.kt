@@ -27,6 +27,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -85,7 +88,7 @@ internal fun LocationPicker(
     onSelect: (String) -> Unit,
     onDonate: () -> Unit,
 ) {
-    var search by rememberSaveable { mutableStateOf("") }
+    val search = rememberTextFieldState()
     var filter by rememberSaveable { mutableStateOf(LocationFilter.ALL) }
     val groups = remember(state.locations) {
         state.locations.groupBy { it.code }.values.sortedBy { it.first().country }
@@ -134,7 +137,7 @@ internal fun LocationPicker(
                 )
 
                 country == null -> {
-                    LocationSearch(search) { search = it }
+                    LocationSearch(search)
                     Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
                         LocationChip(stringResource(R.string.locations_all, groups.size), filter == LocationFilter.ALL,
                             LocationFilter.ALL, Modifier.weight(.91f)) { filter = LocationFilter.ALL }
@@ -154,7 +157,7 @@ internal fun LocationPicker(
                     }
                     val visible = groups.filter { group ->
                         val item = group.first()
-                        item.country.contains(search.trim(), ignoreCase = true) && when (filter) {
+                        item.country.contains(search.text.trim(), ignoreCase = true) && when (filter) {
                             LocationFilter.ALL -> true
                             LocationFilter.RECOMMENDED -> item.code in recommended
                             LocationFilter.LOW -> (bestCountry[item.code] ?: Long.MAX_VALUE) <= LOW_PING_LIMIT
@@ -204,14 +207,14 @@ internal fun LocationPicker(
 }
 
 @Composable
-private fun LocationSearch(search: String, onSearch: (String) -> Unit) {
+private fun LocationSearch(search: TextFieldState) {
     BasicTextField(
-        value = search, onValueChange = onSearch, singleLine = true,
+        state = search, lineLimits = TextFieldLineLimits.SingleLine,
         modifier = Modifier.fillMaxWidth().height(43.dp),
         textStyle = TextStyle(color = StormWhite, fontSize = 14.sp),
         cursorBrush = SolidColor(StormCyan),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        decorationBox = { input ->
+        decorator = { input ->
             Row(
                 Modifier.fillMaxSize().clip(CircleShape).background(Glass).border(.8.dp, Steel, CircleShape)
                     .padding(horizontal = 15.dp),
@@ -220,7 +223,7 @@ private fun LocationSearch(search: String, onSearch: (String) -> Unit) {
             ) {
                 Icon(painterResource(R.drawable.ic_search_24dp), null, tint = StormWhite, modifier = Modifier.size(21.dp))
                 Box(Modifier.weight(1f)) {
-                    if (search.isEmpty()) Text(stringResource(R.string.locations_search), color = StormWhite, fontSize = 14.sp)
+                    if (search.text.isEmpty()) Text(stringResource(R.string.locations_search), color = StormWhite, fontSize = 14.sp)
                     input()
                 }
             }
