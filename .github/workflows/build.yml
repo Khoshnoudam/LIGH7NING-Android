@@ -17,6 +17,10 @@ on:
         description: Private draft release containing the catalog for an existing APK
         required: false
         type: string
+      published_release_tag:
+        description: Public release to verify in the emulator
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -24,7 +28,7 @@ permissions:
 
 jobs:
   build:
-    if: ${{ !inputs.artifact_run_id }}
+    if: ${{ !inputs.artifact_run_id && !inputs.published_release_tag }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -65,7 +69,7 @@ jobs:
           if-no-files-found: ignore
 
   verify-existing:
-    if: ${{ inputs.artifact_run_id && !inputs.draft_release_id }}
+    if: ${{ (inputs.artifact_run_id && !inputs.draft_release_id) || inputs.published_release_tag }}
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -76,12 +80,21 @@ jobs:
           cmdline-tools-version: '14742923'
           packages: 'platform-tools'
       - uses: actions/download-artifact@v8
+        if: ${{ !inputs.published_release_tag }}
         with:
           name: LIGH7NING-Universal-CI-Sample
           path: dist
           run-id: ${{ inputs.artifact_run_id }}
           github-token: ${{ github.token }}
+      - name: Download the published APK
+        if: ${{ inputs.published_release_tag }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.published_release_tag }}
+        run: gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern 'LIGH7NING_2.*_universal.apk' --dir dist
       - name: Install and verify the existing APKs
+        env:
+          STORM_PROFILE_NAME: ${{ inputs.published_release_tag && 'New Jersey' || 'LIGH7NING-CI' }}
         run: bash tools/smoke-pattng.sh dist/LIGH7NING_*_universal.apk
       - uses: actions/upload-artifact@v7
         if: always()

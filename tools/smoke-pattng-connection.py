@@ -11,7 +11,7 @@ import xml.etree.ElementTree as ET
 
 PACKAGE = "com.ligh7ning.pattngbase"
 UI_PATH = "/sdcard/ligh7ning-smoke.xml"
-PROFILE_NAME = "LIGH7NING-CI"
+PROFILE_NAME = os.environ.get("STORM_PROFILE_NAME", "LIGH7NING-CI")
 CATALOG_ASSET = Path("V2rayNG/app/src/main/assets/ligh7ning-locations.txt")
 FIXTURE_COUNTRIES = {
     "AU": "Australia", "AT": "Austria", "BE": "Belgium", "BR": "Brazil", "CA": "Canada",
@@ -112,6 +112,7 @@ def main():
     find("text", "Select location", 35)
     tap(find("content-desc", "Select location", 25))
     find("text", "All (27)", 35)
+    print("All 27 bundled locations are visible after a fresh install.", flush=True)
     screenshot("01-countries")
     tap(find("text", "Germany", 20))
     find("text", "Hesse", 25)
@@ -122,6 +123,7 @@ def main():
     screenshot("02-servers")
     tap(find("text", PROFILE_NAME, 20))
     find("text", PROFILE_NAME, 30)
+    print("The chosen location returned to the home screen.", flush=True)
     screenshot("03-selected")
     check_latency("04-offline-ping")
     tap(find("content-desc", "Start service", 25))
