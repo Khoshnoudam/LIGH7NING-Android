@@ -104,7 +104,10 @@ fun MainScreen(
     }
 
     val back = {
-        if (countryCode != null) countryCode = null else showLocations = false
+        if (countryCode != null) countryCode = null else {
+            if (catalog.findingFastest) mainViewModel.locations.cancelProbe()
+            showLocations = false
+        }
     }
     BackHandler(showLocations, onBack = back)
 
@@ -163,7 +166,7 @@ fun MainScreen(
             onFastest = { mainViewModel.locations.findFastest(ui.isRunning) },
             onCountry = { countryCode = it },
             onSelect = { id ->
-                mainViewModel.locations.consumeFastest()
+                mainViewModel.locations.cancelProbe()
                 onAction(MainAction.SelectServer(id))
                 showLocations = false
                 countryCode = null
@@ -182,7 +185,10 @@ fun MainScreen(
             onToggle = {
                 if (profile == null && !ui.isRunning) showLocations = true
                 else if (!requestedConnection || ui.isRunning) {
-                    if (!ui.isRunning) requestedConnection = true
+                    if (!ui.isRunning) {
+                        mainViewModel.locations.cancelProbe()
+                        requestedConnection = true
+                    }
                     onAction(MainAction.ToggleService)
                 }
             },

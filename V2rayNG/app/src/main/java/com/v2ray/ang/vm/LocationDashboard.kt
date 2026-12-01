@@ -33,6 +33,12 @@ internal data class LocationDashboardState(
     val fastestFailed: Boolean = false,
 )
 
+internal fun quickestGateways(ids: List<String>, delays: Map<String, Long>): List<String> =
+    ids.filter { (delays[it] ?: -1) > 0 }.sortedBy { delays.getValue(it) }
+
+internal fun quickestTunnel(ids: List<String>, delays: Map<String, Long>): String? =
+    quickestGateways(ids, delays).firstOrNull()
+
 internal class LocationDashboard(
     private val scope: CoroutineScope,
     private val sendTest: (TestServiceMessage, String) -> Unit,
@@ -61,7 +67,7 @@ internal class LocationDashboard(
     }
 
     fun refresh() {
-        if (refresh?.isActive == true || state.value.locations.isEmpty()) return
+        if (refresh?.isActive == true || state.value.refreshing || state.value.locations.isEmpty()) return
         refresh = scope.launch { measureGateways() }
     }
 
@@ -88,15 +94,12 @@ internal class LocationDashboard(
         selection = scope.launch {
             if (refresh?.isActive == true) refresh?.join() else measureGateways()
             val current = state.value
-            val candidates = current.locations.map(CatalogLocation::id)
-                .filter { (current.gateway[it] ?: -1) > 0 }
-                .sortedBy { current.gateway.getValue(it) }
+            val candidates = quickestGateways(current.locations.map(CatalogLocation::id), current.gateway).take(3)
             when {
                 candidates.isEmpty() -> endSelection(null)
                 // The live session owns the probe port. Cached tunnel measurements can still refine the TCP ranking.
-                connected -> endSelection(candidates.take(3).filter { (current.tunnel[it] ?: -1) > 0 }
-                    .minByOrNull { current.tunnel.getValue(it) } ?: candidates.first())
-                else -> startTest(candidates.take(3), fastest = true)
+                connected -> endSelection(quickestTunnel(candidates, current.tunnel) ?: candidates.first())
+                else -> startTest(candidates, fastest = true)
             }
         }
     }
@@ -117,6 +120,17 @@ internal class LocationDashboard(
         _state.update { it.copy(fastest = null, fastestFailed = false) }
     }
 
+    fun cancelProbe() {
+        selection?.cancel()
+        selection = null
+        val previous = test
+        test = null
+        _state.update { it.copy(findingFastest = false, fastest = null, fastestFailed = false, testing = null) }
+        if (previous != null) {
+            sendTest(TestServiceMessage(AppConfig.MSG_MEASURE_CONFIG_CANCEL), previous.id)
+        }
+    }
+
     private fun startTest(profiles: List<String>, fastest: Boolean) {
         val next = Test(UUID.randomUUID().toString(), profiles, fastest)
         test = next
@@ -135,9 +149,7 @@ internal class LocationDashboard(
                 if (event.requestId != request.id) return false
                 test = null
                 if (request.fastest) {
-                    val values = state.value.tunnel
-                    val best = request.profiles.filter { (values[it] ?: -1) > 0 }
-                        .minByOrNull { values.getValue(it) }
+                    val best = quickestTunnel(request.profiles, state.value.tunnel)
                     // Cold Aether startup can outlast the latency probe. Try the lowest reachable gateway in that case.
                     endSelection(best ?: request.profiles.firstOrNull())
                 } else {

@@ -23,9 +23,9 @@ internal object LocationCatalog {
     private const val MAX_BYTES = 256_000
     private const val MAX_LOCATIONS = 200
 
-    private class Source(val location: CatalogLocation, val link: String)
+    internal class Source(val location: CatalogLocation, val link: String)
 
-    private fun parse(contents: String): List<Source> {
+    internal fun parse(contents: String): List<Source> {
         val lines = contents.removePrefix("\uFEFF").lineSequence().map(String::trim)
             .filter { it.isNotEmpty() && it != "." }.toList()
         require(lines.isNotEmpty() && lines.size % 3 == 0 && lines.size / 3 <= MAX_LOCATIONS)
