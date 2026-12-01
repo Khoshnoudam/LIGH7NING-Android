@@ -38,6 +38,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash tools/stage-reference-libraries.sh
+      - name: Stage a bundled sample catalog for CI
+        run: python3 tools/smoke-pattng-connection.py --write-bundled-fixture
       - name: Build and test both distributions
         working-directory: V2rayNG
         run: ./gradlew :app:testPlaystoreDebugUnitTest :app:testFdroidDebugUnitTest :app:assemblePlaystoreDebug :app:assembleFdroidDebug --no-daemon
@@ -45,14 +47,9 @@ jobs:
         run: bash tools/verify-pattng-apk.sh
       - uses: actions/upload-artifact@v7
         with:
-          name: LIGH7NING-PattNG-Universal
+          name: LIGH7NING-Universal-CI-Sample
           path: dist/LIGH7NING_*_universal.apk
           if-no-files-found: error
-          retention-days: 30
-      - uses: actions/upload-artifact@v7
-        with:
-          name: LIGH7NING-Private-Location-Installer
-          path: tools/Install-Private-Locations.*
           retention-days: 30
       - name: Install and launch on Android 10 (x86_64)
         run: bash tools/smoke-pattng.sh dist/LIGH7NING_*_universal.apk
@@ -76,7 +73,7 @@ jobs:
           packages: 'platform-tools'
       - uses: actions/download-artifact@v8
         with:
-          name: LIGH7NING-PattNG-Universal
+          name: LIGH7NING-Universal-CI-Sample
           path: dist
           run-id: ${{ inputs.artifact_run_id }}
           github-token: ${{ github.token }}

@@ -13,11 +13,16 @@
     <string name="locations_gateway_ping">Şlüz gecikməsi (TCP)</string>
     <string name="locations_tunnel_ping">VPN gecikmə testi</string>
     <string name="locations_ping_failed">Marşrut cavab vermədi</string>
-    <string name="locations_empty">Məxfi məkan siyahısı quraşdırılmayıb.</string>
-    <string name="locations_load_failed">Məxfi məkan siyahısı oxunmadı.</string>
+    <string name="locations_empty">Məkan mövcud deyil.</string>
+    <string name="locations_load_failed">Məkan siyahısı yüklənmədi.</string>
     <string name="locations_no_results">Uyğun ölkə yoxdur</string>
     <plurals name="locations_count">
         <item quantity="one">%d məkan</item>
         <item quantity="other">%d məkan</item>
+    </plurals>
+    <string name="locations_select_city">%1$s seç</string>
+    <plurals name="locations_server_count">
+        <item quantity="one">%d server</item>
+        <item quantity="other">%d server</item>
     </plurals>
 </resources>

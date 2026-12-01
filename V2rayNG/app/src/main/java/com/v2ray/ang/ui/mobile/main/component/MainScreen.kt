@@ -128,7 +128,7 @@ fun MainScreen(
             title = { Text(stringResource(R.string.storm_insights)) },
             text = {
                 Text(when {
-                    profile == null -> stringResource(R.string.storm_choose_profile)
+                    profile == null -> stringResource(R.string.locations_title)
                     isTesting -> stringResource(R.string.connection_test_testing)
                     delayMillis != null && delayMillis > 0 -> stringResource(R.string.server_test_delay_value, delayMillis)
                     delayMillis != null -> stringResource(R.string.locations_ping_failed)

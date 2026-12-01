@@ -5,12 +5,32 @@ from pathlib import Path
 import re
 import shlex
 import subprocess
+import sys
 import time
 import xml.etree.ElementTree as ET
 
 PACKAGE = "com.ligh7ning.pattngbase"
 UI_PATH = "/sdcard/ligh7ning-smoke.xml"
 PROFILE_NAME = "LIGH7NING-CI"
+CATALOG_ASSET = Path("V2rayNG/app/src/main/assets/ligh7ning-locations.txt")
+FIXTURE_COUNTRIES = {
+    "AU": "Australia", "AT": "Austria", "BE": "Belgium", "BR": "Brazil", "CA": "Canada",
+    "CZ": "Czechia", "DK": "Denmark", "FI": "Finland", "FR": "France", "DE": "Germany",
+    "IN": "India", "ID": "Indonesia", "IE": "Ireland", "IT": "Italy", "JP": "Japan",
+    "LT": "Lithuania", "NL": "Netherlands", "NO": "Norway", "PL": "Poland", "RO": "Romania",
+    "RS": "Serbia", "SG": "Singapore", "ES": "Spain", "SE": "Sweden", "CH": "Switzerland",
+    "GB": "United Kingdom", "US": "United States",
+}
+
+
+def fixture():
+    records = []
+    for code, country in FIXTURE_COUNTRIES.items():
+        name = PROFILE_NAME if code == "US" else ("Hesse" if code == "DE" else code + "-CI")
+        profile = ("aether://?protocol=masque&scan=balanced&ip=v4&transport=h2"
+                   f"&psiphon=chain&psiphon_mode=auto&region={code}#CI")
+        records.extend((country, f"{country} - {name}", profile))
+    return "\n".join(records) + "\n"
 
 
 def shell(*args):
@@ -87,17 +107,16 @@ def check_latency(name):
 
 
 def main():
-    profile = ("aether://?protocol=masque&scan=balanced&ip=v4&transport=h2"
-               "&psiphon=chain&psiphon_mode=auto&region=US#CI")
-    catalog = f"United States\nUnited States - {PROFILE_NAME}\n{profile}\n"
     shell("am", "force-stop", PACKAGE)
-    install = ("run-as " + PACKAGE
-               + " sh -c 'umask 077; mkdir -p no_backup && cat > no_backup/ligh7ning-locations.txt'")
-    subprocess.run(["adb", "shell", "-T", install], input=catalog, check=True, text=True, timeout=20)
     shell("am", "start", "-n", PACKAGE + "/com.v2ray.ang.ui.mobile.main.MainActivity")
-    tap(find("content-desc", "Select location", 35))
-    find("text", "United States", 35)
+    find("text", "Select location", 35)
+    tap(find("content-desc", "Select location", 25))
+    find("text", "All (27)", 35)
     screenshot("01-countries")
+    tap(find("text", "Germany", 20))
+    find("text", "Hesse", 25)
+    screenshot("02-germany")
+    tap(find("content-desc", "Back", 15))
     tap(find("text", "United States", 20))
     find("text", PROFILE_NAME, 30)
     screenshot("02-servers")
@@ -120,4 +139,9 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] == ["--write-bundled-fixture"]:
+        CATALOG_ASSET.parent.mkdir(parents=True, exist_ok=True)
+        with CATALOG_ASSET.open("x", encoding="utf-8") as file:
+            file.write(fixture())
+    else:
+        main()

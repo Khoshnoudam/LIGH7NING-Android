@@ -13,11 +13,16 @@
     <string name="locations_gateway_ping">閘道延遲（TCP）</string>
     <string name="locations_tunnel_ping">VPN 延遲測試</string>
     <string name="locations_ping_failed">線路無法回應</string>
-    <string name="locations_empty">尚未安裝私人位置清單。</string>
-    <string name="locations_load_failed">無法讀取私人位置清單。</string>
+    <string name="locations_empty">沒有可用位置。</string>
+    <string name="locations_load_failed">無法載入位置清單。</string>
     <string name="locations_no_results">找不到符合的國家</string>
     <plurals name="locations_count">
         <item quantity="one">%d 個位置</item>
         <item quantity="other">%d 個位置</item>
+    </plurals>
+    <string name="locations_select_city">選擇 %1$s</string>
+    <plurals name="locations_server_count">
+        <item quantity="one">%d 台伺服器</item>
+        <item quantity="other">%d 台伺服器</item>
     </plurals>
 </resources>

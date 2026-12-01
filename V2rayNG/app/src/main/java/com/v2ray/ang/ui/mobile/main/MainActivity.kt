@@ -196,7 +196,7 @@ open class MainActivity : HelperBaseComponentActivity() {
 
     private fun startV2Ray() {
         if (!mainViewModel.locations.contains(mainViewModel.uiState.value.selectedGuid)) {
-            toast(R.string.title_file_chooser)
+            toast(R.string.locations_title)
             return
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN

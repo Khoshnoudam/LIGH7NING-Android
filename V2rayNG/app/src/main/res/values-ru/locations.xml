@@ -13,11 +13,16 @@
     <string name="locations_gateway_ping">Задержка шлюза (TCP)</string>
     <string name="locations_tunnel_ping">Проверка задержки VPN</string>
     <string name="locations_ping_failed">Маршрут не ответил</string>
-    <string name="locations_empty">Частный список локаций не установлен.</string>
-    <string name="locations_load_failed">Не удалось прочитать частный список локаций.</string>
+    <string name="locations_empty">Нет доступных локаций.</string>
+    <string name="locations_load_failed">Не удалось загрузить список локаций.</string>
     <string name="locations_no_results">Страны не найдены</string>
     <plurals name="locations_count">
         <item quantity="one">%d локация</item>
         <item quantity="other">%d локаций</item>
+    </plurals>
+    <string name="locations_select_city">Выбрать %1$s</string>
+    <plurals name="locations_server_count">
+        <item quantity="one">%d сервер</item>
+        <item quantity="other">Серверов: %d</item>
     </plurals>
 </resources>

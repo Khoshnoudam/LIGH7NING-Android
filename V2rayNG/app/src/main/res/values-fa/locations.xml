@@ -13,11 +13,16 @@
     <string name="locations_gateway_ping">پینگ درگاه (TCP)</string>
     <string name="locations_tunnel_ping">آزمون پینگ از مسیر VPN</string>
     <string name="locations_ping_failed">این مسیر پاسخ نداد</string>
-    <string name="locations_empty">فهرست خصوصی لوکیشن‌ها هنوز نصب نشده است.</string>
-    <string name="locations_load_failed">خواندن فهرست خصوصی لوکیشن‌ها ممکن نبود.</string>
+    <string name="locations_empty">لوکیشنی در دسترس نیست.</string>
+    <string name="locations_load_failed">فهرست لوکیشن‌ها بارگذاری نشد.</string>
     <string name="locations_no_results">کشوری با این مشخصات پیدا نشد</string>
     <plurals name="locations_count">
         <item quantity="one">%d لوکیشن</item>
         <item quantity="other">%d لوکیشن</item>
+    </plurals>
+    <string name="locations_select_city">انتخاب %1$s</string>
+    <plurals name="locations_server_count">
+        <item quantity="one">%d سرور</item>
+        <item quantity="other">%d سرور</item>
     </plurals>
 </resources>

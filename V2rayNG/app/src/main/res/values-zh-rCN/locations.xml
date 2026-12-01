@@ -13,11 +13,16 @@
     <string name="locations_gateway_ping">网关延迟（TCP）</string>
     <string name="locations_tunnel_ping">VPN 延迟测试</string>
     <string name="locations_ping_failed">线路无响应</string>
-    <string name="locations_empty">尚未安装私有位置列表。</string>
-    <string name="locations_load_failed">无法读取私有位置列表。</string>
+    <string name="locations_empty">没有可用位置。</string>
+    <string name="locations_load_failed">无法加载位置列表。</string>
     <string name="locations_no_results">未找到匹配的国家</string>
     <plurals name="locations_count">
         <item quantity="one">%d 个位置</item>
         <item quantity="other">%d 个位置</item>
+    </plurals>
+    <string name="locations_select_city">选择 %1$s</string>
+    <plurals name="locations_server_count">
+        <item quantity="one">%d 台服务器</item>
+        <item quantity="other">%d 台服务器</item>
     </plurals>
 </resources>

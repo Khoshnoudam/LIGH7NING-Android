@@ -231,8 +231,7 @@ private fun TrafficCard(label: String, value: Long, down: Boolean, modifier: Mod
 
 @Composable
 private fun StormServerCard(profile: CatalogLocation?, ping: Long?, onClick: () -> Unit, modifier: Modifier) {
-    val flag = profile?.code?.let(::countryFlag)
-    val heading = profile?.country ?: stringResource(R.string.storm_choose_profile)
+    val heading = profile?.country ?: stringResource(R.string.locations_title)
     val profilesDescription = stringResource(R.string.locations_title)
     Row(
         modifier.height(61.dp).clip(CircleShape).background(DarkGlass)
@@ -242,11 +241,11 @@ private fun StormServerCard(profile: CatalogLocation?, ping: Long?, onClick: () 
             .padding(start = 9.dp, end = 13.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(Modifier.size(41.dp).clip(CircleShape).background(Color(0xFF142934)).border(.65.dp, GlassRim, CircleShape),
-            contentAlignment = Alignment.Center) {
-            if (flag != null) {
-                Text(flag, fontSize = 30.sp)
-            } else {
+        if (profile != null) {
+            FlagBadge(profile.code, false, Modifier.size(41.dp))
+        } else {
+            Box(Modifier.size(41.dp).clip(CircleShape).background(Color(0xFF142934)).border(.65.dp, GlassRim, CircleShape),
+                contentAlignment = Alignment.Center) {
                 StormIcon(IconMark.Globe, StormCyan, Modifier.size(21.dp))
             }
         }
@@ -270,7 +269,7 @@ private fun StormServerCard(profile: CatalogLocation?, ping: Long?, onClick: () 
 }
 
 @Composable
-internal fun SignalBars(ping: Long?, modifier: Modifier) {
+internal fun SignalBars(ping: Long?, modifier: Modifier, litColor: Color = StormCyan) {
     val lit = when {
         ping == null -> 0
         ping < 90 -> 5
@@ -282,7 +281,7 @@ internal fun SignalBars(ping: Long?, modifier: Modifier) {
         val gap = size.width / 6f
         repeat(5) { index ->
             val barHeight = size.height * (.23f + index * .18f)
-            drawRoundRect(if (index < lit) StormCyan else GlassRim,
+            drawRoundRect(if (index < lit) litColor else GlassRim,
                 Offset(gap * .4f + index * gap, size.height - barHeight), Size(gap * .56f, barHeight),
                 androidx.compose.ui.geometry.CornerRadius(gap * .16f))
         }
@@ -317,11 +316,11 @@ private fun NavigationMark(mark: IconMark, description: String, onClick: (() -> 
     }
 }
 
-private enum class IconMark { Home, Gauge, Globe, Person, Settings, Crown, Shield, Upload, Download, Chevron }
+internal enum class IconMark { Home, Gauge, Globe, Person, Settings, Crown, Shield, Upload, Download, Chevron }
 
 @Composable
-private fun StormIcon(mark: IconMark, color: Color, modifier: Modifier, checked: Boolean = false) {
-    Canvas(modifier) {
+internal fun StormIcon(mark: IconMark, color: Color, modifier: Modifier, checked: Boolean = false, description: String? = null) {
+    Canvas(modifier.then(if (description == null) Modifier else Modifier.semantics { contentDescription = description })) {
         val unit = size.minDimension / 24f
         fun p(x: Float, y: Float) = Offset(x * unit, y * unit)
         val stroke = Stroke(1.65f * unit, cap = StrokeCap.Round)

@@ -13,11 +13,16 @@
     <string name="locations_gateway_ping">زمن استجابة البوابة (TCP)</string>
     <string name="locations_tunnel_ping">اختبار زمن استجابة VPN</string>
     <string name="locations_ping_failed">لم يستجب المسار</string>
-    <string name="locations_empty">لم تُثبّت قائمة المواقع الخاصة.</string>
-    <string name="locations_load_failed">تعذر قراءة قائمة المواقع الخاصة.</string>
+    <string name="locations_empty">لا توجد مواقع متاحة.</string>
+    <string name="locations_load_failed">تعذر تحميل قائمة المواقع.</string>
     <string name="locations_no_results">لا توجد بلدان مطابقة</string>
     <plurals name="locations_count">
         <item quantity="one">موقع واحد (%d)</item>
         <item quantity="other">%d مواقع</item>
+    </plurals>
+    <string name="locations_select_city">اختيار %1$s</string>
+    <plurals name="locations_server_count">
+        <item quantity="one">خادم واحد (%d)</item>
+        <item quantity="other">%d خوادم</item>
     </plurals>
 </resources>

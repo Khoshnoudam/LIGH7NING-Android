@@ -13,11 +13,16 @@
     <string name="locations_gateway_ping">Độ trễ cổng (TCP)</string>
     <string name="locations_tunnel_ping">Kiểm tra độ trễ VPN</string>
     <string name="locations_ping_failed">Tuyến không phản hồi</string>
-    <string name="locations_empty">Chưa cài danh sách vị trí riêng.</string>
-    <string name="locations_load_failed">Không đọc được danh sách vị trí riêng.</string>
+    <string name="locations_empty">Không có vị trí nào.</string>
+    <string name="locations_load_failed">Không thể tải danh sách vị trí.</string>
     <string name="locations_no_results">Không có quốc gia phù hợp</string>
     <plurals name="locations_count">
         <item quantity="one">%d vị trí</item>
         <item quantity="other">%d vị trí</item>
+    </plurals>
+    <string name="locations_select_city">Chọn %1$s</string>
+    <plurals name="locations_server_count">
+        <item quantity="one">%d máy chủ</item>
+        <item quantity="other">%d máy chủ</item>
     </plurals>
 </resources>

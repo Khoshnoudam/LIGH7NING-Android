@@ -2,6 +2,7 @@ package com.v2ray.ang.handler
 
 import android.content.Context
 import com.v2ray.ang.fmt.AetherFmt
+import java.io.FileNotFoundException
 import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.Socket
@@ -48,12 +49,10 @@ internal object LocationCatalog {
         }
     }
 
-    /** Parse the private file as a whole before publishing anything to the existing profile store. */
+    /** Parse the complete catalog before publishing anything to the existing profile store. */
     fun load(context: Context): List<CatalogLocation> {
-        val file = context.noBackupFilesDir.resolve(FILE_NAME)
-        if (!file.isFile) return emptyList()
-        require(file.length() in 1..MAX_BYTES.toLong())
-        val values = parse(file.readText()).map { source ->
+        val contents = readCatalog(context) ?: return emptyList()
+        val values = parse(contents).map { source ->
             val profile = requireNotNull(AetherFmt.parse(source.link))
             require(profile.server.isNullOrBlank() || (profile.serverPort?.toIntOrNull() ?: 0) in 1..65535)
             profile.remarks = "${source.location.country} · ${source.location.city}"
@@ -64,6 +63,28 @@ internal object LocationCatalog {
                 MmkvManager.encodeServerConfig(location.id, profile)
             }
             location
+        }
+    }
+
+    private fun readCatalog(context: Context): String? {
+        val stream = try {
+            context.assets.open(FILE_NAME)
+        } catch (_: FileNotFoundException) {
+            // Unprovisioned development builds can still use the existing on-device fixture.
+            val file = context.noBackupFilesDir.resolve(FILE_NAME)
+            if (!file.isFile) return null
+            file.inputStream()
+        }
+        return stream.use {
+            val bytes = ByteArray(MAX_BYTES + 1)
+            var length = 0
+            while (length < bytes.size) {
+                val count = it.read(bytes, length, bytes.size - length)
+                if (count < 0) break
+                length += count
+            }
+            require(length in 1..MAX_BYTES)
+            String(bytes, 0, length, StandardCharsets.UTF_8)
         }
     }
 

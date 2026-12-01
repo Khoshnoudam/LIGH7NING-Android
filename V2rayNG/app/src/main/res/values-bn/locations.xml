@@ -13,11 +13,16 @@
     <string name="locations_gateway_ping">গেটওয়ে ল্যাটেন্সি (TCP)</string>
     <string name="locations_tunnel_ping">VPN ল্যাটেন্সি পরীক্ষা</string>
     <string name="locations_ping_failed">রুট সাড়া দেয়নি</string>
-    <string name="locations_empty">ব্যক্তিগত লোকেশন তালিকা ইনস্টল করা নেই।</string>
-    <string name="locations_load_failed">ব্যক্তিগত লোকেশন তালিকা পড়া যায়নি।</string>
+    <string name="locations_empty">কোনো অবস্থান পাওয়া যায়নি।</string>
+    <string name="locations_load_failed">অবস্থানের তালিকা লোড করা যায়নি।</string>
     <string name="locations_no_results">মিল পাওয়া যায়নি</string>
     <plurals name="locations_count">
         <item quantity="one">%dটি লোকেশন</item>
         <item quantity="other">%dটি লোকেশন</item>
+    </plurals>
+    <string name="locations_select_city">%1$s নির্বাচন করুন</string>
+    <plurals name="locations_server_count">
+        <item quantity="one">%dটি সার্ভার</item>
+        <item quantity="other">%dটি সার্ভার</item>
     </plurals>
 </resources>
