@@ -13,6 +13,10 @@ on:
         description: Build run ID for optional re-testing of an existing APK
         required: false
         type: string
+      draft_release_id:
+        description: Private draft release containing the catalog for an existing APK
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -61,7 +65,7 @@ jobs:
           if-no-files-found: ignore
 
   verify-existing:
-    if: ${{ inputs.artifact_run_id }}
+    if: ${{ inputs.artifact_run_id && !inputs.draft_release_id }}
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -85,3 +89,57 @@ jobs:
           name: LIGH7NING-Storm-Screenshots
           path: storm-screenshots/*.png
           if-no-files-found: ignore
+
+  package-draft:
+    if: ${{ inputs.artifact_run_id && inputs.draft_release_id }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: android-actions/setup-android@v4
+        with:
+          log-accepted-android-sdk-licenses: false
+          cmdline-tools-version: '14742923'
+          packages: 'build-tools;37.0.0'
+      - uses: actions/download-artifact@v8
+        with:
+          name: LIGH7NING-Universal-CI-Sample
+          path: dist
+          run-id: ${{ inputs.artifact_run_id }}
+          github-token: ${{ github.token }}
+      - name: Package the supplied catalog and attach the APK to the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRAFT_ID: ${{ inputs.draft_release_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$DRAFT_ID" =~ ^[0-9]+$ ]]
+          draft="repos/$GITHUB_REPOSITORY/releases/$DRAFT_ID"
+          tag="$(gh api "$draft" --jq 'select(.draft == true) | .tag_name')"
+          test -n "$tag"
+          scratch="$(mktemp -d)"
+          trap 'rm -rf "$scratch"' EXIT
+          mkdir -p "$scratch/assets"
+          gh api "$draft" --jq 'select(.draft == true) | .body' \
+            | sed -n 's/^catalog_base64=//p' | base64 --decode > "$scratch/assets/ligh7ning-locations.txt"
+          test "$(grep -c '^aether://' "$scratch/assets/ligh7ning-locations.txt")" -eq 27
+          gh api --method PATCH "$draft" --raw-field body='نسخهٔ قابل نصب LIGH7NING با فهرست داخلی ۲۷ لوکیشن و طراحی جدید صفحهٔ انتخاب کشور.' --silent
+
+          set -- dist/LIGH7NING_2.*_universal.apk
+          test "$#" -eq 1
+          name="${1##*/}"
+          cp "$1" "$scratch/unaligned.apk"
+          (cd "$scratch" && zip -q unaligned.apk assets/ligh7ning-locations.txt)
+          sdk="$ANDROID_HOME/build-tools/37.0.0"
+          "$sdk/zipalign" -P 16 -f 4 "$scratch/unaligned.apk" "$scratch/aligned.apk"
+          keytool -genkeypair -keystore "$scratch/debug.p12" -storepass android -alias androiddebugkey \
+            -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=LIGH7NING Debug,O=Android,C=US'
+          "$sdk/apksigner" sign --ks "$scratch/debug.p12" --ks-pass pass:android \
+            --out "$scratch/$name" "$scratch/aligned.apk"
+          "$sdk/apksigner" verify "$scratch/$name"
+          cmp -s "$scratch/assets/ligh7ning-locations.txt" <(unzip -p "$scratch/$name" assets/ligh7ning-locations.txt)
+          [[ "$(gh api "$draft" --jq '.draft')" == true ]]
+          gh release upload "$tag" "$scratch/$name" --repo "$GITHUB_REPOSITORY"
