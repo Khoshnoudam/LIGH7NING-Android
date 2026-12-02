@@ -53,15 +53,21 @@ def vector(svg, name=None, replacement=None):
             for child in element:
                 paths(child, attrs)
             return
+        current_color = attrs.get('color', '#000000')
         fill = attrs.get('fill', '#000000')
+        if fill == 'currentColor':
+            fill = current_color
         if replacement and fill == replacement[0]:
             fill = replacement[1]
         settings = {'pathData': svg_path(element)}
         if fill != 'none':
             settings['fillColor'] = fill
-        if attrs.get('stroke', 'none') != 'none':
+        stroke = attrs.get('stroke', 'none')
+        if stroke == 'currentColor':
+            stroke = current_color
+        if stroke != 'none':
             settings |= dict(
-                strokeColor=attrs['stroke'], strokeWidth=attrs['stroke-width'],
+                strokeColor=stroke, strokeWidth=attrs['stroke-width'],
                 strokeLineCap=attrs.get('stroke-linecap', 'butt'),
                 strokeLineJoin=attrs.get('stroke-linejoin', 'miter'),
             )
