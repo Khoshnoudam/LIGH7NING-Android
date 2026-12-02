@@ -9,6 +9,7 @@ on:
       - tools/smoke-account.py
       - tools/smoke-pattng.sh
       - 'docs/design-system/**'
+      - 'docs/account/**'
   workflow_dispatch:
     inputs:
       artifact_run_id:
