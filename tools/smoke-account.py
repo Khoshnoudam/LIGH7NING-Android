@@ -192,12 +192,15 @@ def verify_persian_and_code_editing():
 
 
 if __name__ == "__main__":
+    signature = os.environ.get("STORM_SIGNATURE_TEST") == "1"
+    if signature:
+        signature_checks = runpy.run_path(str(Path(__file__).with_name("smoke-signature.py")))
     if os.environ.get("STORM_LAYOUT_TEST") == "1":
+        if signature:
+            signature_checks["verify_native_masks"]()
         verify_persian_and_code_editing()
     else:
-        signature = os.environ.get("STORM_SIGNATURE_TEST") == "1"
         if signature:
-            signature_checks = runpy.run_path(str(Path(__file__).with_name("smoke-signature.py")))
             signature_checks["verify_signature_gallery"]()
         verify_lock()
         verify_profile()

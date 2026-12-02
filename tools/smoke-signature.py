@@ -22,15 +22,45 @@ def verify_signature_gallery():
     tap(find("text", "Icons", 20))
     find("text", "Signature V3", 20)
     screenshot("10-signature-icons-and-masks")
-    shell("input", "keyevent", "KEYCODE_HOME")
-    shell("input", "swipe", "360", "1350", "360", "390", "500")
     try:
-        find("text", "LIGH7NING", 12)
-        screenshot("11-signature-launcher")
+        capture_launcher("11-signature-launcher")
     except RuntimeError:
         print("The launcher app drawer was unavailable for capture.", flush=True)
     shell("am", "start", "-n", activity)
     print("Signature VectorDrawables rendered at 16dp and 24dp, with adaptive-mask and tint previews.", flush=True)
+
+
+def capture_launcher(name):
+    shell("input", "keyevent", "KEYCODE_HOME")
+    time.sleep(.8)
+    shell("input", "swipe", "360", "1350", "360", "390", "500")
+    find("text", "LIGH7NING", 12)
+    screenshot(name)
+
+
+def verify_native_masks():
+    family = "com.android.theme.icon."
+    overlays = shell("cmd", "overlay", "list", "--user", "0", "android").splitlines()
+    original = [line.split()[-1] for line in overlays if line.startswith("[x] " + family)]
+    try:
+        capture_launcher("20-launcher-default-mask")
+        for name in ("roundedrect", "squircle", "teardrop"):
+            overlay = family + name
+            if not any(line.endswith(overlay) for line in overlays):
+                print("Launcher mask overlay unavailable: " + name, flush=True)
+                continue
+            shell("cmd", "overlay", "enable-exclusive", "--user", "0", "--category", overlay)
+            assert "[x] " + overlay in shell("cmd", "overlay", "list", "--user", "0", "android")
+            capture_launcher("20-launcher-" + name)
+            print("Captured actual Android launcher mask: " + name, flush=True)
+    finally:
+        for name in ("roundedrect", "squircle", "teardrop"):
+            overlay = family + name
+            if any(line.endswith(overlay) for line in overlays):
+                shell("cmd", "overlay", "disable", "--user", "0", overlay)
+        for overlay in original:
+            shell("cmd", "overlay", "enable", "--user", "0", overlay)
+        shell("am", "start", "-n", activity)
 
 
 def verify_signature_notification():
