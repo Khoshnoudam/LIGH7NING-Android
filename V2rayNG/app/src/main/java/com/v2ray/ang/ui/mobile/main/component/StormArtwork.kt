@@ -11,6 +11,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -25,7 +28,12 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.v2ray.ang.R
+import com.v2ray.ang.ui.designsystem.StormAsset
+import com.v2ray.ang.ui.designsystem.StormColors
+import com.v2ray.ang.ui.designsystem.StormMotion
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -33,17 +41,23 @@ import kotlin.random.Random
 
 internal enum class StormPhase { OFF, CONNECTING, CONNECTED }
 
-internal val StormCyan = Color(0xFF63DFFF)
-internal val StormGold = Color(0xFFFFB928)
-internal val StormWhite = Color(0xFFF1F7FC)
+internal val StormCyan = StormColors.Cyan
+internal val StormGold = StormColors.Gold
+internal val StormWhite = StormColors.Text
 
 @Composable
-internal fun stormClock(): State<Float> {
+internal fun stormClock(animated: Boolean): State<Float> {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val current by lifecycle.currentStateFlow.collectAsState()
+    if (!animated || !current.isAtLeast(Lifecycle.State.RESUMED)) {
+        return remember { mutableFloatStateOf(.12f) }
+    }
+
     val transition = rememberInfiniteTransition(label = "Storm")
     return transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(5200, easing = LinearEasing), RepeatMode.Restart),
+        animationSpec = infiniteRepeatable(tween(StormMotion.AtmosphereMillis, easing = LinearEasing), RepeatMode.Restart),
         label = "Storm time"
     )
 }
@@ -59,7 +73,7 @@ internal fun StormWeather(
 ) {
     val rain = remember {
         val random = Random(71)
-        List(108) {
+        List(46) {
             RainStreak(random.nextFloat(), random.nextFloat(), random.nextInt(2, 5),
                 .014f + random.nextFloat() * .068f, .035f + random.nextFloat() * .17f)
         }
@@ -213,22 +227,5 @@ internal fun StormDialArt(clock: State<Float>, warmth: State<Float>, phase: Stor
 
 @Composable
 internal fun StormInsignia(modifier: Modifier = Modifier) {
-    Canvas(modifier) {
-        fun Path.point(x: Float, y: Float) {
-            if (isEmpty) moveTo(size.width * x, size.height * y) else lineTo(size.width * x, size.height * y)
-        }
-        val mark = Path().apply {
-            point(.24f, .08f); point(.95f, .08f); point(.56f, .48f); point(.76f, .46f)
-            point(.25f, .98f); point(.46f, .60f); point(.32f, .62f); point(.68f, .18f)
-            point(.24f, .18f); point(.07f, .29f); close()
-        }
-        drawPath(mark, Color(0xFF472003), style = Stroke(5f * density, cap = StrokeCap.Round))
-        drawPath(mark, Brush.verticalGradient(listOf(Color.White, Color(0xFFFFD766), Color(0xFFB56B06),
-            Color(0xFFFFE784), Color(0xFFFFA600), Color(0xFFFFF0AC))))
-        drawPath(mark, Color(0xFFFFEEB6), style = Stroke(.8f * density))
-        val edge = Path().apply {
-            point(.24f, .087f); point(.935f, .087f); point(.555f, .486f); point(.747f, .466f)
-        }
-        drawPath(edge, Color(0xFFFFFBDB), style = Stroke(1.45f * density))
-    }
+    StormAsset(R.drawable.storm_brand_7_gold, modifier)
 }

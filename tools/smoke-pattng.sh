@@ -59,7 +59,7 @@ native_dir="${native_dir%/*}/lib/x86_64"
 timeout 15 adb shell run-as "$app" /system/bin/toybox setsid "$native_dir/libaether.so" --version | grep -i '^aether '
 
 # Network availability is external to the build. Keep the APK even if the live check fails.
-if ! timeout 300 python3 tools/smoke-pattng-connection.py; then
+if ! timeout 425 python3 tools/smoke-pattng-connection.py; then
   timeout 10 adb logcat -b crash -d -t 100 || true
   if [[ "${STORM_PROFILE_NAME:-LIGH7NING-CI}" == LIGH7NING-CI ]]; then
     timeout 15 adb logcat -d -s "$app" | tail -95 || true

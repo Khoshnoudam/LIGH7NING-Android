@@ -25,4 +25,5 @@
         <item quantity="one">خادم واحد (%d)</item>
         <item quantity="other">%d خوادم</item>
     </plurals>
+    <string name="storm_ping_unknown">— مللي ثانية</string>
 </resources>

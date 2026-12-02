@@ -25,4 +25,5 @@
         <item quantity="one">%dটি সার্ভার</item>
         <item quantity="other">%dটি সার্ভার</item>
     </plurals>
+    <string name="storm_ping_unknown">— মি.সে.</string>
 </resources>

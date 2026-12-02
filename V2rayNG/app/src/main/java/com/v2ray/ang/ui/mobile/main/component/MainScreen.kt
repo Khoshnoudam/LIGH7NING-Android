@@ -178,7 +178,7 @@ fun MainScreen(
             phase = phase,
             statusDetail = (ui.status as? MainStatus.Connecting)?.message,
             profile = profile,
-            ping = delayMillis?.takeIf { it > 0 },
+            ping = delayMillis,
             traffic = traffic,
             connectedAt = connectedAt.takeIf { it > 0 },
             isRunning = ui.isRunning,

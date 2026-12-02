@@ -1,0 +1,11 @@
+<resources>
+    <string name="storm_gallery_title">Storm Glass Gallery</string>
+    <string name="storm_gallery_samples">Development gallery · sample values</string>
+    <string name="storm_gallery_components">Components</string>
+    <string name="storm_gallery_flags">Flags</string>
+    <string name="storm_gallery_icons">Icons</string>
+    <string name="storm_gallery_cities">City detail</string>
+    <string name="storm_gallery_disabled">Disabled</string>
+    <string name="storm_gallery_example_city">Hesse</string>
+    <string name="storm_gallery_switch_state">Switch sample state</string>
+</resources>

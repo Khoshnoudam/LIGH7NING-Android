@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-version=2.4.3-ligh7ning.4
+version=2.4.3-ligh7ning.5
 package=com.ligh7ning.pattngbase
 mkdir -p dist
 for flavor in playstore fdroid; do

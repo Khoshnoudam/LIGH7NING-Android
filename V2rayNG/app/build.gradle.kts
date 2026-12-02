@@ -17,8 +17,8 @@ android {
         applicationId = "com.ligh7ning.pattngbase"
         minSdk = 29
         targetSdk = 37
-        versionCode = 766
-        versionName = (project.findProperty("pattngVersion") as? String)?.takeIf { it.isNotBlank() } ?: "2.4.3-ligh7ning.4"
+        versionCode = 767
+        versionName = (project.findProperty("pattngVersion") as? String)?.takeIf { it.isNotBlank() } ?: "2.4.3-ligh7ning.5"
 
         val abiFilterList = (properties["ABI_FILTERS"] as? String)?.split(';')
         splits {
@@ -68,6 +68,7 @@ android {
     sourceSets {
         getByName("main") {
             jniLibs.srcDirs("libs")
+            assets.srcDir(rootProject.file("../design/storm-glass/packaging"))
         }
     }
 

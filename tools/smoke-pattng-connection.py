@@ -107,9 +107,20 @@ def check_latency(name):
 
 
 def main():
+    if os.environ.get("STORM_GALLERY_TEST") == "1":
+        shell("am", "start", "-n", PACKAGE + "/com.v2ray.ang.ui.designsystem.StormGlassGalleryActivity")
+        find("text", "Storm Glass Gallery", 30)
+        tap(find("text", "Switch sample state", 20))
+        screenshot("00-gallery")
+        tap(find("text", "Flags", 20))
+        find("text", "AU", 20)
+        screenshot("00-gallery-flags")
+        print("The debug gallery opened and both the component and flag pages responded.", flush=True)
     shell("am", "force-stop", PACKAGE)
     shell("am", "start", "-n", PACKAGE + "/com.v2ray.ang.ui.mobile.main.MainActivity")
     find("text", "Select location", 35)
+    if os.environ.get("STORM_GALLERY_TEST") == "1":
+        screenshot("00-home")
     tap(find("content-desc", "Select location", 25))
     find("text", "All (27)", 35)
     print("All 27 bundled locations are visible after a fresh install.", flush=True)

@@ -25,4 +25,5 @@
         <item quantity="one">%d server</item>
         <item quantity="other">%d servers</item>
     </plurals>
+    <string name="storm_ping_unknown">— ms</string>
 </resources>

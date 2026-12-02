@@ -25,4 +25,5 @@
         <item quantity="one">%d سرور</item>
         <item quantity="other">%d سرور</item>
     </plurals>
+    <string name="storm_ping_unknown">— میلی‌ثانیه</string>
 </resources>

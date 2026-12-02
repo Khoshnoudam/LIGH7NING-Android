@@ -3,9 +3,7 @@ package com.v2ray.ang.ui.mobile.main.component
 import android.os.SystemClock
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,13 +31,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -47,21 +39,26 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.v2ray.ang.R
 import com.v2ray.ang.handler.CatalogLocation
 import com.v2ray.ang.extension.toSpeedString
 import com.v2ray.ang.dto.DashboardTraffic
+import com.v2ray.ang.ui.designsystem.FlagBadge
+import com.v2ray.ang.ui.designsystem.StormAsset
+import com.v2ray.ang.ui.designsystem.StormColors
+import com.v2ray.ang.ui.designsystem.StormDimensions
+import com.v2ray.ang.ui.designsystem.StormGlassIconButton
+import com.v2ray.ang.ui.designsystem.StormGlassState
+import com.v2ray.ang.ui.designsystem.StormNumerals
+import com.v2ray.ang.ui.designsystem.StormPingIndicator
+import com.v2ray.ang.ui.designsystem.stormGlass
 import kotlinx.coroutines.delay
 import java.util.Locale
 
-private val Frost = Color(0xFFAFBEC9)
-private val GlassRim = Color(0xFF49606D)
-private val Night = Color(0xFF050B11)
-private val Glass = Brush.verticalGradient(listOf(Color(0xEE37505F), Color(0xEC14222A), Color(0xF7081016)))
-private val DarkGlass = Brush.verticalGradient(listOf(Color(0xF1202D35), Color(0xF0060D13), Color(0xFC03090D)))
+private val Frost = StormColors.Secondary
+private val Night = StormColors.Background
 
 @Composable
 internal fun StormDashboard(
@@ -79,7 +76,7 @@ internal fun StormDashboard(
     onInsights: () -> Unit,
     onAbout: () -> Unit,
 ) {
-    val clock = stormClock()
+    val clock = stormClock(phase != StormPhase.OFF)
     val connected = phase == StormPhase.CONNECTED
     val warmth = animateFloatAsState(if (connected) 1f else 0f, tween(570), label = "Ring temperature")
     Box(Modifier.fillMaxSize().background(Night)) {
@@ -159,7 +156,7 @@ private fun StormHeader(
         StormPhase.CONNECTED -> R.string.storm_connected
     })
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(44.dp).clip(CircleShape).background(DarkGlass).border(.8.dp, GlassRim, CircleShape),
+        Box(Modifier.size(44.dp).stormGlass(CircleShape),
             contentAlignment = Alignment.Center) {
             StormIcon(IconMark.Shield, if (phase == StormPhase.CONNECTED) StormCyan else StormWhite, Modifier.size(21.dp),
                 checked = phase == StormPhase.CONNECTED)
@@ -172,20 +169,11 @@ private fun StormHeader(
                 Text(statusDetail, color = Frost, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        Row(Modifier.clip(CircleShape).background(DarkGlass).border(.8.dp, GlassRim, CircleShape)) {
-            HeaderIcon(IconMark.Settings, stringResource(R.string.title_settings), StormWhite, onSettings)
-            HeaderIcon(IconMark.Crown, stringResource(R.string.title_donate), StormGold, onDonate)
+        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            StormGlassIconButton(R.drawable.storm_ic_settings, stringResource(R.string.title_settings), onSettings)
+            StormGlassIconButton(R.drawable.storm_crown_gold, stringResource(R.string.title_donate), onDonate, premium = true)
         }
     }
-}
-
-@Composable
-private fun HeaderIcon(mark: IconMark, description: String, tint: Color, onClick: () -> Unit) {
-    Box(
-        Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = description },
-        contentAlignment = Alignment.Center
-    ) { StormIcon(mark, tint, Modifier.size(20.dp)) }
 }
 
 @Composable
@@ -199,7 +187,7 @@ private fun StormTimer(connectedAt: Long?, modifier: Modifier) {
         }
     }
     val time = String.format(Locale.ROOT, "%02d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
-    Text(time, color = StormCyan, fontSize = 28.sp, letterSpacing = 1.sp, fontWeight = FontWeight.Bold,
+    Text(time, color = StormCyan, fontSize = 32.sp, letterSpacing = 1.sp, fontWeight = FontWeight.SemiBold, fontFamily = StormNumerals,
         modifier = modifier)
 }
 
@@ -217,13 +205,12 @@ private fun TrafficCard(label: String, value: Long, down: Boolean, modifier: Mod
     val shape = if (down) RoundedCornerShape(12.dp, 12.dp, 12.dp, 43.dp)
         else RoundedCornerShape(12.dp, 12.dp, 43.dp, 12.dp)
     val tint = if (down) StormCyan else StormGold
-    val border = Brush.linearGradient(listOf(GlassRim, tint.copy(alpha = .8f), GlassRim.copy(alpha = .5f)))
-    Column(modifier.height(65.dp).clip(shape).background(Glass).border(.8.dp, border, shape),
+    Column(modifier.height(65.dp).stormGlass(shape, if (down) StormGlassState.Focused else StormGlassState.Selected),
         verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(label, color = StormWhite, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             StormIcon(if (down) IconMark.Download else IconMark.Upload, tint, Modifier.size(18.dp))
-            Text(value.toSpeedString(), color = StormWhite, fontSize = 17.sp, fontWeight = FontWeight.SemiBold,
+            Text(value.toSpeedString(), color = StormWhite, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, fontFamily = StormNumerals,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
@@ -234,17 +221,16 @@ private fun StormServerCard(profile: CatalogLocation?, ping: Long?, onClick: () 
     val heading = profile?.country ?: stringResource(R.string.locations_title)
     val profilesDescription = stringResource(R.string.locations_title)
     Row(
-        modifier.height(61.dp).clip(CircleShape).background(DarkGlass)
-            .border(1.dp, Brush.linearGradient(listOf(StormCyan.copy(alpha = .61f), GlassRim, GlassRim)), CircleShape)
+        modifier.height(61.dp).stormGlass(CircleShape, StormGlassState.Focused)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = profilesDescription }
             .padding(start = 9.dp, end = 13.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (profile != null) {
-            FlagBadge(profile.code, false, Modifier.size(41.dp))
+            FlagBadge(profile.code, false, Modifier.size(StormDimensions.FlagCompact))
         } else {
-            Box(Modifier.size(41.dp).clip(CircleShape).background(Color(0xFF142934)).border(.65.dp, GlassRim, CircleShape),
+            Box(Modifier.size(StormDimensions.FlagCompact).stormGlass(CircleShape),
                 contentAlignment = Alignment.Center) {
                 StormIcon(IconMark.Globe, StormCyan, Modifier.size(21.dp))
             }
@@ -258,39 +244,15 @@ private fun StormServerCard(profile: CatalogLocation?, ping: Long?, onClick: () 
             }
         }
         if (profile != null) {
-            SignalBars(ping, Modifier.width(28.dp).height(21.dp))
-            Spacer(Modifier.width(6.dp))
-            Text(ping?.let { stringResource(R.string.server_test_delay_value, it) } ?: "–",
-                fontSize = 11.sp, color = StormWhite, maxLines = 1)
-            Spacer(Modifier.width(10.dp))
+            StormPingIndicator(ping, Modifier.padding(end = 8.dp))
         }
         StormIcon(IconMark.Chevron, StormWhite, Modifier.size(15.dp))
     }
 }
 
 @Composable
-internal fun SignalBars(ping: Long?, modifier: Modifier, litColor: Color = StormCyan) {
-    val lit = when {
-        ping == null -> 0
-        ping < 90 -> 5
-        ping < 160 -> 4
-        ping < 260 -> 3
-        else -> 2
-    }
-    Canvas(modifier) {
-        val gap = size.width / 6f
-        repeat(5) { index ->
-            val barHeight = size.height * (.23f + index * .18f)
-            drawRoundRect(if (index < lit) litColor else GlassRim,
-                Offset(gap * .4f + index * gap, size.height - barHeight), Size(gap * .56f, barHeight),
-                androidx.compose.ui.geometry.CornerRadius(gap * .16f))
-        }
-    }
-}
-
-@Composable
-private fun StormNavigation(onInsights: () -> Unit, onProfiles: () -> Unit, onAbout: () -> Unit, modifier: Modifier) {
-    Row(modifier.height(57.dp).clip(CircleShape).background(DarkGlass).border(.9.dp, GlassRim, CircleShape)
+internal fun StormNavigation(onInsights: () -> Unit, onProfiles: () -> Unit, onAbout: () -> Unit, modifier: Modifier) {
+    Row(modifier.height(57.dp).stormGlass(CircleShape)
         .padding(3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         // The home pill is a selected destination, so no duplicate navigation action is needed.
         NavigationMark(IconMark.Home, stringResource(R.string.storm_home), null, Modifier.weight(1.45f))
@@ -303,12 +265,9 @@ private fun StormNavigation(onInsights: () -> Unit, onProfiles: () -> Unit, onAb
 @Composable
 private fun NavigationMark(mark: IconMark, description: String, onClick: (() -> Unit)?, modifier: Modifier) {
     val selected = onClick == null
-    val surface = if (selected) Brush.verticalGradient(listOf(Color(0xFF103749), Color(0xFF021521), Color(0xFF07516B)))
-        else DarkGlass
     val target = if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier
     Box(
-        modifier.fillMaxSize().clip(CircleShape).background(surface)
-            .border(.7.dp, if (selected) StormCyan.copy(alpha = .63f) else GlassRim.copy(alpha = .7f), CircleShape)
+        modifier.fillMaxSize().stormGlass(CircleShape, if (selected) StormGlassState.Focused else StormGlassState.Default)
             .then(target).semantics { contentDescription = description },
         contentAlignment = Alignment.Center
     ) {
@@ -316,81 +275,17 @@ private fun NavigationMark(mark: IconMark, description: String, onClick: (() -> 
     }
 }
 
-internal enum class IconMark { Home, Gauge, Globe, Person, Settings, Crown, Shield, Upload, Download, Chevron }
-
-@Composable
-internal fun StormIcon(mark: IconMark, color: Color, modifier: Modifier, checked: Boolean = false, description: String? = null) {
-    Canvas(modifier.then(if (description == null) Modifier else Modifier.semantics { contentDescription = description })) {
-        val unit = size.minDimension / 24f
-        fun p(x: Float, y: Float) = Offset(x * unit, y * unit)
-        val stroke = Stroke(1.65f * unit, cap = StrokeCap.Round)
-        fun line(x: Float, y: Float, toX: Float, toY: Float) {
-            drawLine(color, p(x, y), p(toX, toY), stroke.width, StrokeCap.Round)
-        }
-        fun outline(vararg v: Float, fill: Boolean = false) {
-            val path = Path().apply {
-                moveTo(v[0] * unit, v[1] * unit)
-                for (i in 2 until v.size step 2) lineTo(v[i] * unit, v[i + 1] * unit)
-                close()
-            }
-            if (fill) drawPath(path, color) else drawPath(path, color, style = stroke)
-        }
-        when (mark) {
-            IconMark.Home -> {
-                outline(12f, 3f, 22f, 11f, 20f, 21f, 4f, 21f, 2f, 11f)
-                line(12f, 20f, 12f, 16f)
-            }
-            IconMark.Gauge -> {
-                drawArc(color, 155f, 230f, false, p(3f, 4f), Size(18f * unit, 18f * unit), style = stroke)
-                line(12f, 14f, 16f, 9f)
-                drawCircle(color, 1.5f * unit, p(12f, 14f))
-            }
-            IconMark.Globe -> {
-                drawCircle(color, 9.25f * unit, center, style = stroke)
-                drawOval(color, p(7.5f, 2.75f), Size(9f * unit, 18.5f * unit), style = stroke)
-                line(3f, 12f, 21f, 12f)
-                line(5f, 8f, 19f, 8f)
-                line(5f, 16f, 19f, 16f)
-            }
-            IconMark.Person -> {
-                drawCircle(color, 10f * unit, center, style = stroke)
-                drawCircle(color, 3f * unit, p(12f, 9f), style = stroke)
-                drawArc(color, 197f, 146f, false, p(6.5f, 13.3f), Size(11f * unit, 10f * unit), style = stroke)
-            }
-            IconMark.Settings -> {
-                outline(12f, 2f, 21f, 7f, 21f, 17f, 12f, 22f, 3f, 17f, 3f, 7f)
-                drawCircle(color, 3.5f * unit, center, style = stroke)
-            }
-            IconMark.Crown -> outline(1.5f, 6f, 7f, 10f, 12f, 4f, 17f, 10f, 22.5f, 6f,
-                20f, 19f, 4f, 19f, fill = true)
-            IconMark.Shield -> {
-                outline(12f, 2f, 21f, 6f, 20f, 15f, 17f, 20f, 12f, 23f, 7f, 20f, 4f, 15f, 3f, 6f, fill = checked)
-                if (checked) {
-                    drawLine(Night, p(7f, 12f), p(10f, 15f), stroke.width, StrokeCap.Round)
-                    drawLine(Night, p(10f, 15f), p(17f, 8f), stroke.width, StrokeCap.Round)
-                } else {
-                    line(9f, 9f, 15f, 15f)
-                    line(9f, 15f, 15f, 9f)
-                }
-            }
-            IconMark.Upload, IconMark.Download -> {
-                val down = mark == IconMark.Download
-                val arrow = if (down) 16f else 4f
-                val wing = if (down) 11f else 9f
-                line(12f, if (down) 4f else 16f, 12f, arrow)
-                line(7f, wing, 12f, arrow)
-                line(17f, wing, 12f, arrow)
-                drawArc(color, if (down) 12f else 192f, 155f, false, p(2.5f, if (down) 5f else 2.5f),
-                    Size(19f * unit, 16f * unit), style = stroke)
-            }
-            IconMark.Chevron -> {
-                line(8f, 3f, 17f, 12f)
-                line(17f, 12f, 8f, 21f)
-            }
-        }
-    }
+private enum class IconMark(val resource: Int) {
+    Home(R.drawable.storm_ic_home), Gauge(R.drawable.storm_ic_gauge), Globe(R.drawable.storm_ic_globe),
+    Person(R.drawable.storm_ic_account), Shield(R.drawable.storm_ic_shield_x),
+    Upload(R.drawable.storm_ic_upload), Download(R.drawable.storm_ic_download), Chevron(R.drawable.storm_ic_forward),
 }
 
+@Composable
+private fun StormIcon(mark: IconMark, color: Color, modifier: Modifier, checked: Boolean = false) {
+    StormAsset(if (checked && mark == IconMark.Shield) R.drawable.storm_ic_shield_check else mark.resource,
+        modifier, tint = color)
+}
 
 @Preview(name = "Storm · Disconnected", widthDp = 393, heightDp = 852)
 @Composable
