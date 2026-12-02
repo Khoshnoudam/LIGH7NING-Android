@@ -79,6 +79,16 @@ object MmkvManager {
     private val subStorage by lazy { MMKV.mmkvWithID(ID_SUB, MMKV.MULTI_PROCESS_MODE) }
     private val assetStorage by lazy { MMKV.mmkvWithID(ID_ASSET, MMKV.MULTI_PROCESS_MODE) }
     private val settingsStorage by lazy { MMKV.mmkvWithID(ID_SETTING, MMKV.MULTI_PROCESS_MODE) }
+    private val accountStorage by lazy { MMKV.mmkvWithID("ligh7ning-account-v1", MMKV.MULTI_PROCESS_MODE) }
+
+    internal fun <T> withAccountStorage(action: (MMKV) -> T): T = synchronized(accountStorage) {
+        accountStorage.lock()
+        try {
+            action(accountStorage)
+        } finally {
+            accountStorage.unlock()
+        }
+    }
 
     private inline fun <T> withProfileIndexLock(block: () -> T): T {
         return synchronized(mainStorage) {

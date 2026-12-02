@@ -37,6 +37,13 @@ internal object StormColors {
     val DayBackground = Color(0xFFE7EEF3)
     val DaySurface = Color(0xFFF4F8FA)
     val DayContainer = Color(0xFFD8E5ED)
+    val Midnight = Color(0xFF080F18)
+    val MidnightGlass = Color(0xFF0B1420)
+    val Champagne = Color(0xFFEBC478)
+    val ElectricIce = Color(0xFF77D9EE)
+    val FrostWhite = Color(0xFFEAF2F8)
+    val Emerald = Color(0xFF6DDBA2)
+    val SoftRed = Color(0xFFF18787)
 }
 
 internal object StormDimensions {
@@ -55,6 +62,7 @@ internal object StormMotion {
     const val PressMillis = 100
     const val SelectionMillis = 160
     const val AtmosphereMillis = 5200
+    const val ValidationMillis = 210
 }
 
 internal object StormGradients {

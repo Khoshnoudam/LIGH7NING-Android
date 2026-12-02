@@ -17,8 +17,13 @@ android {
         applicationId = "com.ligh7ning.pattngbase"
         minSdk = 29
         targetSdk = 37
-        versionCode = 767
-        versionName = (project.findProperty("pattngVersion") as? String)?.takeIf { it.isNotBlank() } ?: "2.4.3-ligh7ning.5"
+        versionCode = 768
+        versionName = (project.findProperty("pattngVersion") as? String)?.takeIf { it.isNotBlank() } ?: "2.4.3-ligh7ning.6"
+        val accountApi = providers.gradleProperty("LIGH7NING_ACCOUNT_API").orElse("").get().trim()
+        require(accountApi.none { it == '"' || it == '\\' || it.isISOControl() }) { "Invalid account API origin" }
+        buildConfigField("String", "ACCOUNT_API", "\"$accountApi\"")
+        val telegramPurchases = providers.gradleProperty("LIGH7NING_TELEGRAM_PURCHASES").orElse("false").get().toBoolean()
+        buildConfigField("boolean", "ACCOUNT_TELEGRAM_PURCHASES", telegramPurchases.toString())
 
         val abiFilterList = (properties["ABI_FILTERS"] as? String)?.split(';')
         splits {

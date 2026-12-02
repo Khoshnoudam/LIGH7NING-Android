@@ -39,13 +39,12 @@ class CoreProxyOnlyService : Service(), ServiceControl {
             return START_STICKY
         }
 
-        if (!CoreServiceManager.startCoreLoop(null)) {
-            LogUtil.e(AppConfig.TAG, "StartCore-Proxy: Failed to start core loop")
-            stopSelf()
-            return START_NOT_STICKY
+        CoreServiceManager.startWithAccess(this) {
+            CoreServiceManager.startCoreLoop(null).also { started ->
+                if (!started) stopSelf()
+            }
         }
-
-        return START_STICKY
+        return START_NOT_STICKY
     }
 
     /**
@@ -75,6 +74,7 @@ class CoreProxyOnlyService : Service(), ServiceControl {
      * Stops the service.
      */
     override fun stopService() {
+        CoreServiceManager.cancelAccessCheck(this)
         stopSelf()
     }
 

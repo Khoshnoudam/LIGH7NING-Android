@@ -58,6 +58,11 @@ native_dir="${package_path#package:}"
 native_dir="${native_dir%/*}/lib/x86_64"
 timeout 15 adb shell run-as "$app" /system/bin/toybox setsid "$native_dir/libaether.so" --version | grep -i '^aether '
 
+if [[ "${STORM_ACCOUNT_TEST:-0}" == 1 ]]; then
+  timeout 600 python3 tools/smoke-account.py
+  exit
+fi
+
 # Network availability is external to the build. Keep the APK even if the live check fails.
 if ! timeout 425 python3 tools/smoke-pattng-connection.py; then
   timeout 10 adb logcat -b crash -d -t 100 || true

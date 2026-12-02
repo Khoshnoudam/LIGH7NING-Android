@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-version=2.4.3-ligh7ning.5
+version="${LIGH7NING_APK_VERSION:-2.4.3-ligh7ning.5}"
+read -r -a flavors <<< "${LIGH7NING_APK_FLAVORS:-playstore fdroid}"
 package=com.ligh7ning.pattngbase
 mkdir -p dist
-for flavor in playstore fdroid; do
+for flavor in "${flavors[@]}"; do
   suffix=''
   if [[ "$flavor" == fdroid ]]; then suffix='_fdroid'; fi
   apk="V2rayNG/app/build/outputs/apk/$flavor/debug/LIGH7NING${suffix}_${version}_universal.apk"
@@ -28,3 +29,20 @@ for flavor in playstore fdroid; do
   grep -Fx 'assets/ligh7ning-locations.txt' <<<"$files"
   cp "$apk" dist/
 done
+
+if [[ "$version" == 2.4.3-ligh7ning.6 ]]; then
+  sdk="$ANDROID_HOME/build-tools/37.0.0"
+  manifest="$("$sdk/aapt" dump xmltree "dist/LIGH7NING_${version}_universal.apk" AndroidManifest.xml)"
+  test "$(grep -c '="android.intent.category.LAUNCHER"' <<< "$manifest")" -eq 1
+  release="V2rayNG/app/build/outputs/apk/playstore/release/LIGH7NING_${version}_universal.apk"
+  python3 - "$release" <<'PY'
+import sys
+from zipfile import ZipFile
+
+with ZipFile(sys.argv[1]) as archive:
+    dex = [archive.read(name) for name in archive.namelist() if name.startswith("classes") and name.endswith(".dex")]
+    assert dex, "Release APK contains no application code"
+    assert all(b"DEMOPLAN00000001" not in part and b"DemoLedger" not in part for part in dex), "Fixtures leaked into release"
+print("The production APK contains no test entitlement code. The test APK has one mobile launcher entry.")
+PY
+fi

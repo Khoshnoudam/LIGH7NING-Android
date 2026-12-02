@@ -75,30 +75,27 @@ class CoreVpnService : VpnService(), ServiceControl {
         }
 
         unlockStart()
+        CoreServiceManager.endAccessSession(this)
         NotificationManager.cancelNotification()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         NotificationManager.ensureForeground()
+        if (CoreServiceManager.isServiceRunning()) return START_STICKY
         // Always-on VPN restarts from OS deliver intent.action == SERVICE_INTERFACE or null intent.
-        // Reset any stuck start lock left by a killed process to allow setupVpnService() to run.
         val isSystemVpnStart = intent == null || intent.action == SERVICE_INTERFACE
-        if (isSystemVpnStart) {
-            unlockStart()
-        }
-        if (!tryLockStart()) {
-            LogUtil.w(AppConfig.TAG, "StartCore-VPN: Start already in progress")
-            return START_NOT_STICKY
-        }
         LogUtil.i(AppConfig.TAG, "StartCore-VPN: Service command received, systemVpnStart=$isSystemVpnStart")
-        if (!setupVpnService()) {
-            unlockStart()
-            // Stop service if setup fails to avoid infinite restart loops (START_STICKY)
-            stopSelf()
-            return START_NOT_STICKY
+        CoreServiceManager.startWithAccess(this) {
+            if (!tryLockStart()) return@startWithAccess false
+            if (!setupVpnService()) {
+                unlockStart()
+                stopSelf()
+                return@startWithAccess false
+            }
+            startService()
+            CoreServiceManager.isServiceRunning()
         }
-        startService()
-        return START_STICKY
+        return START_NOT_STICKY
     }
 
     override fun getService(): Service {

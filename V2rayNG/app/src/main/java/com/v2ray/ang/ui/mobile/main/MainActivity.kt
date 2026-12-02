@@ -9,8 +9,13 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
+import com.v2ray.ang.account.AccessStatus
+import com.v2ray.ang.account.AccountRuntime
 import com.v2ray.ang.core.LauncherManager
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.EConfigType
@@ -48,6 +53,9 @@ import com.v2ray.ang.ui.mobile.SubSettingActivity
 import com.v2ray.ang.ui.mobile.UserAssetActivity
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 open class MainActivity : HelperBaseComponentActivity() {
 
@@ -90,6 +98,24 @@ open class MainActivity : HelperBaseComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         mainViewModel.onAction(MainAction.Initialize)
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                coroutineScope {
+                    launch {
+                        while (true) {
+                            AccountRuntime.refresh()
+                            delay(60_000)
+                        }
+                    }
+                    while (true) {
+                        AccountRuntime.syncFromDisk()
+                        val access = AccountRuntime.state.value.entitlement
+                        val interval = if (access.status == AccessStatus.ACTIVE_FREE_TRIAL) 1_000L else 5_000L
+                        delay(if (access.allowed) access.remainingMillis.coerceIn(1L, interval) else interval)
+                    }
+                }
+            }
+        }
 
         checkAndRequestPermission(PermissionType.POST_NOTIFICATIONS) {}
     }
@@ -180,6 +206,7 @@ open class MainActivity : HelperBaseComponentActivity() {
     }
 
     private fun requestServiceStart() {
+        if (!requireSubscription()) return
         if (!SettingsManager.isVpnMode()) {
             startV2Ray()
             return
@@ -195,6 +222,7 @@ open class MainActivity : HelperBaseComponentActivity() {
     }
 
     private fun startV2Ray() {
+        if (!requireSubscription()) return
         if (!mainViewModel.locations.contains(mainViewModel.uiState.value.selectedGuid)) {
             toast(R.string.locations_title)
             return
@@ -277,11 +305,18 @@ open class MainActivity : HelperBaseComponentActivity() {
     }
 
     private fun setSelectServer(guid: String) {
+        if (!requireSubscription()) return
         val selected = mainViewModel.uiState.value.selectedGuid
         if (guid != selected && mainViewModel.locations.contains(guid)) {
             if (mainViewModel.uiState.value.isRunning) LauncherManager.stopService(this)
             mainViewModel.updateSelectedGuid(guid)
         }
+    }
+
+    private fun requireSubscription(): Boolean {
+        val allowed = AccountRuntime.state.value.entitlement.allowed
+        if (!allowed) toast(R.string.account_required)
+        return allowed
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {

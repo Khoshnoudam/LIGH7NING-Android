@@ -12,6 +12,9 @@ import android.system.OsConstants
 import androidx.core.content.ContextCompat
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
+import com.v2ray.ang.account.AccessStatus
+import com.v2ray.ang.account.AccountRuntime
+import com.v2ray.ang.account.elapsedNow
 import com.v2ray.ang.contracts.IDialerService
 import com.v2ray.ang.contracts.ServiceControl
 import com.v2ray.ang.dto.ConnectionTestResult
@@ -65,6 +68,9 @@ object CoreServiceManager {
     @Volatile
     private var networkMonitor: NetworkMonitor? = null
     private val connectionTestScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val accessScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var accessJob: Job? = null
+    private var receiverOwner: Service? = null
 
     /** Owns the Aether warm-up wait; cancelled on every start and stop so a stale wait cannot report. */
     private val aetherScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -114,6 +120,72 @@ object CoreServiceManager {
      */
     fun getRunningServerName() = currentConfig?.remarks.orEmpty()
 
+    /** Checks the shared lease before any mode creates a tunnel, listener or root route. */
+    internal fun startWithAccess(control: ServiceControl, start: () -> Boolean) {
+        if (accessJob?.isActive == true || isServiceRunning()) return
+        val service = control.getService()
+        registerCommandReceiver(service)
+        accessJob = accessScope.launch {
+            var access = AccountRuntime.readPersisted()
+            if (access.status == AccessStatus.UNKNOWN || access.status == AccessStatus.VALIDATION_ERROR) {
+                access = AccountRuntime.refresh()
+            }
+            ensureActive()
+            if (!access.allowed) {
+                MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_START_FAILURE, service.getString(R.string.account_required))
+                service.stopSelf()
+                return@launch
+            }
+            if (!start()) return@launch
+
+            var refreshAt = elapsedNow() + ACCESS_REFRESH_INTERVAL
+            var renewal: Job? = null
+            while (isActive) {
+                delay(access.remainingMillis.coerceIn(1L, 5_000L))
+                access = AccountRuntime.readPersisted()
+                if (access.allowed && elapsedNow() >= refreshAt && renewal?.isActive != true) {
+                    // A slow request must not delay expiry or a revocation written by the UI process.
+                    renewal = launch { AccountRuntime.refresh() }
+                    refreshAt = elapsedNow() + ACCESS_REFRESH_INTERVAL
+                }
+                if (!access.allowed) {
+                    MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_START_FAILURE, service.getString(R.string.account_access_ended))
+                    control.stopService()
+                    return@launch
+                }
+            }
+        }
+    }
+
+    internal fun cancelAccessCheck(service: Service) {
+        if (receiverOwner !== service) return
+        accessJob?.cancel()
+        accessJob = null
+    }
+
+    internal fun endAccessSession(service: Service) {
+        if (receiverOwner !== service) return
+        cancelAccessCheck(service)
+        receiverOwner = null
+        try {
+            service.unregisterReceiver(mMsgReceive)
+        } catch (e: IllegalArgumentException) {
+            LogUtil.w(AppConfig.TAG, "StartCore-Manager: ${service.javaClass.simpleName} cleanup could not unregister commands", e)
+        }
+    }
+
+    private fun registerCommandReceiver(service: Service) {
+        if (receiverOwner === service) return
+        receiverOwner?.let(::endAccessSession)
+        val filter = IntentFilter(AppConfig.BROADCAST_ACTION_SERVICE).apply {
+            addAction(Intent.ACTION_SCREEN_ON)
+            addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(Intent.ACTION_USER_PRESENT)
+        }
+        ContextCompat.registerReceiver(service, mMsgReceive, filter, Utils.receiverFlags())
+        receiverOwner = service
+    }
+
     /**
      * Refer to the official documentation for [registerReceiver](https://developer.android.com/reference/androidx/core/content/ContextCompat#registerReceiver(android.content.Context,android.content.BroadcastReceiver,android.content.IntentFilter,int):
      * `registerReceiver(Context, BroadcastReceiver, IntentFilter, int)`.
@@ -154,12 +226,6 @@ object CoreServiceManager {
 
     @Throws(Exception::class)
     private fun doStartCoreLoop(service: Service, vpnInterface: ParcelFileDescriptor?) {
-        val mFilter = IntentFilter(AppConfig.BROADCAST_ACTION_SERVICE)
-        mFilter.addAction(Intent.ACTION_SCREEN_ON)
-        mFilter.addAction(Intent.ACTION_SCREEN_OFF)
-        mFilter.addAction(Intent.ACTION_USER_PRESENT)
-        ContextCompat.registerReceiver(service, mMsgReceive, mFilter, Utils.receiverFlags())
-
         currentVpnInterface = vpnInterface
         launchCore(service, vpnInterface)
         startNetworkMonitor(service)
@@ -425,6 +491,7 @@ object CoreServiceManager {
     fun stopCoreLoop(): Boolean {
         connectionTestScope.coroutineContext.cancelChildren()
         val service = getService() ?: return false
+        endAccessSession(service)
 
         networkMonitor?.unregister()
         networkMonitor = null
@@ -453,12 +520,6 @@ object CoreServiceManager {
         }
 
         MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_STOP_SUCCESS, "")
-
-        try {
-            service.unregisterReceiver(mMsgReceive)
-        } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, "StartCore-Manager: Failed to unregister receiver", e)
-        }
 
         return true
     }
@@ -884,4 +945,6 @@ object CoreServiceManager {
             }
         }
     }
+
+    private const val ACCESS_REFRESH_INTERVAL = 60_000L
 }

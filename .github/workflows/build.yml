@@ -2,7 +2,7 @@ name: Build LIGH7NING PattNG base
 
 on:
   push:
-    branches: [pattng/ligh7ning-base, ui/ligh7ning-storm, ui/ligh7ning-locations, ui/storm-glass-v1]
+    branches: [pattng/ligh7ning-base, ui/ligh7ning-storm, ui/ligh7ning-locations, ui/storm-glass-v1, feature/account-subscriptions]
     paths-ignore:
       - .github/workflows/build.yml
       - tools/smoke-pattng-connection.py
@@ -53,10 +53,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bash tools/stage-reference-libraries.sh
       - name: Stage a bundled sample catalog for CI
-        if: github.ref_name != 'ui/storm-glass-v1'
+        if: github.ref_name != 'ui/storm-glass-v1' && github.ref_name != 'feature/account-subscriptions'
         run: python3 tools/smoke-pattng-connection.py --write-bundled-fixture
       - name: Stage the 27 locations from the preceding public release
-        if: github.ref_name == 'ui/storm-glass-v1'
+        if: github.ref_name == 'ui/storm-glass-v1' || github.ref_name == 'feature/account-subscriptions'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -69,20 +69,29 @@ jobs:
           unzip -p "$work/$file" assets/ligh7ning-locations.txt > V2rayNG/app/src/main/assets/ligh7ning-locations.txt
           test "$(grep -c '^aether://' V2rayNG/app/src/main/assets/ligh7ning-locations.txt)" -eq 27
       - name: Build and test both distributions
+        if: github.ref_name != 'feature/account-subscriptions'
         working-directory: V2rayNG
         run: ./gradlew :app:testPlaystoreDebugUnitTest :app:testFdroidDebugUnitTest :app:assemblePlaystoreDebug :app:assembleFdroidDebug --no-daemon
+      - name: Build and test the single LIGH7NING app
+        if: github.ref_name == 'feature/account-subscriptions'
+        working-directory: V2rayNG
+        run: ./gradlew :app:testPlaystoreDebugUnitTest :app:assemblePlaystoreDebug :app:assemblePlaystoreRelease --no-daemon
       - name: Verify the universal APK and prepare downloads
+        env:
+          LIGH7NING_APK_VERSION: ${{ github.ref_name == 'feature/account-subscriptions' && '2.4.3-ligh7ning.6' || '2.4.3-ligh7ning.5' }}
+          LIGH7NING_APK_FLAVORS: ${{ github.ref_name == 'feature/account-subscriptions' && 'playstore' || 'playstore fdroid' }}
         run: bash tools/verify-pattng-apk.sh
       - uses: actions/upload-artifact@v7
         with:
-          name: ${{ github.ref_name == 'ui/storm-glass-v1' && 'LIGH7NING-StormGlass-APK' || 'LIGH7NING-Universal-CI-Sample' }}
+          name: ${{ github.ref_name == 'feature/account-subscriptions' && 'LIGH7NING-Account-APK' || github.ref_name == 'ui/storm-glass-v1' && 'LIGH7NING-StormGlass-APK' || 'LIGH7NING-Universal-CI-Sample' }}
           path: dist/LIGH7NING_*_universal.apk
           if-no-files-found: error
           retention-days: 30
       - name: Install and launch on Android 10 (x86_64)
         env:
-          STORM_PROFILE_NAME: ${{ github.ref_name == 'ui/storm-glass-v1' && 'New Jersey' || 'LIGH7NING-CI' }}
+          STORM_PROFILE_NAME: ${{ (github.ref_name == 'ui/storm-glass-v1' || github.ref_name == 'feature/account-subscriptions') && 'New Jersey' || 'LIGH7NING-CI' }}
           STORM_GALLERY_TEST: ${{ github.ref_name == 'ui/storm-glass-v1' && '1' || '0' }}
+          STORM_ACCOUNT_TEST: ${{ github.ref_name == 'feature/account-subscriptions' && '1' || '0' }}
         run: bash tools/smoke-pattng.sh dist/LIGH7NING_*_universal.apk
       - uses: actions/upload-artifact@v7
         if: always()
@@ -105,7 +114,7 @@ jobs:
       - uses: actions/download-artifact@v8
         if: ${{ !inputs.published_release_tag }}
         with:
-          name: ${{ github.ref_name == 'ui/storm-glass-v1' && 'LIGH7NING-StormGlass-APK' || 'LIGH7NING-Universal-CI-Sample' }}
+          name: ${{ github.ref_name == 'feature/account-subscriptions' && 'LIGH7NING-Account-APK' || github.ref_name == 'ui/storm-glass-v1' && 'LIGH7NING-StormGlass-APK' || 'LIGH7NING-Universal-CI-Sample' }}
           path: dist
           run-id: ${{ inputs.artifact_run_id }}
           github-token: ${{ github.token }}
@@ -117,8 +126,9 @@ jobs:
         run: gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern 'LIGH7NING_2.*_universal.apk' --dir dist
       - name: Install and verify the existing APKs
         env:
-          STORM_PROFILE_NAME: ${{ (inputs.published_release_tag || github.ref_name == 'ui/storm-glass-v1') && 'New Jersey' || 'LIGH7NING-CI' }}
+          STORM_PROFILE_NAME: ${{ (inputs.published_release_tag || github.ref_name == 'ui/storm-glass-v1' || github.ref_name == 'feature/account-subscriptions') && 'New Jersey' || 'LIGH7NING-CI' }}
           STORM_GALLERY_TEST: ${{ github.ref_name == 'ui/storm-glass-v1' && '1' || '0' }}
+          STORM_ACCOUNT_TEST: ${{ github.ref_name == 'feature/account-subscriptions' && '1' || '0' }}
           STORM_LAYOUT_TEST: ${{ inputs.layout_review && '1' || '0' }}
         run: bash tools/smoke-pattng.sh dist/LIGH7NING_*_universal.apk
       - uses: actions/upload-artifact@v7

@@ -1,0 +1,151 @@
+"""Verify the integrated account, the demo entitlement, and the real VPN in one APK."""
+
+from pathlib import Path
+import re
+import runpy
+import time
+
+helpers = runpy.run_path(str(Path(__file__).with_name("smoke-pattng-connection.py")))
+shell = helpers["shell"]
+find = helpers["find"]
+tap = helpers["tap"]
+screenshot = helpers["screenshot"]
+check_traffic = helpers["check_traffic"]
+package = helpers["PACKAGE"]
+profile = helpers["PROFILE_NAME"]
+activity = package + "/com.v2ray.ang.ui.mobile.main.MainActivity"
+
+
+def label(value, seconds=30):
+    return find("text", value, seconds)
+
+
+def description(value, seconds=30):
+    return find("content-desc", value, seconds)
+
+
+def enter_code(code):
+    tap(description("Code"))
+    shell("input", "text", code)
+    shell("input", "keyevent", "KEYCODE_BACK")
+
+
+def activate():
+    tap(label(re.compile("Redeem")))
+    label("Access activated")
+    screenshot("06-activated")
+    tap(label(re.compile("OK")))
+    description("Select location")
+
+
+def vpn_is_alive():
+    return "CoreVpnService" in shell("dumpsys", "activity", "services", package)
+
+
+def verify_lock():
+    label("Subscription required")
+    tap(description("Start service"))
+    label("Unlock Global Access")
+    assert not vpn_is_alive(), "The locked connection action started the VPN service"
+    tap(label("Not Now"))
+    tap(description("Select location"))
+    label("Unlock Global Access")
+    screenshot("01-locked")
+    tap(label("Upgrade Plans"))
+    label("Subscription plans")
+    label("Premium · Demo")
+    screenshot("02-plans")
+    print("Locked connect and location controls link directly to subscription plans.", flush=True)
+
+
+def verify_profile():
+    tap(description("Back"))
+    label("My Account")
+    screenshot("03-account")
+    tap(description("Edit profile"))
+    label("Profile photo")
+    tap(label("Ice avatar"))
+    node = description("Display name")
+    tap(node)
+    shell("input", "keyevent", "KEYCODE_MOVE_END")
+    shell("input", "keyevent", *(["KEYCODE_DEL"] * 30))
+    shell("input", "text", "Account%sTest")
+    shell("input", "keyevent", "KEYCODE_BACK")
+    tap(label("Save profile"))
+    label("Account Test")
+    print("The name and preset avatar were saved through My Account.", flush=True)
+
+
+def verify_validation():
+    tap(label("Redeem Code"))
+    enter_code("invalid000000000")
+    label("Incorrect Redeem Code")
+    screenshot("04-code-invalid")
+    tap(description("Clear"))
+    tap(label("Test subscription code"))
+    label("Valid code")
+    screenshot("05-code-valid")
+    tap(description("Back"))
+    label("No active subscription")
+    print("Invalid and valid codes produced distinct results. Validation alone did not activate access.", flush=True)
+
+
+def verify_trial_and_vpn():
+    tap(label("Free Trial"))
+    enter_code("demotria00000002")
+    label("Valid code")
+    activate()
+    tap(description("Select location"))
+    label("All (27)")
+    tap(label("United States"))
+    tap(label(profile))
+    label(profile)
+    tap(description("Start service"))
+    tap(find("resource-id", "android:id/button1", 25))
+    check_traffic()
+    label("Disconnect")
+    screenshot("07-vpn-connected")
+    assert vpn_is_alive(), "The Android VPN service did not stay active"
+    print("Trial access unlocked all 27 locations, then Aether carried live HTTPS.", flush=True)
+
+    shell("input", "keyevent", "KEYCODE_HOME")
+    deadline = time.monotonic() + 130
+    while time.monotonic() < deadline and vpn_is_alive():
+        time.sleep(2)
+    assert not vpn_is_alive(), "The VPN service stayed active after the trial expired in the background"
+    shell("am", "start", "-n", activity)
+    label("Subscription required")
+    try:
+        tap(label("Not Now", 5))
+    except RuntimeError:
+        pass
+    tap(description("My Account"))
+    label("Free Trial expired")
+    screenshot("08-trial-expired")
+    print("Trial expiry stopped the VPN while the app was in the background and re-locked access.", flush=True)
+
+
+def verify_paid_and_restart():
+    tap(label("Redeem Code"))
+    tap(label("Test subscription code"))
+    label("Valid code")
+    activate()
+    tap(description("My Account"))
+    label("Premium · Demo")
+    tap(label("Device management"))
+    label("Current device")
+    screenshot("09-devices")
+    shell("am", "force-stop", package)
+    shell("am", "start", "-n", activity)
+    tap(description("My Account"))
+    label("Account Test")
+    label("Premium · Demo")
+    print("A recovered paid subscription and edited profile persisted after a cold start.", flush=True)
+
+
+if __name__ == "__main__":
+    verify_lock()
+    verify_profile()
+    verify_validation()
+    verify_trial_and_vpn()
+    verify_paid_and_restart()

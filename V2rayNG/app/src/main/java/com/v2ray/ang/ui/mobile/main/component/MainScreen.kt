@@ -20,11 +20,26 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.v2ray.ang.R
+import com.v2ray.ang.account.AccessStatus
+import com.v2ray.ang.account.AccountRuntime
+import com.v2ray.ang.account.AccountViewModel
+import com.v2ray.ang.account.CodeStatus
+import com.v2ray.ang.account.Entitlement
+import com.v2ray.ang.account.RedemptionKind
+import com.v2ray.ang.ui.designsystem.StormColors
+import com.v2ray.ang.ui.mobile.account.AccountNotice
+import com.v2ray.ang.ui.mobile.account.AccountPage
+import com.v2ray.ang.ui.mobile.account.AccountScreen
+import com.v2ray.ang.ui.mobile.account.MidnightButton
+import com.v2ray.ang.ui.mobile.account.MidnightDialog
 import com.v2ray.ang.ui.mobile.main.MainAction
 import com.v2ray.ang.ui.mobile.main.MainStatus
 import com.v2ray.ang.vm.MainViewModel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 @Composable
 fun MainScreen(
@@ -35,6 +50,14 @@ fun MainScreen(
     val ui by mainViewModel.uiState.collectAsStateWithLifecycle()
     val traffic by mainViewModel.dashboardTraffic.collectAsStateWithLifecycle()
     val catalog by mainViewModel.locations.state.collectAsStateWithLifecycle()
+    val accountModel: AccountViewModel = viewModel()
+    val accessFlow = remember { AccountRuntime.state.map { it.entitlement.status }.distinctUntilChanged() }
+    val accessStatus by accessFlow.collectAsStateWithLifecycle(AccountRuntime.state.value.entitlement.status)
+    val permitted = accessStatus == AccessStatus.ACTIVE_SUBSCRIPTION || accessStatus == AccessStatus.ACTIVE_FREE_TRIAL
+    var accountPage by rememberSaveable { mutableStateOf<AccountPage?>(null) }
+    var showSubscription by rememberSaveable { mutableStateOf(false) }
+    var showActivated by rememberSaveable { mutableStateOf(false) }
+    var hadAccess by remember { mutableStateOf(false) }
     val profile = catalog.locations.firstOrNull { it.id == ui.selectedGuid }
     var showLocations by rememberSaveable { mutableStateOf(false) }
     var countryCode by rememberSaveable { mutableStateOf<String?>(null) }
@@ -49,7 +72,20 @@ fun MainScreen(
         ui.isRunning -> StormPhase.CONNECTED
         else -> StormPhase.OFF
     }
-    LaunchedEffect(mainViewModel) { mainViewModel.loadLocations() }
+    LaunchedEffect(permitted) {
+        if (permitted) {
+            showSubscription = false
+            mainViewModel.loadLocations()
+        } else {
+            if (hadAccess && accountPage == null && accessStatus != AccessStatus.CHECKING) showSubscription = true
+            mainViewModel.locations.cancelProbe()
+            showLocations = false
+            countryCode = null
+            autoConnect = null
+            requestedConnection = false
+        }
+        hadAccess = permitted
+    }
     LaunchedEffect(requestedConnection, ui.isRunning) {
         if (requestedConnection) {
             if (!ui.isRunning) delay(1400)
@@ -63,24 +99,25 @@ fun MainScreen(
         }
         if (phase != StormPhase.CONNECTED) connectedAt = 0L
     }
-    LaunchedEffect(showLocations, catalog.locations.size) {
-        if (showLocations && catalog.locations.isNotEmpty()) {
+    LaunchedEffect(showLocations, permitted, catalog.locations.size) {
+        if (showLocations && permitted && catalog.locations.isNotEmpty()) {
             while (true) {
                 mainViewModel.locations.refresh()
                 delay(45_000)
             }
         }
     }
-    LaunchedEffect(catalog.fastest) {
+    LaunchedEffect(catalog.fastest, permitted) {
         val fastest = catalog.fastest ?: return@LaunchedEffect
         mainViewModel.locations.consumeFastest()
+        if (!permitted) return@LaunchedEffect
         if (ui.selectedGuid != fastest || !ui.isRunning) autoConnect = fastest
         onAction(MainAction.SelectServer(fastest))
         showLocations = false
         countryCode = null
     }
-    LaunchedEffect(autoConnect, ui.selectedGuid, ui.isRunning) {
-        if (autoConnect != null && autoConnect == ui.selectedGuid && !ui.isRunning) {
+    LaunchedEffect(autoConnect, ui.selectedGuid, ui.isRunning, permitted) {
+        if (permitted && autoConnect != null && autoConnect == ui.selectedGuid && !ui.isRunning) {
             autoConnect = null
             requestedConnection = true
             onAction(MainAction.ToggleService)
@@ -110,6 +147,33 @@ fun MainScreen(
         }
     }
     BackHandler(showLocations, onBack = back)
+
+    val closeAccount = {
+        if (accountModel.form.value.result.status != CodeStatus.ACTIVATING) {
+            accountModel.begin(RedemptionKind.SUBSCRIPTION)
+            accountPage = if (accountPage == AccountPage.OVERVIEW) null else AccountPage.OVERVIEW
+        }
+    }
+    BackHandler(accountPage != null, onBack = closeAccount)
+    accountPage?.let { page ->
+        AccountScreen(accountModel, page, { accountPage = it }, closeAccount) {
+            accountModel.begin(RedemptionKind.SUBSCRIPTION)
+            accountPage = null
+            showActivated = true
+        }
+        return
+    }
+
+    if (showSubscription && !permitted) AccountNotice(Entitlement(status = accessStatus), { showSubscription = false }) {
+        showSubscription = false
+        accountPage = AccountPage.PLANS
+    }
+    if (showActivated) {
+        MidnightDialog(stringResource(R.string.account_redeem_done), stringResource(R.string.account_redeem_done_body),
+            R.drawable.storm_ic_check, StormColors.Emerald, { showActivated = false }) {
+            MidnightButton(stringResource(android.R.string.ok), { showActivated = false }, primary = true)
+        }
+    }
 
     val delayMillis = profile?.let { catalog.tunnel[it.id] }
     val isTesting = profile != null && (catalog.testing == profile.id || ui.isTesting)
@@ -154,7 +218,7 @@ fun MainScreen(
         )
     }
 
-    if (showLocations) {
+    if (showLocations && permitted) {
         LocationPicker(
             state = catalog,
             countryCode = countryCode,
@@ -182,8 +246,10 @@ fun MainScreen(
             traffic = traffic,
             connectedAt = connectedAt.takeIf { it > 0 },
             isRunning = ui.isRunning,
+            locked = !permitted,
             onToggle = {
-                if (profile == null && !ui.isRunning) showLocations = true
+                if (!permitted && !ui.isRunning) showSubscription = true
+                else if (profile == null && !ui.isRunning) showLocations = true
                 else if (!requestedConnection || ui.isRunning) {
                     if (!ui.isRunning) {
                         mainViewModel.locations.cancelProbe()
@@ -192,11 +258,14 @@ fun MainScreen(
                     onAction(MainAction.ToggleService)
                 }
             },
-            onProfiles = { showLocations = true },
+            onProfiles = { if (permitted) showLocations = true else showSubscription = true },
             onSettings = { onNavigate(MainDestination.Settings) },
             onDonate = { showDonate = true },
-            onInsights = { showPing = true; if (!isTesting) runPing() },
-            onAbout = { onNavigate(MainDestination.About) },
+            onInsights = {
+                if (permitted) { showPing = true; if (!isTesting) runPing() }
+                else showSubscription = true
+            },
+            onAbout = { accountPage = AccountPage.OVERVIEW },
         )
     }
 }

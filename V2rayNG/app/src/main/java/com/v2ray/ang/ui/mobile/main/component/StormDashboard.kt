@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -28,10 +29,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -53,7 +56,9 @@ import com.v2ray.ang.ui.designsystem.StormGlassIconButton
 import com.v2ray.ang.ui.designsystem.StormGlassState
 import com.v2ray.ang.ui.designsystem.StormNumerals
 import com.v2ray.ang.ui.designsystem.StormPingIndicator
+import com.v2ray.ang.ui.designsystem.rememberStormPressScale
 import com.v2ray.ang.ui.designsystem.stormGlass
+import com.v2ray.ang.ui.mobile.account.midnightGlass
 import kotlinx.coroutines.delay
 import java.util.Locale
 
@@ -75,6 +80,7 @@ internal fun StormDashboard(
     onDonate: () -> Unit,
     onInsights: () -> Unit,
     onAbout: () -> Unit,
+    locked: Boolean = false,
 ) {
     val clock = stormClock(phase != StormPhase.OFF)
     val connected = phase == StormPhase.CONNECTED
@@ -127,6 +133,7 @@ internal fun StormDashboard(
                     StormServerCard(
                         profile = profile,
                         ping = ping,
+                        locked = locked,
                         onClick = onProfiles,
                         modifier = Modifier.align(Alignment.TopCenter).widthIn(max = 360.dp).fillMaxWidth()
                             .offset(y = pageHeight * .751f)
@@ -134,7 +141,8 @@ internal fun StormDashboard(
                     StormNavigation(
                         onInsights, onProfiles, onAbout,
                         Modifier.align(Alignment.BottomCenter).widthIn(max = 332.dp).fillMaxWidth(.94f)
-                            .padding(bottom = 9.dp)
+                            .padding(bottom = 9.dp),
+                        locked = locked,
                     )
                 }
             }
@@ -217,33 +225,39 @@ private fun TrafficCard(label: String, value: Long, down: Boolean, modifier: Mod
 }
 
 @Composable
-private fun StormServerCard(profile: CatalogLocation?, ping: Long?, onClick: () -> Unit, modifier: Modifier) {
-    val heading = profile?.country ?: stringResource(R.string.locations_title)
+private fun StormServerCard(profile: CatalogLocation?, ping: Long?, locked: Boolean, onClick: () -> Unit, modifier: Modifier) {
+    val visible = profile.takeUnless { locked }
+    val heading = visible?.country ?: stringResource(R.string.locations_title)
     val profilesDescription = stringResource(R.string.locations_title)
+    val interaction = remember { MutableInteractionSource() }
+    val scale by rememberStormPressScale(interaction)
+    val surface = if (locked) Modifier.midnightGlass(CircleShape) else Modifier.stormGlass(CircleShape, StormGlassState.Focused)
     Row(
-        modifier.height(61.dp).stormGlass(CircleShape, StormGlassState.Focused)
-            .clickable(role = Role.Button, onClick = onClick)
+        modifier.height(61.dp).graphicsLayer { scaleX = scale; scaleY = scale }.then(surface)
+            .clickable(interaction, indication = null, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = profilesDescription }
             .padding(start = 9.dp, end = 13.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (profile != null) {
-            FlagBadge(profile.code, false, Modifier.size(StormDimensions.FlagCompact))
+        if (visible != null) {
+            FlagBadge(visible.code, false, Modifier.size(StormDimensions.FlagCompact))
         } else {
             Box(Modifier.size(StormDimensions.FlagCompact).stormGlass(CircleShape),
                 contentAlignment = Alignment.Center) {
-                StormIcon(IconMark.Globe, StormCyan, Modifier.size(21.dp))
+                StormIcon(if (locked) IconMark.Lock else IconMark.Globe,
+                    if (locked) StormColors.Champagne else StormCyan, Modifier.size(21.dp))
             }
         }
         Column(Modifier.weight(1f).padding(start = 10.dp, end = 4.dp)) {
             Text(heading, color = StormWhite, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (profile != null) {
-                Text(profile.city, color = Frost, fontSize = 11.sp, maxLines = 1,
+            if (locked || visible != null) {
+                Text(if (locked) stringResource(R.string.account_required) else requireNotNull(visible).city,
+                    color = if (locked) StormColors.Champagne else Frost, fontSize = 11.sp, maxLines = 1,
                     overflow = TextOverflow.Ellipsis)
             }
         }
-        if (profile != null) {
+        if (visible != null) {
             StormPingIndicator(ping, Modifier.padding(end = 8.dp))
         }
         StormIcon(IconMark.Chevron, StormWhite, Modifier.size(15.dp))
@@ -251,14 +265,16 @@ private fun StormServerCard(profile: CatalogLocation?, ping: Long?, onClick: () 
 }
 
 @Composable
-internal fun StormNavigation(onInsights: () -> Unit, onProfiles: () -> Unit, onAbout: () -> Unit, modifier: Modifier) {
+internal fun StormNavigation(onInsights: () -> Unit, onProfiles: () -> Unit, onAbout: () -> Unit, modifier: Modifier,
+    locked: Boolean = false) {
     Row(modifier.height(57.dp).stormGlass(CircleShape)
         .padding(3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         // The home pill is a selected destination, so no duplicate navigation action is needed.
         NavigationMark(IconMark.Home, stringResource(R.string.storm_home), null, Modifier.weight(1.45f))
         NavigationMark(IconMark.Gauge, stringResource(R.string.storm_insights), onInsights, Modifier.weight(1f))
-        NavigationMark(IconMark.Globe, stringResource(R.string.locations_title), onProfiles, Modifier.weight(1f))
-        NavigationMark(IconMark.Person, stringResource(R.string.title_about), onAbout, Modifier.weight(1f))
+        NavigationMark(if (locked) IconMark.Lock else IconMark.Globe, stringResource(R.string.locations_title),
+            onProfiles, Modifier.weight(1f))
+        NavigationMark(IconMark.Person, stringResource(R.string.account_title), onAbout, Modifier.weight(1f))
     }
 }
 
@@ -277,7 +293,7 @@ private fun NavigationMark(mark: IconMark, description: String, onClick: (() -> 
 
 private enum class IconMark(val resource: Int) {
     Home(R.drawable.storm_ic_home), Gauge(R.drawable.storm_ic_gauge), Globe(R.drawable.storm_ic_globe),
-    Person(R.drawable.storm_ic_account), Shield(R.drawable.storm_ic_shield_x),
+    Person(R.drawable.storm_ic_account), Shield(R.drawable.storm_ic_shield_x), Lock(R.drawable.storm_ic_lock),
     Upload(R.drawable.storm_ic_upload), Download(R.drawable.storm_ic_download), Chevron(R.drawable.storm_ic_forward),
 }
 
