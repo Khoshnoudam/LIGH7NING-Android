@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="signature_appearance">Внешний вид</string>
+    <string name="signature_original">Оригинальная</string>
+    <string name="signature_minimal">Минималистичная</string>
+    <string name="signature_minimal_dark">Минималистичная тёмная</string>
+    <string name="signature_minimal_light">Минималистичная светлая</string>
+    <string name="signature_minimal_subtitle">Тёмный и светлый режимы</string>
+    <string name="signature_language">Язык приложения</string>
+    <string name="signature_first_language">Выберите язык</string>
+    <string name="signature_battery">Оптимизация батареи</string>
+    <string name="signature_battery_brief">Управление расходом батареи в Android</string>
+    <string name="signature_battery_details">Снятие ограничений батареи может помочь VPN работать в фоне и увеличить расход энергии.</string>
+    <string name="signature_battery_open">Открыть настройки батареи</string>
+    <string name="signature_battery_unrestricted">Для этого приложения отключена стандартная оптимизация батареи Android.</string>
+    <string name="signature_battery_optimized">Для этого приложения включена стандартная оптимизация батареи Android.</string>
+    <string name="signature_battery_fallback">В настройках Android откройте раздел «Приложения», выберите LIGH7NING и найдите параметры расхода батареи. Набор действий зависит от устройства.</string>
+    <string name="signature_design_preview">Предпросмотр интерфейса · VPN отключён</string>
+</resources>

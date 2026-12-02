@@ -705,7 +705,7 @@
     <string name="aether_core_stopped">توقفت نواة Aether عن العمل</string>
     <string name="aether_core_stopped_no_ech_key">توقفت نواة Aether: ميزة ECH مفعّلة لكن لم يُعثر على مفتاح ECH صالح للاستخدام. بدونه كان اسم الخادم سيُرسل بنص واضح.</string>
     <string name="aether_core_stopped_chain_ended">توقف تور أو سايفون داخل نفق Aether، لذا أُوقف الاتصال: %1$s</string>
-    <string name="aether_core_connecting">لا تزال نواة Aether قيد الاتصال</string>
+    <string name="aether_core_connecting">جارٍ الاتصال…</string>
     <string name="menu_item_import_config_manually_aether">إضافة إعداد Aether يدويًا</string>
     <string name="aether_action_renew_key">الحصول على مفاتيح WARP جديدة…</string>
     <string name="aether_action_renewing_key">جارٍ الحصول على مفاتيح WARP جديدة…</string>

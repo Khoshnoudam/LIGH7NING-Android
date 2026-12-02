@@ -58,10 +58,17 @@ import com.v2ray.ang.R
 
 internal enum class StormGlassState { Default, Focused, Selected }
 
+@Composable
 internal fun Modifier.stormGlass(
     shape: Shape,
     state: StormGlassState = StormGlassState.Default,
 ): Modifier {
+    val appearance = signatureAppearance
+    if (!appearance.isOriginal) {
+        val selected = state != StormGlassState.Default
+        return clip(shape).background(appearance.surface)
+            .border(if (selected) 1.25.dp else .85.dp, if (selected) appearance.accent else appearance.border, shape)
+    }
     val fill = when (state) {
         StormGlassState.Default -> StormGradients.Glass
         StormGlassState.Focused -> StormGradients.CoolGlass
@@ -89,9 +96,12 @@ internal fun StormAsset(
     description: String? = null,
     tint: Color? = null,
 ) {
+    val appearance = signatureAppearance
+    val iconTint = if (appearance.isOriginal || id == R.drawable.signature_success || id == R.drawable.signature_error) tint
+        else appearance.text
     Image(
         painterResource(id), description, modifier, contentScale = ContentScale.Fit,
-        colorFilter = tint?.let { ColorFilter.tint(it) }
+        colorFilter = iconTint?.let { ColorFilter.tint(it) }
     )
 }
 
@@ -132,9 +142,9 @@ internal fun StormGlassButton(
         contentAlignment = Alignment.Center,
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(StormDimensions.Gap), verticalAlignment = Alignment.CenterVertically) {
-            if (busy) CircularProgressIndicator(Modifier.size(18.dp), color = StormColors.Gold, strokeWidth = 2.dp)
+            if (busy) CircularProgressIndicator(Modifier.size(18.dp), color = signatureAppearance.accent, strokeWidth = 2.dp)
             else if (icon != null) StormAsset(icon, Modifier.size(24.dp))
-            Text(label, color = StormColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Text(label, color = signatureAppearance.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -162,7 +172,7 @@ internal fun StormGlassIconButton(
             .alpha(if (enabled || busy) 1f else .50f)
         val surface = if (premium && pressed) StormGlassState.Selected else StormGlassState.Default
         Box(art.stormGlass(CircleShape, surface), contentAlignment = Alignment.Center) {
-            if (busy) CircularProgressIndicator(Modifier.size(16.dp), color = StormColors.Cyan, strokeWidth = 2.dp)
+            if (busy) CircularProgressIndicator(Modifier.size(16.dp), color = signatureAppearance.secondary, strokeWidth = 2.dp)
             else StormAsset(if (premium && pressed) R.drawable.signature_crown_active else icon,
                 Modifier.size(StormDimensions.HeaderIcon), description)
         }
@@ -195,7 +205,7 @@ internal fun StormGlassPill(
             horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
         ) {
             leading?.invoke()
-            Text(label, color = StormColors.Text, fontSize = 11.sp, fontWeight = FontWeight.Medium,
+            Text(label, color = signatureAppearance.text, fontSize = 11.sp, fontWeight = FontWeight.Medium,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
@@ -213,8 +223,8 @@ internal fun StormGlassSearchBar(
     BasicTextField(
         state = state, enabled = enabled, lineLimits = TextFieldLineLimits.SingleLine,
         interactionSource = interaction, modifier = modifier.fillMaxWidth().heightIn(min = StormDimensions.Search),
-        textStyle = MaterialTheme.typography.bodyMedium.copy(color = StormColors.Text, fontSize = 14.sp),
-        cursorBrush = SolidColor(StormColors.Cyan),
+        textStyle = MaterialTheme.typography.bodyMedium.copy(color = signatureAppearance.text, fontSize = 14.sp),
+        cursorBrush = SolidColor(signatureAppearance.secondary),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         decorator = { input ->
             Row(
@@ -226,7 +236,7 @@ internal fun StormGlassSearchBar(
             ) {
                 StormAsset(R.drawable.signature_search, Modifier.size(22.dp))
                 Box(Modifier.weight(1f)) {
-                    if (state.text.isEmpty()) Text(placeholder, color = StormColors.Secondary, fontSize = 14.sp)
+                    if (state.text.isEmpty()) Text(placeholder, color = signatureAppearance.muted, fontSize = 14.sp)
                     input()
                 }
                 if (state.text.isNotEmpty()) StormGlassIconButton(

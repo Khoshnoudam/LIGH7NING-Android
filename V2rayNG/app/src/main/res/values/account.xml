@@ -1,10 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="account_title">My Account</string>
-    <string name="account_demo">Development mode · test codes only</string>
-    <string name="account_demo_subscription">Test subscription code</string>
-    <string name="account_demo_trial">Test trial code</string>
-    <string name="account_demo_paste">Use test code</string>
     <string name="account_profile">Personal profile</string>
     <string name="account_edit_profile">Edit profile</string>
     <string name="account_default_name">Ligh7ning User %1$04d</string>
@@ -21,8 +17,8 @@
     <string name="account_avatar_title">Profile photo</string>
     <string name="account_save">Save profile</string>
     <string name="account_subscription">Subscription</string>
-    <string name="account_manage">Manage subscription</string>
-    <string name="account_overview">Subscription overview</string>
+    <string name="account_manage">Subscription Status</string>
+    <string name="account_overview">Subscription Status</string>
     <string name="account_current_plan">Current plan</string>
     <string name="account_expiry">Expiration date</string>
     <string name="account_activated_at">Activated on</string>
@@ -41,14 +37,12 @@
     <string name="account_device_off">Authorization inactive</string>
     <string name="account_no_devices">No authorized devices to display.</string>
     <string name="account_plans">Subscription plans</string>
-    <string name="account_choose_plan">Choose a plan</string>
-    <string name="account_plans_empty">There are no plans available to display.</string>
+    <string name="account_choose_plan">View subscription options</string>
     <string name="account_plan_code">I have a code</string>
-    <string name="account_purchase">Get a code</string>
-    <string name="account_redeem_title">Redeem Code</string>
+    <string name="account_redeem_title">Redeem Plan Code</string>
     <string name="account_redeem_label">Code</string>
     <string name="account_redeem">Redeem</string>
-    <string name="account_redeem_hint">XXXX-XXXX-XXXX-XXXX</string>
+    <string name="account_redeem_hint">••••-••••-••••-••••</string>
     <string name="account_redeem_intro">Enter the 16-character code you received.</string>
     <string name="account_redeem_format">Enter one code with 16 English letters or digits.</string>
     <string name="account_redeem_checking">Checking code…</string>

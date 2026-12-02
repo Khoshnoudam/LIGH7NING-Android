@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="signature_appearance">Apariencia</string>
+    <string name="signature_original">Original</string>
+    <string name="signature_minimal">Minimalista</string>
+    <string name="signature_minimal_dark">Minimalista oscura</string>
+    <string name="signature_minimal_light">Minimalista clara</string>
+    <string name="signature_minimal_subtitle">Estilos oscuro y claro</string>
+    <string name="signature_language">Idioma de la aplicación</string>
+    <string name="signature_first_language">Elige tu idioma</string>
+    <string name="signature_battery">Optimización de batería</string>
+    <string name="signature_battery_brief">Gestiona el uso de batería en Android</string>
+    <string name="signature_battery_details">Permitir el uso de batería sin restricciones puede ayudar a mantener la VPN activa en segundo plano y aumentar el consumo.</string>
+    <string name="signature_battery_open">Abrir ajustes de batería</string>
+    <string name="signature_battery_unrestricted">Esta aplicación está exenta de la optimización estándar de batería de Android.</string>
+    <string name="signature_battery_optimized">La optimización estándar de batería de Android está activa para esta aplicación.</string>
+    <string name="signature_battery_fallback">En los ajustes de Android, abre Aplicaciones, elige LIGH7NING y busca Uso de batería. Las opciones dependen del dispositivo.</string>
+    <string name="signature_design_preview">Vista previa del diseño · VPN inactiva</string>
+</resources>

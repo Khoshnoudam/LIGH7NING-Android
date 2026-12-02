@@ -19,11 +19,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -40,10 +41,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -68,17 +73,15 @@ import com.v2ray.ang.ui.designsystem.StormNumerals
 import com.v2ray.ang.ui.designsystem.StormPingIndicator
 import com.v2ray.ang.ui.designsystem.rememberStormPressScale
 import com.v2ray.ang.ui.designsystem.stormGlass
+import com.v2ray.ang.ui.designsystem.signatureAppearance
 import com.v2ray.ang.ui.mobile.account.midnightGlass
 import kotlinx.coroutines.delay
 import java.util.Locale
 
-private val Frost = StormColors.Secondary
-private val Night = StormColors.Background
 
 @Composable
 internal fun StormDashboard(
     phase: StormPhase,
-    statusDetail: String?,
     profile: CatalogLocation?,
     ping: Long?,
     traffic: DashboardTraffic,
@@ -87,38 +90,37 @@ internal fun StormDashboard(
     onToggle: () -> Unit,
     onProfiles: () -> Unit,
     onSettings: () -> Unit,
-    onDonate: () -> Unit,
+    onSubscription: () -> Unit,
     onInsights: () -> Unit,
     onAbout: () -> Unit,
     locked: Boolean = false,
+    insightsSelected: Boolean = false,
 ) {
-    val artwork = rememberStormHeroArtwork()
-    val clock = stormClock(phase != StormPhase.OFF && phase != StormPhase.DISCONNECTING)
+    val bolt = rememberStormBolt(phase)
+    val clock = stormClock()
     val connected = phase == StormPhase.CONNECTED
     val warmth = animateFloatAsState(if (connected) 1f else 0f, tween(570), label = "Ring temperature")
-    Box(Modifier.fillMaxSize().background(Night)) {
-        StormWeather(clock, warmth, .515f, Modifier.fillMaxSize())
+    val configuration = LocalConfiguration.current
+    val density = LocalDensity.current
+    val safeTop = with(density) { WindowInsets.safeDrawing.getTop(this).toDp() }
+    val scroll = rememberScrollState()
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val fullHeight = maxHeight
+        val pageFloor = 570.dp * configuration.fontScale.coerceIn(1f, 1.45f)
+        val pageHeight = (fullHeight - safeTop - with(density) { WindowInsets.safeDrawing.getBottom(this).toDp() })
+            .coerceAtLeast(pageFloor)
+        val rimDiameter = (maxWidth * REFERENCE_RIM_RATIO).coerceIn(126.dp, 244.dp)
+        val dialSize = rimDiameter / STORM_RIM_FRACTION
+        val heroCenter = (pageHeight + safeTop) * .525f - safeTop
+        StormWeather(phase, clock, safeTop + heroCenter, rimDiameter, safeTop + pageHeight * .855f, scroll, Modifier.fillMaxSize())
         BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
-            val pageHeight = maxHeight.coerceAtLeast(565.dp)
             val inset = if (maxWidth < 350.dp) 14.dp else 21.dp
-            val dialSize = (maxWidth * .705f).coerceIn(184.dp, 269.dp)
-            val rimDiameter = dialSize * STORM_RIM_FRACTION
-            val heroCenter = pageHeight * .515f
             val trafficTop = pageHeight * (if (connected) .17f else .111f)
             val serverTop = pageHeight * .751f
-            // The 940 px artwork extends up 392 px, down 382 px and right 445 px from its center.
-            // Fit the visible pixels between the screen edges, traffic cards and server row.
-            val haloSize = minOf(
-                rimDiameter * 1.88f,
-                maxWidth * (470f / 445f),
-                (heroCenter - trafficTop - 69.dp) * (940f / 392f),
-                (serverTop - heroCenter - 4.dp) * (940f / 382f),
-            )
-            val scroll = rememberScrollState()
             Box(Modifier.fillMaxSize().verticalScroll(scroll), contentAlignment = Alignment.TopCenter) {
                 Box(Modifier.widthIn(max = 440.dp).fillMaxWidth().height(pageHeight).padding(horizontal = inset)) {
                     StormHeader(
-                        phase, statusDetail, onSettings, onDonate, Modifier
+                        phase, onSettings, onSubscription, Modifier
                             .fillMaxWidth().offset(y = 9.dp)
                     )
                     if (connected) {
@@ -131,7 +133,7 @@ internal fun StormDashboard(
                     )
 
                     StormConnectionHero(
-                        phase, isRunning, artwork, clock, warmth, dialSize, rimDiameter, haloSize, onToggle,
+                        phase, isRunning, bolt, clock, warmth, dialSize, rimDiameter, onToggle,
                         Modifier.align(Alignment.TopCenter).offset(y = heroCenter - dialSize / 2),
                     )
 
@@ -147,7 +149,7 @@ internal fun StormDashboard(
                         onInsights, onProfiles, onAbout,
                         Modifier.align(Alignment.BottomCenter).widthIn(max = 332.dp).fillMaxWidth(.94f)
                             .padding(bottom = 9.dp),
-                        locked = locked,
+                        locked = locked, insightsSelected = insightsSelected,
                     )
                 }
             }
@@ -159,12 +161,11 @@ internal fun StormDashboard(
 private fun StormConnectionHero(
     phase: StormPhase,
     isRunning: Boolean,
-    artwork: StormHeroArtwork?,
+    bolt: ImageBitmap?,
     clock: State<Float>,
     warmth: State<Float>,
     dialSize: Dp,
     rimDiameter: Dp,
-    haloSize: Dp,
     onToggle: () -> Unit,
     modifier: Modifier,
 ) {
@@ -177,9 +178,6 @@ private fun StormConnectionHero(
     val buttonDescription = stringResource(if (isRunning) R.string.acc_stop else R.string.acc_start)
     val actionState = stringResource(stormStatus(phase))
     Box(modifier.size(dialSize), contentAlignment = Alignment.Center) {
-        if (phase == StormPhase.CONNECTED && artwork?.halo != null && haloSize > 0.dp) {
-            Image(artwork.halo, null, Modifier.requiredSize(haloSize), contentScale = ContentScale.Fit)
-        }
         StormDialArt(clock, warmth, phase, Modifier.fillMaxSize())
         Box(
             modifier = Modifier.size(dialSize * .83f).clip(CircleShape)
@@ -191,14 +189,15 @@ private fun StormConnectionHero(
             contentAlignment = Alignment.Center,
         ) {
             val boltSize = rimDiameter * .50f
-            artwork?.bolt(phase)?.let { bolt ->
+            bolt?.let { image ->
                 // The exports all place the visible bolt 9.5 px right and 3.5 px below the 512 px canvas center.
                 Image(
-                    bolt,
+                    image,
                     contentDescription = null,
                     modifier = Modifier.size(boltSize)
                         .absoluteOffset(x = boltSize * (-9.5f / 512f), y = boltSize * (-3.5f / 512f)),
                     contentScale = ContentScale.Fit,
+                    colorFilter = if (signatureAppearance.isOriginal) null else ColorFilter.tint(signatureAppearance.text),
                 )
             }
         }
@@ -206,13 +205,13 @@ private fun StormConnectionHero(
             buttonLabel,
             modifier = Modifier.align(Alignment.TopCenter)
                 .offset(y = (dialSize + rimDiameter) / 2 + 9.dp),
-            color = StormWhite,
+            color = signatureAppearance.text,
             fontSize = 12.sp,
             lineHeight = 16.sp,
             fontWeight = FontWeight.Medium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            style = LocalTextStyle.current.copy(shadow = Shadow(Color(0xF0000000), Offset(0f, 1f), 4f)),
+            style = LocalTextStyle.current.copy(shadow = if (signatureAppearance.isOriginal) Shadow(Color(0xF0000000), Offset(0f, 1f), 4f) else null),
         )
     }
 }
@@ -228,29 +227,25 @@ private fun stormStatus(phase: StormPhase) = when (phase) {
 @Composable
 private fun StormHeader(
     phase: StormPhase,
-    statusDetail: String?,
     onSettings: () -> Unit,
-    onDonate: () -> Unit,
+    onSubscription: () -> Unit,
     modifier: Modifier,
 ) {
     val status = stringResource(stormStatus(phase))
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(44.dp).stormGlass(CircleShape),
             contentAlignment = Alignment.Center) {
-            StormIcon(IconMark.Shield, if (phase == StormPhase.CONNECTED) StormCyan else StormWhite, Modifier.size(21.dp),
+            StormIcon(IconMark.Shield, if (phase == StormPhase.CONNECTED) signatureAppearance.secondary else signatureAppearance.text, Modifier.size(21.dp),
                 checked = phase == StormPhase.CONNECTED)
         }
         Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
-            Text(stringResource(R.string.storm_status), color = Frost, fontSize = 11.sp, maxLines = 1)
-            Text(status, color = StormWhite, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
+            Text(stringResource(R.string.storm_status), color = signatureAppearance.muted, fontSize = 11.sp, maxLines = 1)
+            Text(status, color = signatureAppearance.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (statusDetail != null && phase == StormPhase.CONNECTING && statusDetail != status) {
-                Text(statusDetail, color = Frost, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            StormGlassIconButton(R.drawable.signature_crown, stringResource(R.string.account_overview), onSubscription, premium = true)
             StormGlassIconButton(R.drawable.signature_settings, stringResource(R.string.title_settings), onSettings)
-            StormGlassIconButton(R.drawable.signature_crown, stringResource(R.string.title_donate), onDonate, premium = true)
         }
     }
 }
@@ -265,8 +260,8 @@ private fun StormTimer(connectedAt: Long?, modifier: Modifier) {
             }
         }
     }
-    val time = String.format(Locale.ROOT, "%02d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
-    Text(time, color = StormCyan, fontSize = 32.sp, letterSpacing = 1.sp, fontWeight = FontWeight.SemiBold, fontFamily = StormNumerals,
+    val time = String.format(LocalConfiguration.current.locales[0], "%02d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
+    Text(time, color = signatureAppearance.secondary, fontSize = 32.sp, letterSpacing = 1.sp, fontWeight = FontWeight.SemiBold, fontFamily = StormNumerals,
         modifier = modifier)
 }
 
@@ -283,13 +278,13 @@ private fun TrafficCard(label: String, value: Long, down: Boolean, modifier: Mod
     // Rounded outside lower corners give the two panels the outline of the reference.
     val shape = if (down) RoundedCornerShape(12.dp, 12.dp, 12.dp, 43.dp)
         else RoundedCornerShape(12.dp, 12.dp, 43.dp, 12.dp)
-    val tint = if (down) StormCyan else StormGold
+    val tint = if (down) signatureAppearance.secondary else signatureAppearance.accent
     Column(modifier.height(65.dp).stormGlass(shape, if (down) StormGlassState.Focused else StormGlassState.Selected),
         verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(label, color = StormWhite, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        Text(label, color = signatureAppearance.text, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             StormIcon(if (down) IconMark.Download else IconMark.Upload, tint, Modifier.size(18.dp))
-            Text(value.toSpeedString(), color = StormWhite, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, fontFamily = StormNumerals,
+            Text(value.toSpeedString(), color = signatureAppearance.text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, fontFamily = StormNumerals,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
@@ -316,33 +311,33 @@ private fun StormServerCard(profile: CatalogLocation?, ping: Long?, locked: Bool
             Box(Modifier.size(StormDimensions.FlagCompact).stormGlass(CircleShape),
                 contentAlignment = Alignment.Center) {
                 StormIcon(if (locked) IconMark.Lock else IconMark.Globe,
-                    if (locked) StormColors.Champagne else StormCyan, Modifier.size(21.dp))
+                    if (locked) signatureAppearance.accent else signatureAppearance.secondary, Modifier.size(21.dp))
             }
         }
         Column(Modifier.weight(1f).padding(start = 10.dp, end = 4.dp)) {
-            Text(heading, color = StormWhite, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+            Text(heading, color = signatureAppearance.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (locked || visible != null) {
                 Text(if (locked) stringResource(R.string.account_required) else requireNotNull(visible).city,
-                    color = if (locked) StormColors.Champagne else Frost, fontSize = 11.sp, maxLines = 1,
+                    color = if (locked) signatureAppearance.accent else signatureAppearance.muted, fontSize = 11.sp, maxLines = 1,
                     overflow = TextOverflow.Ellipsis)
             }
         }
         if (visible != null) {
             StormPingIndicator(ping, Modifier.padding(end = 8.dp))
         }
-        StormIcon(IconMark.Chevron, StormWhite, Modifier.size(15.dp))
+        StormIcon(IconMark.Chevron, signatureAppearance.text, Modifier.size(15.dp))
     }
 }
 
 @Composable
 internal fun StormNavigation(onInsights: () -> Unit, onProfiles: () -> Unit, onAbout: () -> Unit, modifier: Modifier,
-    locked: Boolean = false) {
+    locked: Boolean = false, insightsSelected: Boolean = false) {
     Row(modifier.height(57.dp).stormGlass(CircleShape)
         .padding(3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         // The home pill is a selected destination, so no duplicate navigation action is needed.
-        NavigationMark(IconMark.Home, stringResource(R.string.storm_home), null, Modifier.weight(1.45f))
-        NavigationMark(IconMark.Gauge, stringResource(R.string.storm_insights), onInsights, Modifier.weight(1f))
+        NavigationMark(IconMark.Home, stringResource(R.string.storm_home), null, Modifier.weight(1.45f), selected = !insightsSelected)
+        NavigationMark(IconMark.Gauge, stringResource(R.string.storm_insights), onInsights, Modifier.weight(1f), insightsSelected)
         NavigationMark(if (locked) IconMark.Lock else IconMark.Globe, stringResource(R.string.locations_title),
             onProfiles, Modifier.weight(1f))
         NavigationMark(IconMark.Person, stringResource(R.string.account_title), onAbout, Modifier.weight(1f))
@@ -350,21 +345,27 @@ internal fun StormNavigation(onInsights: () -> Unit, onProfiles: () -> Unit, onA
 }
 
 @Composable
-private fun NavigationMark(mark: IconMark, description: String, onClick: (() -> Unit)?, modifier: Modifier) {
-    val selected = onClick == null
+private fun NavigationMark(mark: IconMark, description: String, onClick: (() -> Unit)?, modifier: Modifier,
+    selected: Boolean = onClick == null,
+) {
     val target = if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier
     Box(
         modifier.fillMaxSize().stormGlass(CircleShape, if (selected) StormGlassState.Focused else StormGlassState.Default)
             .then(target).semantics { contentDescription = description },
         contentAlignment = Alignment.Center
     ) {
-        StormAsset(if (selected) R.drawable.signature_home_active else mark.resource,
-            Modifier.size(if (selected) 21.dp else 20.dp))
+        val resource = when {
+            mark == IconMark.Home && selected -> R.drawable.signature_home_active
+            mark == IconMark.Gauge && signatureAppearance.isOriginal ->
+                if (selected) R.drawable.ic_ping_test_active else R.drawable.ic_ping_test_silver
+            else -> mark.resource
+        }
+        StormAsset(resource, Modifier.size(24.dp))
     }
 }
 
 private enum class IconMark(val resource: Int) {
-    Home(R.drawable.signature_home), Gauge(R.drawable.signature_speed), Globe(R.drawable.signature_locations),
+    Home(R.drawable.signature_home), Gauge(R.drawable.ic_ping_test), Globe(R.drawable.signature_locations),
     Person(R.drawable.signature_account), Shield(R.drawable.signature_shield_off), Lock(R.drawable.signature_lock),
     Upload(R.drawable.signature_upload), Download(R.drawable.signature_download), Chevron(R.drawable.signature_chevron_right),
 }
@@ -391,7 +392,6 @@ private fun StormConnectedPreview() = StormDashboardPreview(StormPhase.CONNECTED
 private fun StormDashboardPreview(phase: StormPhase) {
     StormDashboard(
         phase = phase,
-        statusDetail = null,
         profile = CatalogLocation("preview", "US", "United States", "New Jersey"),
         ping = 86,
         traffic = DashboardTraffic(upload = 7_550_000, download = 9_550_000),
@@ -400,7 +400,7 @@ private fun StormDashboardPreview(phase: StormPhase) {
         onToggle = {},
         onProfiles = {},
         onSettings = {},
-        onDonate = {},
+        onSubscription = {},
         onInsights = {},
         onAbout = {},
     )

@@ -1,6 +1,7 @@
 package com.v2ray.ang.ui.designsystem
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -8,6 +9,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
 import com.v2ray.ang.R
@@ -51,6 +54,7 @@ internal fun FlagBadge(code: String, selected: Boolean, modifier: Modifier = Mod
     val art = artwork[code]
     Box(modifier.aspectRatio(1f).alpha(if (enabled) 1f else .46f), contentAlignment = Alignment.Center) {
         if (art == null) StormAsset(R.drawable.signature_locations, Modifier.size(24.dp), tint = StormColors.Cyan)
-        else StormAsset(if (selected && enabled) art.selected else art.default, Modifier.fillMaxSize())
+        else Image(painterResource(if (selected && enabled && signatureAppearance.isOriginal) art.selected else art.default),
+            contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
     }
 }

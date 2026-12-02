@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="signature_appearance">ظاهر برنامه</string>
+    <string name="signature_original">اصلی</string>
+    <string name="signature_minimal">مینیمال</string>
+    <string name="signature_minimal_dark">مینیمال تیره</string>
+    <string name="signature_minimal_light">مینیمال روشن</string>
+    <string name="signature_minimal_subtitle">تم تیره و روشن</string>
+    <string name="signature_language">زبان برنامه</string>
+    <string name="signature_first_language">زبان خود را انتخاب کنید · Choose your language</string>
+    <string name="signature_battery">بهینه‌سازی باتری</string>
+    <string name="signature_battery_brief">مدیریت مصرف باتری در اندروید</string>
+    <string name="signature_battery_details">برداشتن محدودیت مصرف باتری ممکن است به فعال ماندن VPN در پس‌زمینه کمک کند و مصرف باتری را افزایش دهد.</string>
+    <string name="signature_battery_open">باز کردن تنظیمات باتری</string>
+    <string name="signature_battery_unrestricted">این برنامه از بهینه‌سازی معمول باتری اندروید معاف است.</string>
+    <string name="signature_battery_optimized">بهینه‌سازی معمول باتری اندروید برای این برنامه فعال است.</string>
+    <string name="signature_battery_fallback">در تنظیمات اندروید به «برنامه‌ها» برو، LIGH7NING را پیدا کن و بخش مصرف باتری را باز کن. گزینه‌ها به مدل دستگاه بستگی دارند.</string>
+    <string name="signature_design_preview">پیش‌نمایش رابط · VPN خاموش است</string>
+</resources>

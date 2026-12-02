@@ -21,7 +21,6 @@ internal class HttpsAccountBackend(url: String, private val store: AccountStore)
         ?.takeIf { it.scheme == "https" && it.host != null && it.userInfo == null &&
             it.rawQuery == null && it.rawFragment == null && it.path.orEmpty().isEmpty() }
     override val configured = origin != null
-    override val demo = false
     private val client by lazy {
         OkHttpClient.Builder().proxy(Proxy.NO_PROXY)
             .callTimeout(12, TimeUnit.SECONDS).connectTimeout(5, TimeUnit.SECONDS).readTimeout(7, TimeUnit.SECONDS)
@@ -29,13 +28,11 @@ internal class HttpsAccountBackend(url: String, private val store: AccountStore)
     }
 
     override suspend fun status(): TimedGrant {
-        val status = authorize("GET", "/v1/subscription/status").reply
-        return status.timedGrant() ?: throw IOException("Subscription response unavailable")
+        val response = authorize("GET", "/v1/subscription/status")
+        return response.reply.timedGrant()?.takeIf {
+            response.http in 200..299 || (response.http == 403 && !it.grant.active)
+        } ?: throw IOException("Subscription response unavailable")
     }
-
-    override suspend fun plans(): List<SubscriptionPlan> =
-        authorize("GET", "/v1/plans").reply.plans?.filter { it.id.isNotBlank() && it.durationSeconds > 0 && it.maxDevices > 0 }
-            ?: throw IOException("Plan response unavailable")
 
     override suspend fun validate(code: String, kind: RedemptionKind, planId: String?): ValidateReply {
         val response = authorize("POST", "/v1/${kind.route}/validate", Payload(code, planId))
@@ -136,7 +133,6 @@ internal class HttpsAccountBackend(url: String, private val store: AccountStore)
         val challenge: String? = null,
         val token: String? = null,
         val plan: SubscriptionPlan? = null,
-        val plans: List<SubscriptionPlan>? = null,
         val remainingDeviceSlots: Int? = null,
         val eligibleForActivation: Boolean? = null,
         val grant: AccessGrant? = null,

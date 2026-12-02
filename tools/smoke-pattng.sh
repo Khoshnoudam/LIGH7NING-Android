@@ -4,7 +4,8 @@ set -euo pipefail
 build_dir="$(mktemp -d)"
 export ANDROID_AVD_HOME="$build_dir/avd"
 mkdir -p "$ANDROID_AVD_HOME"
-image='system-images;android-29;google_apis;x86_64'
+api="${STORM_ANDROID_API:-29}"
+image="system-images;android-$api;google_apis;x86_64"
 name='ligh7ning-pattng'
 app='com.ligh7ning.pattngbase'
 sdkmanager emulator "$image"
@@ -39,7 +40,7 @@ until [[ "$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d 
   fi
   sleep 3
 done
-timeout 15 adb shell getprop ro.build.version.sdk | tr -d '\r' | grep -Fx 29
+timeout 15 adb shell getprop ro.build.version.sdk | tr -d '\r' | grep -Fx "$api"
 timeout 15 adb shell getprop ro.product.cpu.abi | tr -d '\r' | grep -Fx x86_64
 if [[ "${STORM_SIGNATURE_NOTIFICATION_ONLY:-0}" == 1 ]]; then
   # Android 10 system_server can start with night changes locked on a fresh emulator.
@@ -74,6 +75,11 @@ package_path="$(timeout 15 adb shell pm path "$app" | tr -d '\r')"
 native_dir="${package_path#package:}"
 native_dir="${native_dir%/*}/lib/x86_64"
 timeout 15 adb shell run-as "$app" /system/bin/toybox setsid "$native_dir/libaether.so" --version | grep -i '^aether '
+
+if [[ "${STORM_V5_TEST:-0}" == 1 ]]; then
+  timeout 740 python3 tools/smoke-signature-v5.py "$1"
+  exit
+fi
 
 if [[ "${STORM_SIGNATURE_TEST:-0}" == 1 || "${STORM_HERO_TEST:-0}" == 1 ]]; then
   aapt="$ANDROID_HOME/build-tools/37.0.0/aapt2"

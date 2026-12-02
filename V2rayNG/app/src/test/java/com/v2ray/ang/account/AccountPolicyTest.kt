@@ -8,6 +8,18 @@ import org.junit.jupiter.api.Test
 
 class AccountPolicyTest {
     @Test
+    fun `paid and trial activation cannot accept a grant for the opposite kind`() {
+        val plan = SubscriptionPlan("server-plan", "Plan", "", 3600, 1)
+        val paid = AccessGrant(AccessStatus.ACTIVE_SUBSCRIPTION, plan = plan)
+        val trial = AccessGrant(AccessStatus.ACTIVE_FREE_TRIAL, plan = plan.copy(trial = true))
+        assertTrue(RedemptionKind.SUBSCRIPTION.matches(paid))
+        assertTrue(RedemptionKind.TRIAL.matches(trial))
+        assertFalse(RedemptionKind.SUBSCRIPTION.matches(trial))
+        assertFalse(RedemptionKind.TRIAL.matches(paid))
+        assertFalse(RedemptionKind.TRIAL.matches(trial.copy(plan = plan)))
+    }
+
+    @Test
     fun `paste normalizes case spaces and separators and keeps the raw cursor`() {
         val raw = "RTK757CF32ERGHY1"
         listOf("rtk757cf32erghy1", "  RTK7-57CF-32ER-GHY1  ", "rtk7\n57cf\n32er\nghy1",

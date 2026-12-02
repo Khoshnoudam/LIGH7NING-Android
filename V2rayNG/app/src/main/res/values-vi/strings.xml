@@ -695,7 +695,7 @@
     <string name="aether_core_stopped">Lõi Aether đã dừng chạy</string>
     <string name="aether_core_stopped_no_ech_key">Lõi Aether đã dừng: ECH đang bật nhưng không tìm thấy khóa ECH dùng được. Không có khóa, tên máy chủ sẽ bị gửi đi ở dạng rõ.</string>
     <string name="aether_core_stopped_chain_ended">Tor hoặc Psiphon bên trong đường hầm Aether đã dừng, nên kết nối đã bị dừng: %1$s</string>
-    <string name="aether_core_connecting">Lõi Aether vẫn đang kết nối</string>
+    <string name="aether_core_connecting">Đang kết nối…</string>
     <string name="menu_item_import_config_manually_aether">Thêm cấu hình Aether thủ công</string>
     <string name="aether_action_renew_key">Lấy khóa WARP mới…</string>
     <string name="aether_action_renewing_key">Đang lấy khóa WARP mới…</string>

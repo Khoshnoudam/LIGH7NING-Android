@@ -11,6 +11,7 @@ enum class Language(val code: String, val languageTag: String) {
     VIETNAMESE("vi", "vi"),
     RUSSIAN("ru", "ru"),
     PERSIAN("fa", "fa"),
+    SPANISH("es", "es"),
     ARABIC("ar", "ar"),
     AZERBAIJANI("az", "az"),
     BANGLA("bn", "bn"),
@@ -48,6 +49,7 @@ enum class Language(val code: String, val languageTag: String) {
                 "vi" -> VIETNAMESE
                 "ru" -> RUSSIAN
                 "fa" -> PERSIAN
+                "es" -> SPANISH
                 "ar" -> ARABIC
                 "az" -> AZERBAIJANI
                 "bn" -> BANGLA

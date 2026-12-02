@@ -1,24 +1,19 @@
 package com.v2ray.ang.ui.mobile.main.component
 
-import android.app.Activity
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
-import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.v2ray.ang.R
@@ -55,6 +50,7 @@ fun MainScreen(
     val accessStatus by accessFlow.collectAsStateWithLifecycle(AccountRuntime.state.value.entitlement.status)
     val permitted = accessStatus == AccessStatus.ACTIVE_SUBSCRIPTION || accessStatus == AccessStatus.ACTIVE_FREE_TRIAL
     var accountPage by rememberSaveable { mutableStateOf<AccountPage?>(null) }
+    var redemptionBack by rememberSaveable { mutableStateOf(AccountPage.OVERVIEW) }
     var showSubscription by rememberSaveable { mutableStateOf(false) }
     var showActivated by rememberSaveable { mutableStateOf(false) }
     var hadAccess by remember { mutableStateOf(false) }
@@ -62,7 +58,6 @@ fun MainScreen(
     var showLocations by rememberSaveable { mutableStateOf(false) }
     var countryCode by rememberSaveable { mutableStateOf<String?>(null) }
     var showPing by rememberSaveable { mutableStateOf(false) }
-    var showDonate by rememberSaveable { mutableStateOf(false) }
     var requestedConnection by remember { mutableStateOf(false) }
     var requestedDisconnect by remember { mutableStateOf(false) }
     var autoConnect by rememberSaveable { mutableStateOf<String?>(null) }
@@ -128,22 +123,6 @@ fun MainScreen(
         }
     }
 
-    val view = LocalView.current
-    val window = (view.context as? Activity)?.window
-    val controller = remember(window, view) { window?.let { WindowCompat.getInsetsController(it, view) } }
-    DisposableEffect(controller) {
-        val previousStatus = controller?.isAppearanceLightStatusBars
-        val previousNavigation = controller?.isAppearanceLightNavigationBars
-        onDispose {
-            if (previousStatus != null) controller?.isAppearanceLightStatusBars = previousStatus
-            if (previousNavigation != null) controller?.isAppearanceLightNavigationBars = previousNavigation
-        }
-    }
-    SideEffect {
-        controller?.isAppearanceLightStatusBars = false
-        controller?.isAppearanceLightNavigationBars = false
-    }
-
     val back = {
         if (countryCode != null) countryCode = null else {
             if (catalog.findingFastest) mainViewModel.locations.cancelProbe()
@@ -155,12 +134,20 @@ fun MainScreen(
     val closeAccount = {
         if (accountModel.form.value.result.status != CodeStatus.ACTIVATING) {
             accountModel.begin(RedemptionKind.SUBSCRIPTION)
-            accountPage = if (accountPage == AccountPage.OVERVIEW) null else AccountPage.OVERVIEW
+            accountPage = when (accountPage) {
+                AccountPage.OVERVIEW, null -> null
+                AccountPage.PLANS -> AccountPage.MANAGE
+                AccountPage.REDEEM, AccountPage.TRIAL -> redemptionBack
+                else -> AccountPage.OVERVIEW
+            }
         }
     }
     BackHandler(accountPage != null, onBack = closeAccount)
     accountPage?.let { page ->
-        AccountScreen(accountModel, page, { accountPage = it }, closeAccount) {
+        AccountScreen(accountModel, page, {
+            if (it == AccountPage.REDEEM || it == AccountPage.TRIAL) redemptionBack = page
+            accountPage = it
+        }, closeAccount) {
             accountModel.begin(RedemptionKind.SUBSCRIPTION)
             accountPage = null
             showActivated = true
@@ -170,7 +157,7 @@ fun MainScreen(
 
     if (showSubscription && !permitted) AccountNotice(Entitlement(status = accessStatus), { showSubscription = false }) {
         showSubscription = false
-        accountPage = AccountPage.PLANS
+        accountPage = AccountPage.MANAGE
     }
     if (showActivated) {
         MidnightDialog(stringResource(R.string.account_redeem_done), stringResource(R.string.account_redeem_done_body),
@@ -215,14 +202,6 @@ fun MainScreen(
             },
         )
     }
-    if (showDonate) {
-        DonateDialog(
-            onCopy = { onAction(MainAction.CopyDonationAddress(it)) },
-            onOpenAuthor = { onAction(MainAction.OpenAuthorTelegram) },
-            onDismiss = { showDonate = false }
-        )
-    }
-
     if (showLocations && permitted) {
         LocationPicker(
             state = catalog,
@@ -240,12 +219,11 @@ fun MainScreen(
                 showLocations = false
                 countryCode = null
             },
-            onDonate = { showDonate = true },
+            onDonate = { accountPage = AccountPage.MANAGE },
         )
     } else {
         StormDashboard(
             phase = phase,
-            statusDetail = (ui.status as? MainStatus.Connecting)?.message,
             profile = profile,
             ping = delayMillis,
             traffic = traffic,
@@ -268,7 +246,8 @@ fun MainScreen(
             },
             onProfiles = { if (permitted) showLocations = true else showSubscription = true },
             onSettings = { onNavigate(MainDestination.Settings) },
-            onDonate = { showDonate = true },
+            onSubscription = { accountPage = AccountPage.MANAGE },
+            insightsSelected = showPing,
             onInsights = {
                 if (permitted) { showPing = true; if (!isTesting) runPing() }
                 else showSubscription = true

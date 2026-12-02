@@ -2,6 +2,7 @@ package com.v2ray.ang.account
 
 import com.v2ray.ang.AngApplication
 import com.v2ray.ang.AppConfig
+import com.v2ray.ang.BuildConfig
 import com.v2ray.ang.util.LogUtil
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -15,9 +16,8 @@ import kotlinx.coroutines.withContext
 /** The UI and daemon read the same authenticated, boot-bound lease through MMKV. */
 internal object AccountRuntime {
     val store by lazy { AccountStore(AngApplication.application) }
-    val backend by lazy { createAccountBackend(store) }
+    val backend by lazy { HttpsAccountBackend(BuildConfig.ACCOUNT_API, store) }
     private val refreshLock = Mutex()
-    private val planLock = Mutex()
     private val mutableState = MutableStateFlow(AccountState())
     val state = mutableState.asStateFlow()
 
@@ -55,26 +55,6 @@ internal object AccountRuntime {
         }
     }
 
-    suspend fun refreshPlans() = withContext(Dispatchers.IO) {
-        planLock.withLock {
-            if (!backend.configured) {
-                mutableState.update { it.copy(plans = emptyList(), plansLoading = false, networkError = true) }
-                return@withLock
-            }
-            mutableState.update { it.copy(plansLoading = true) }
-            try {
-                val plans = backend.plans().filter { it.isAvailable }.sortedBy { it.displayOrder }
-                mutableState.update { it.copy(plans = plans, plansLoading = false) }
-            } catch (e: CancellationException) {
-                mutableState.update { it.copy(plansLoading = false) }
-                throw e
-            } catch (e: Exception) {
-                logFailure("load plans", e)
-                mutableState.update { it.copy(plansLoading = false, networkError = true) }
-            }
-        }
-    }
-
     suspend fun validate(code: String, kind: RedemptionKind, plan: String?): ValidateReply = withContext(Dispatchers.IO) {
         safe("verify redemption", ValidateReply(CodeStatus.NETWORK_ERROR)) { backend.validate(code, kind, plan) }
     }
@@ -87,6 +67,7 @@ internal object AccountRuntime {
                     val reply = backend.activate(code, kind, plan, requestId)
                     if (reply.status != CodeStatus.ACTIVATED) return@safe reply.status
                     val access = reply.access ?: return@safe CodeStatus.NETWORK_ERROR
+                    if (!kind.matches(access.grant)) return@safe CodeStatus.PLAN_MISMATCH
                     val next = accept(access, started)
                     mutableState.update { it.copy(entitlement = next, networkError = false) }
                     if (next.allowed) CodeStatus.ACTIVATED else CodeStatus.NETWORK_ERROR
@@ -104,6 +85,7 @@ internal object AccountRuntime {
     }
 
     private fun loadSnapshot(): Entitlement {
+        if (!backend.configured) return Entitlement(status = AccessStatus.VALIDATION_ERROR)
         val lease = store.snapshot()
         return lease?.read(elapsedNow(), store.boot) ?: Entitlement()
     }

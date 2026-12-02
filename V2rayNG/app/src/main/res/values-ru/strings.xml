@@ -701,7 +701,7 @@
     <string name="aether_core_stopped">Ядро Aether остановлено</string>
     <string name="aether_core_stopped_no_ech_key">Ядро Aether остановлено: ECH включён, но пригодный ключ ECH не найден. Без него имя сервера ушло бы в открытом виде.</string>
     <string name="aether_core_stopped_chain_ended">Tor или Psiphon внутри туннеля Aether завершился, поэтому соединение остановлено: %1$s</string>
-    <string name="aether_core_connecting">Ядро Aether ещё подключается</string>
+    <string name="aether_core_connecting">Подключение…</string>
     <string name="menu_item_import_config_manually_aether">Добавить конфигурацию Aether вручную</string>
     <string name="aether_action_renew_key">Получить новые ключи WARP…</string>
     <string name="aether_action_renewing_key">Получение новых ключей WARP…</string>
