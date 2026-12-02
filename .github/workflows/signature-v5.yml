@@ -86,7 +86,11 @@ jobs:
     needs: build
     if: always()
     runs-on: ubuntu-latest
-    timeout-minutes: 16
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [29, 35]
     steps:
       - uses: actions/checkout@v7
       - uses: android-actions/setup-android@v4
@@ -107,13 +111,15 @@ jobs:
       - name: Verify the real APK and measure both versions on the same emulator
         env:
           STORM_V5_TEST: '1'
+          STORM_ANDROID_API: ${{ matrix.api }}
+          STORM_V5_MODERN: ${{ matrix.api == 35 && '1' || '0' }}
           LIGH7NING_BASELINE_APK: baseline/LIGH7NING_2.4.3-ligh7ning.9_universal.apk
           LIGH7NING_HAS_ACCOUNT_API: ${{ vars.LIGH7NING_ACCOUNT_API != '' && '1' || '0' }}
         run: bash tools/smoke-pattng.sh dist/LIGH7NING_*_universal.apk
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: LIGH7NING-Signature-V5-emulator
+          name: LIGH7NING-Signature-V5-emulator-${{ matrix.api }}
           path: |
             storm-screenshots/*.png
             storm-screenshots/measurements.json

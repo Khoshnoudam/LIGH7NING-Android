@@ -37,9 +37,11 @@ def verify_locked():
 
 def verify_subscription():
     tap(description("Subscription Status"))
-    text("View subscription options")
+    text("Redeem Plan Code")
+    text("Free Trial")
     screenshot("03-subscription-status")
-    tap(text("View subscription options"))
+    tap(description("Back"))
+    tap(text("Subscription plans"))
     paid, trial = text("Redeem Plan Code"), text("Free Trial")
     assert paid.get("bounds") != trial.get("bounds")
     screenshot("04-subscription-actions")
@@ -97,9 +99,14 @@ def verify_settings():
     tap(description("Settings"))
     tap(text("Battery Optimization"))
     tap(text("Open battery settings"))
-    windows = shell("dumpsys", "window")
-    focus = next((line for line in windows.splitlines() if "mCurrentFocus" in line and "null" not in line), "")
-    assert "com.android.settings" in focus, "The expected Android Settings screen did not open"
+    deadline = time.monotonic() + 12
+    while time.monotonic() < deadline:
+        windows = shell("dumpsys", "window")
+        if any("mCurrentFocus" in line and "com.android.settings" in line for line in windows.splitlines()):
+            break
+        time.sleep(.4)
+    else:
+        raise AssertionError("The expected Android Settings screen did not open")
     screenshot("12-android-battery-settings")
     shell("input", "keyevent", "KEYCODE_BACK")
     tap(description("Back"))
@@ -138,6 +145,24 @@ def design_previews():
             screenshot("21-rain-motion")
     shell("am", "force-stop", package)
     shell("am", "start", "-n", main)
+
+
+def large_text_layouts():
+    original_scale = shell("settings", "get", "system", "font_scale").strip()
+    try:
+        for dimensions, scale, name in (("576x1280", "1.3", "23-small-home"),
+                                        ("1200x1920", "2.0", "24-tablet-home")):
+            shell("wm", "size", dimensions)
+            shell("settings", "put", "system", "font_scale", scale)
+            shell("am", "start", "-n", main)
+            description("Start service")
+            screenshot(name)
+    finally:
+        shell("wm", "size", "720x1440")
+        if original_scale == "null":
+            shell("settings", "delete", "system", "font_scale")
+        else:
+            shell("settings", "put", "system", "font_scale", original_scale)
 
 
 def p95(samples):
@@ -187,13 +212,24 @@ def main_test():
     text("English")
     screenshot("01-first-launch")
     tap(text("English"))
+    modern = os.environ.get("STORM_V5_MODERN") == "1"
+    if modern and has_screen("Allow"):
+        tap(text("Allow"))
     description("Start service")
     screenshot("02-original-home")
     verify_persistence()
     verify_locked()
+    signature_checks = runpy.run_path(str(Path(__file__).with_name("smoke-signature.py")))
+    if modern:
+        shell("am", "get-config")
+        signature_checks["capture_launcher"]("10-android35-native-launcher")
+        shell("am", "start", "-n", main)
+        return
     verify_subscription()
     verify_settings()
     design_previews()
+    signature_checks["verify_native_masks"]()
+    large_text_layouts()
     result = {"environment": "Android 10 x86_64 emulator, 720x1440 at 288 dpi, signed debug APKs"}
     result["v5"] = measure_install(actual)
 

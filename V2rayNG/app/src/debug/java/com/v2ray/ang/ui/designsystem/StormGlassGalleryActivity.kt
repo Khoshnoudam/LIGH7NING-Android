@@ -230,10 +230,10 @@ private fun SignaturePreviews() {
 @Composable
 private fun LauncherMask(shape: Shape, themed: Boolean = false) {
     Box(Modifier.size(64.dp).clip(shape).background(if (themed) StormColors.ElectricIce else StormColors.MidnightGlass)) {
-        if (!themed) StormAsset(R.drawable.ic_ligh7ning_background, Modifier.fillMaxSize())
+        if (!themed) StormAsset(R.drawable.ic_ligh7ning_adaptive_background, Modifier.fillMaxSize())
         // The launcher exposes the central 72dp of the supplied 108dp adaptive layers.
         StormAsset(
-            if (themed) R.drawable.ic_ligh7ning_monochrome else R.drawable.ic_ligh7ning_foreground,
+            if (themed) R.drawable.ic_ligh7ning_monochrome else R.drawable.ic_ligh7ning_adaptive_foreground,
             Modifier.fillMaxSize().graphicsLayer { scaleX = 1.5f; scaleY = 1.5f },
             tint = StormColors.Midnight.takeIf { themed },
         )

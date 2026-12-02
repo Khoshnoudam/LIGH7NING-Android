@@ -42,7 +42,7 @@
     <string name="account_redeem_title">فعال‌سازی کد اشتراک</string>
     <string name="account_redeem_label">کد فعال‌سازی</string>
     <string name="account_redeem">فعال‌سازی</string>
-    <string name="account_redeem_hint">XXXX-XXXX-XXXX-XXXX</string>
+    <string name="account_redeem_hint">••••-••••-••••-••••</string>
     <string name="account_redeem_intro">کد ۱۶ نویسه‌ای را که دریافت کردی وارد کن.</string>
     <string name="account_redeem_format">یک کد ۱۶ نویسه‌ای با حروف انگلیسی یا عدد وارد کن.</string>
     <string name="account_redeem_checking">در حال بررسی کد…</string>

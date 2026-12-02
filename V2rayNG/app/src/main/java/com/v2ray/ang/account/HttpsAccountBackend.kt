@@ -29,7 +29,9 @@ internal class HttpsAccountBackend(url: String, private val store: AccountStore)
 
     override suspend fun status(): TimedGrant {
         val response = authorize("GET", "/v1/subscription/status")
-        return response.reply.timedGrant()?.takeIf { response.http in 200..299 } ?: throw IOException("Subscription response unavailable")
+        return response.reply.timedGrant()?.takeIf {
+            response.http in 200..299 || (response.http == 403 && !it.grant.active)
+        } ?: throw IOException("Subscription response unavailable")
     }
 
     override suspend fun validate(code: String, kind: RedemptionKind, planId: String?): ValidateReply {

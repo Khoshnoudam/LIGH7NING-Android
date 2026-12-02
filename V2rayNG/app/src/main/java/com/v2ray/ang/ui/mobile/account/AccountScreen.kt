@@ -125,6 +125,7 @@ internal fun AccountScreen(
                             profile?.let { ProfileCard(it) { onPage(AccountPage.EDIT) } }
                             SubscriptionCard(state.entitlement) { onPage(AccountPage.MANAGE) }
                             AccountTile(R.string.account_manage, R.drawable.signature_plan) { onPage(AccountPage.MANAGE) }
+                            AccountTile(R.string.account_plans, R.drawable.signature_plan) { onPage(AccountPage.PLANS) }
                             AccountTile(R.string.account_redeem_title, R.drawable.signature_redeem) {
                                 model.begin(RedemptionKind.SUBSCRIPTION)
                                 onPage(AccountPage.REDEEM)
@@ -142,24 +143,14 @@ internal fun AccountScreen(
                         AccountPage.MANAGE -> {
                             SubscriptionCard(state.entitlement, details = true)
                             state.entitlement.grant.plan?.features.orEmpty().forEach { SupportingText(it) }
-                            MidnightButton(stringResource(if (state.entitlement.allowed) R.string.account_renew
-                                else R.string.account_choose_plan), { onPage(AccountPage.PLANS) }, primary = true)
-                            MidnightButton(stringResource(R.string.account_devices), { onPage(AccountPage.DEVICES) })
-                            MidnightButton(stringResource(R.string.account_plan_code), {
-                                model.begin(RedemptionKind.SUBSCRIPTION)
-                                onPage(AccountPage.REDEEM)
-                            })
-                        }
-                        AccountPage.PLANS -> {
-                            AccountTile(R.string.account_redeem_title, R.drawable.signature_redeem) {
-                                model.begin(RedemptionKind.SUBSCRIPTION)
-                                onPage(AccountPage.REDEEM)
-                            }
-                            AccountTile(R.string.account_free_trial, R.drawable.signature_gift) {
-                                model.begin(RedemptionKind.TRIAL)
-                                onPage(AccountPage.TRIAL)
+                            if (state.entitlement.allowed) {
+                                MidnightButton(stringResource(R.string.account_renew), { onPage(AccountPage.PLANS) }, primary = true)
+                                MidnightButton(stringResource(R.string.account_devices), { onPage(AccountPage.DEVICES) })
+                            } else {
+                                SubscriptionActions(model, onPage)
                             }
                         }
+                        AccountPage.PLANS -> SubscriptionActions(model, onPage)
                         AccountPage.REDEEM, AccountPage.TRIAL -> {
                             if (page == AccountPage.TRIAL) TrialCard()
                             if (!model.backendConfigured) SupportingText(stringResource(R.string.account_no_backend))
@@ -173,6 +164,18 @@ internal fun AccountScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SubscriptionActions(model: AccountViewModel, onPage: (AccountPage) -> Unit) {
+    AccountTile(R.string.account_redeem_title, R.drawable.signature_redeem) {
+        model.begin(RedemptionKind.SUBSCRIPTION)
+        onPage(AccountPage.REDEEM)
+    }
+    AccountTile(R.string.account_free_trial, R.drawable.signature_gift) {
+        model.begin(RedemptionKind.TRIAL)
+        onPage(AccountPage.TRIAL)
     }
 }
 

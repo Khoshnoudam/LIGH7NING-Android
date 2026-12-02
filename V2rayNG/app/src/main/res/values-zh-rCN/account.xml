@@ -42,7 +42,7 @@
     <string name="account_redeem_title">兑换订阅码</string>
     <string name="account_redeem_label">兑换码</string>
     <string name="account_redeem">兑换</string>
-    <string name="account_redeem_hint">XXXX-XXXX-XXXX-XXXX</string>
+    <string name="account_redeem_hint">••••-••••-••••-••••</string>
     <string name="account_redeem_intro">请输入收到的 16 位兑换码。</string>
     <string name="account_redeem_format">请输入由 16 个英文字母或数字组成的兑换码。</string>
     <string name="account_redeem_checking">正在验证兑换码…</string>

@@ -67,6 +67,7 @@ internal object AccountRuntime {
                     val reply = backend.activate(code, kind, plan, requestId)
                     if (reply.status != CodeStatus.ACTIVATED) return@safe reply.status
                     val access = reply.access ?: return@safe CodeStatus.NETWORK_ERROR
+                    if (!kind.matches(access.grant)) return@safe CodeStatus.PLAN_MISMATCH
                     val next = accept(access, started)
                     mutableState.update { it.copy(entitlement = next, networkError = false) }
                     if (next.allowed) CodeStatus.ACTIVATED else CodeStatus.NETWORK_ERROR

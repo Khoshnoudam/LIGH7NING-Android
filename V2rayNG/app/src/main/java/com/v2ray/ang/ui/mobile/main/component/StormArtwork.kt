@@ -7,6 +7,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.PowerManager
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
 import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.key
@@ -23,12 +27,10 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.v2ray.ang.ui.designsystem.signatureAppearance
 import kotlin.math.roundToInt
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import android.content.res.Resources
 import android.graphics.BitmapFactory
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -101,6 +103,7 @@ internal fun stormClock(): State<Float> {
     val power = remember(context) { context.getSystemService(PowerManager::class.java) }
     val lowMemory = remember(context) { context.getSystemService(ActivityManager::class.java).isLowRamDevice }
     val lowPower = remember(power) { mutableStateOf(power.isPowerSaveMode) }
+    val animations = remember { mutableStateOf(ValueAnimator.areAnimatorsEnabled()) }
     DisposableEffect(context, power) {
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
@@ -110,19 +113,25 @@ internal fun stormClock(): State<Float> {
         ContextCompat.registerReceiver(context, receiver, IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),
             ContextCompat.RECEIVER_NOT_EXPORTED)
         lowPower.value = power.isPowerSaveMode
-        onDispose { context.unregisterReceiver(receiver) }
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                animations.value = ValueAnimator.areAnimatorsEnabled()
+            }
+        }
+        val resolver = context.contentResolver
+        resolver.registerContentObserver(Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE), false, observer)
+        onDispose {
+            context.unregisterReceiver(receiver)
+            resolver.unregisterContentObserver(observer)
+        }
     }
-    val running = !lowPower.value && state.isAtLeast(Lifecycle.State.RESUMED)
+    val running = !lowPower.value && animations.value && state.isAtLeast(Lifecycle.State.RESUMED)
     return produceState(.12f, running, lowMemory) {
         if (!running) return@produceState
         var started = 0L
         var last = 0L
         val stride = if (lowMemory) 30_000_000L else 15_000_000L
         while (isActive) {
-            if (!ValueAnimator.areAnimatorsEnabled()) {
-                delay(1000)
-                continue
-            }
             withFrameNanos { frame ->
                 if (started == 0L) started = frame
                 if (frame - last >= stride) {
@@ -142,6 +151,7 @@ internal fun StormWeather(
     clock: State<Float>,
     centerY: Dp,
     rimDiameter: Dp,
+    reflectionY: Dp,
     scroll: ScrollState,
     modifier: Modifier = Modifier,
 ) {
@@ -159,7 +169,7 @@ internal fun StormWeather(
         List(if (!original) 12 else if (lowMemory) 22 else 36) {
             RainStreak(random.nextFloat(), random.nextFloat(), random.nextInt(3, 7),
                 .012f + random.nextFloat() * .044f, .035f + random.nextFloat() * .15f)
-        }
+        }.toTypedArray()
     }
     Box(modifier.drawWithCache {
         val artWidth = (rimDiameter.toPx() / REFERENCE_RIM_RATIO).roundToInt()
@@ -171,7 +181,11 @@ internal fun StormWeather(
         val gradient = Brush.verticalGradient(appearance.gradient)
         val ambient = Brush.radialGradient(listOf(foreground.copy(alpha = if (original) .06f else .025f), Color.Transparent),
             radius = size.width * .75f, center = Offset(size.width * .5f, anchor))
+        val reflectionColor = if (phase == StormPhase.CONNECTED) StormColors.GoldHighlight else StormColors.Ice
+        val reflection = Brush.radialGradient(listOf(reflectionColor.copy(alpha = .09f), Color.Transparent),
+            center = Offset(size.width * .5f, reflectionY.toPx()), radius = 33.dp.toPx())
         val seamHeight = 30.dp.toPx()
+        val band = rimDiameter.toPx()
         val topEdge = Brush.verticalGradient(listOf(appearance.gradient.first(), Color.Transparent), endY = seamHeight)
         val bottomEdge = Brush.verticalGradient(listOf(Color.Transparent, appearance.gradient.last()), endY = seamHeight)
         onDrawBehind {
@@ -190,15 +204,19 @@ internal fun StormWeather(
             }
             val pulse = .48f + .33f * sin(time * 2 * PI.toFloat())
             // Keep breathing light around the hero; the reference background has no global tint.
-            translate(0f, -scroll.value.toFloat()) { drawRect(ambient, alpha = pulse) }
+            if (phase != StormPhase.CONNECTED || !original) {
+                translate(0f, -scroll.value.toFloat()) { drawRect(ambient, alpha = pulse) }
+            }
+            if (original) translate((pulse - .5f) * 11.dp.toPx(), -scroll.value.toFloat()) {
+                drawRect(reflection, alpha = pulse)
+            }
             // Rain stays in the two exposed lanes beside the button, away from labels and controls.
-            val startBand = eye - rimDiameter.toPx() * .5f
-            val band = rimDiameter.toPx()
+            val startBand = eye - band * .5f
             for (streak in streaks) {
                 val progress = (streak.y + time * streak.speed) % 1f
                 val y = startBand + progress * band
                 val x = ((streak.x + .13f * (1f - progress)) % 1f) * size.width
-                if (kotlin.math.abs(x - center.x) < rimDiameter.toPx() * .58f) continue
+                if (kotlin.math.abs(x - center.x) < band * .58f) continue
                 val length = streak.length * band * 1.8f
                 drawLine(foreground.copy(alpha = streak.alpha * if (original) 1f else .18f),
                     Offset(x, y), Offset(x - length * .37f, y + length), strokeWidth = (.62f + streak.alpha) * density)
@@ -210,69 +228,79 @@ internal fun StormWeather(
 @Composable
 internal fun StormDialArt(clock: State<Float>, warmth: State<Float>, phase: StormPhase, modifier: Modifier) {
     val appearance = signatureAppearance
-    Canvas(modifier) {
-        val heat = warmth.value
-        val t = clock.value
-        val r = size.minDimension * .5f
-        if (!appearance.isOriginal) {
-            val outer = r * STORM_RIM_FRACTION
-            drawCircle(appearance.surface, outer)
-            drawCircle(appearance.border, outer, style = Stroke(density))
-            val ring = outer * .94f
-            when (phase) {
-                StormPhase.CONNECTING -> drawArc(appearance.text, t * 2160f - 90f, 135f, false,
-                    center - Offset(ring, ring), Size(ring * 2, ring * 2), style = Stroke(2 * density, cap = StrokeCap.Round))
-                StormPhase.CONNECTED -> drawCircle(appearance.text, ring, style = Stroke(2 * density))
-                else -> Unit
-            }
-            return@Canvas
-        }
-        fun radial(color: Color, outer: Float) = Brush.radialGradient(
-            listOf(Color.Transparent, Color.Transparent, color, Color.Transparent), center, outer)
-        val coldPulse = .49f + .18f * sin(t * 2f * PI.toFloat())
-        drawCircle(radial(StormColors.Cyan.copy(alpha = coldPulse * (1f - heat)), r), r)
-        if (heat > .01f) drawCircle(radial(StormColors.Gold.copy(alpha = .9f * heat), r), r)
-        val outer = r * STORM_RIM_FRACTION
-        val rim = Brush.verticalGradient(listOf(Color(0xFFD6E9FA), Color(0xFF182B3A),
-            Color(0xFF050C12), Color(0xFF567A95)), center.y - outer, center.y + outer)
-        drawCircle(rim, outer)
-        drawCircle(Color(0xFF04090D), outer * .974f)
-        drawCircle(Color(0xFF294151), outer * .956f, style = Stroke(1.3f * density))
-        drawCircle(Color(0xFF101A20), outer * .914f)
+    Box(modifier.drawWithCache {
+        val radius = size.minDimension / 2
+        val dialCenter = Offset(size.width / 2, size.height / 2)
+        val outer = radius * STORM_RIM_FRACTION
         val face = outer * .872f
-        drawCircle(Brush.verticalGradient(listOf(Color(0xFF2A3842), Color(0xFF070D12), Color(0xFF0A1218),
-            Color(0xFF263441)), center.y - face, center.y + face), face)
-        drawCircle(Brush.radialGradient(listOf(Color.Transparent, Color.Transparent,
-            Color(0xFF070A0D).copy(alpha = .78f)), center, face), face)
-        drawCircle(Color(0xFF587285), face, style = Stroke(.7f * density))
-
-        if (heat > .01f) {
-            drawCircle(Brush.verticalGradient(listOf(
-                Color(0xFFFFDA76).copy(alpha = heat),
-                Color(0xFFA24B00).copy(alpha = heat), Color(0xFF633400).copy(alpha = heat),
-                Color(0xFFC16A04).copy(alpha = heat), Color(0xFFFFD349).copy(alpha = heat)
-            ), center.y - face, center.y + face), face)
-            drawCircle(Color(0xFFFFF1BA).copy(alpha = heat), face, style = Stroke(1.35f * density))
-            drawCircle(StormColors.Gold.copy(alpha = heat), outer * .966f, style = Stroke(2f * density))
-            drawCircle(Color(0xFFFFF5C4).copy(alpha = heat * .38f), outer, style = Stroke(.8f * density))
-        }
-
-        // Two rotations inside the shared weather loop keep the reconnect arc seamless.
-        if (phase == StormPhase.CONNECTING) {
-            val ring = outer * .944f
-            val start = t * 2160f - 90f
-            val topLeft = center - Offset(ring, ring)
-            val diameter = Size(ring * 2, ring * 2)
-            drawArc(StormColors.Cyan.copy(alpha = .23f), start, 154f, false, topLeft, diameter,
-                style = Stroke(14f * density, cap = StrokeCap.Round))
-            drawArc(Color(0xFF25C9FF), start, 154f, false, topLeft, diameter,
-                style = Stroke(5f * density, cap = StrokeCap.Round))
-            drawArc(Color(0xFFC8F8FF), start + 36f, 118f, false, topLeft, diameter,
-                style = Stroke(1.65f * density, cap = StrokeCap.Round))
-        } else if (phase == StormPhase.OFF) {
+        val ring = outer * .944f
+        val ringTopLeft = dialCenter - Offset(ring, ring)
+        val ringSize = Size(ring * 2, ring * 2)
+        if (!appearance.isOriginal) {
+            val edge = Stroke(density)
+            val outline = Stroke(2 * density, cap = StrokeCap.Round)
+            onDrawBehind {
+                drawCircle(appearance.surface, outer)
+                drawCircle(appearance.border, outer, style = edge)
+                when (phase) {
+                    StormPhase.CONNECTING -> drawArc(appearance.text, clock.value * 2160f - 90f,
+                        135f, false, ringTopLeft, ringSize, style = outline)
+                    StormPhase.CONNECTED -> drawCircle(appearance.text, ring, style = outline)
+                    else -> Unit
+                }
+            }
+        } else {
+            fun illumination(color: Color) = Brush.radialGradient(
+                listOf(Color.Transparent, Color.Transparent, color, Color.Transparent), dialCenter, radius)
+            val ice = illumination(StormColors.Cyan)
+            val gold = illumination(StormColors.Gold)
+            val rim = Brush.verticalGradient(listOf(Color(0xFFD6E9FA), Color(0xFF182B3A),
+                Color(0xFF050C12), Color(0xFF567A95)), dialCenter.y - outer, dialCenter.y + outer)
+            val coolFace = Brush.verticalGradient(listOf(Color(0xFF2A3842), Color(0xFF070D12), Color(0xFF0A1218),
+                Color(0xFF263441)), dialCenter.y - face, dialCenter.y + face)
+            val edgeShade = Brush.radialGradient(listOf(Color.Transparent, Color.Transparent,
+                Color(0xFF070A0D).copy(alpha = .78f)), dialCenter, face)
+            val warmFace = Brush.verticalGradient(listOf(Color(0xFFFFDA76), Color(0xFFA24B00),
+                Color(0xFF633400), Color(0xFFC16A04), Color(0xFFFFD349)), dialCenter.y - face, dialCenter.y + face)
+            val innerRim = Stroke(1.3f * density)
+            val coolEdge = Stroke(.7f * density)
+            val warmEdge = Stroke(1.35f * density)
+            val goldEdge = Stroke(2f * density)
+            val outerEdge = Stroke(.8f * density)
+            val broadArc = Stroke(14f * density, cap = StrokeCap.Round)
+            val primaryArc = Stroke(5f * density, cap = StrokeCap.Round)
+            val brightArc = Stroke(1.65f * density, cap = StrokeCap.Round)
+            val coolArc = Stroke(1.2f * density, cap = StrokeCap.Round)
             val orbit = outer * 1.048f
-            drawArc(StormColors.Cyan.copy(alpha = .19f), t * 360f, 48f, false, center - Offset(orbit, orbit),
-                Size(orbit * 2f, orbit * 2f), style = Stroke(1.2f * density, cap = StrokeCap.Round))
+            onDrawBehind {
+                val heat = warmth.value
+                val t = clock.value
+                val wave = sin(t * 2f * PI.toFloat())
+                drawCircle(ice, radius, alpha = (.49f + .18f * wave) * (1f - heat))
+                drawCircle(rim, outer)
+                drawCircle(Color(0xFF04090D), outer * .974f)
+                drawCircle(Color(0xFF294151), outer * .956f, style = innerRim)
+                drawCircle(Color(0xFF101A20), outer * .914f)
+                drawCircle(coolFace, face)
+                drawCircle(edgeShade, face)
+                drawCircle(Color(0xFF587285), face, style = coolEdge)
+                if (heat > .01f) {
+                    drawCircle(gold, radius, alpha = heat * (.78f + .10f * wave))
+                    drawCircle(warmFace, face, alpha = heat)
+                    drawCircle(Color(0xFFFFF1BA).copy(alpha = heat), face, style = warmEdge)
+                    drawCircle(StormColors.Gold.copy(alpha = heat), outer * .966f, style = goldEdge)
+                    drawCircle(Color(0xFFFFF5C4).copy(alpha = heat * .38f), outer, style = outerEdge)
+                }
+                if (phase == StormPhase.CONNECTING) {
+                    val start = t * 2160f - 90f
+                    drawArc(StormColors.Cyan.copy(alpha = .23f), start, 154f, false, ringTopLeft, ringSize, style = broadArc)
+                    drawArc(Color(0xFF25C9FF), start, 154f, false, ringTopLeft, ringSize, style = primaryArc)
+                    drawArc(Color(0xFFC8F8FF), start + 36f, 118f, false, ringTopLeft, ringSize, style = brightArc)
+                } else if (phase == StormPhase.OFF) {
+                    drawArc(StormColors.Cyan.copy(alpha = .19f), t * 360f, 48f, false,
+                        dialCenter - Offset(orbit, orbit), Size(orbit * 2f, orbit * 2f), style = coolArc)
+                }
+            }
         }
-    }
+    })
 }

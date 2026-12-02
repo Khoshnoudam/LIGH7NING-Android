@@ -112,7 +112,7 @@ internal fun StormDashboard(
         val rimDiameter = (maxWidth * REFERENCE_RIM_RATIO).coerceIn(126.dp, 244.dp)
         val dialSize = rimDiameter / STORM_RIM_FRACTION
         val heroCenter = (pageHeight + safeTop) * .525f - safeTop
-        StormWeather(phase, clock, safeTop + heroCenter, rimDiameter, scroll, Modifier.fillMaxSize())
+        StormWeather(phase, clock, safeTop + heroCenter, rimDiameter, safeTop + pageHeight * .855f, scroll, Modifier.fillMaxSize())
         BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
             val inset = if (maxWidth < 350.dp) 14.dp else 21.dp
             val trafficTop = pageHeight * (if (connected) .17f else .111f)

@@ -42,7 +42,7 @@
     <string name="account_redeem_title">Redeem Plan Code</string>
     <string name="account_redeem_label">Code</string>
     <string name="account_redeem">Redeem</string>
-    <string name="account_redeem_hint">XXXX-XXXX-XXXX-XXXX</string>
+    <string name="account_redeem_hint">••••-••••-••••-••••</string>
     <string name="account_redeem_intro">Enter the 16-character code you received.</string>
     <string name="account_redeem_format">Enter one code with 16 English letters or digits.</string>
     <string name="account_redeem_checking">Checking code…</string>

@@ -12,7 +12,14 @@ internal enum class CodeStatus {
     TRIAL_ALREADY_USED, PLAN_MISMATCH, NETWORK_ERROR, RATE_LIMITED, ACTIVATING, ACTIVATED,
 }
 
-internal enum class RedemptionKind(val route: String) { SUBSCRIPTION("redeem"), TRIAL("trial") }
+internal enum class RedemptionKind(val route: String) {
+    SUBSCRIPTION("redeem"), TRIAL("trial");
+
+    fun matches(grant: AccessGrant): Boolean = when (this) {
+        SUBSCRIPTION -> grant.status == AccessStatus.ACTIVE_SUBSCRIPTION && grant.plan?.trial == false
+        TRIAL -> grant.status == AccessStatus.ACTIVE_FREE_TRIAL && grant.plan?.trial == true
+    }
+}
 
 internal data class SubscriptionPlan(
     val id: String,

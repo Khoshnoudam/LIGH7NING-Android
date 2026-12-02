@@ -1,6 +1,7 @@
 package com.v2ray.ang.ui.mobile.main
 
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
@@ -148,7 +149,12 @@ open class MainActivity : HelperBaseComponentActivity() {
             value = withContext(Dispatchers.IO) {
                 if (AppLocaleManager.hasChosenLanguage()) false
                 else {
-                    val installation = packageManager.getPackageInfo(packageName, 0)
+                    val installation = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        packageManager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0))
+                    } else {
+                        // Android 10–12L requires the integer flags overload.
+                        @Suppress("DEPRECATION") packageManager.getPackageInfo(packageName, 0)
+                    }
                     installation.firstInstallTime == installation.lastUpdateTime
                 }
             }
