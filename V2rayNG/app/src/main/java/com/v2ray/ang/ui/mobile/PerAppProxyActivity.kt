@@ -144,7 +144,7 @@ fun PerAppProxyScreen(
                     if (!showSearch) {
                         IconButton(onClick = { showSearch = true }) {
                             Icon(
-                                painterResource(R.drawable.ic_search_24dp),
+                                painterResource(R.drawable.signature_search),
                                 contentDescription = stringResource(R.string.acc_search)
                             )
                         }
@@ -152,7 +152,7 @@ fun PerAppProxyScreen(
                     Box {
                         IconButton(onClick = { showMenu = true }) {
                             Icon(
-                                painterResource(R.drawable.ic_more_vert_24dp),
+                                painterResource(R.drawable.signature_more),
                                 contentDescription = stringResource(R.string.acc_more)
                             )
                         }
@@ -236,7 +236,7 @@ fun PerAppProxyScreen(
                     }
                     IconButton(onClick = onInfoClick) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_about_24dp),
+                            painter = painterResource(R.drawable.signature_info),
                             contentDescription = stringResource(R.string.acc_per_app_proxy_information),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )

@@ -39,11 +39,11 @@ internal object StormColors {
     val DayContainer = Color(0xFFD8E5ED)
     val Midnight = Color(0xFF080F18)
     val MidnightGlass = Color(0xFF0B1420)
-    val Champagne = Color(0xFFEBC478)
-    val ElectricIce = Color(0xFF77D9EE)
+    val Champagne = Color(0xFFF6D58C)
+    val ElectricIce = Color(0xFF79E5F5)
     val FrostWhite = Color(0xFFEAF2F8)
-    val Emerald = Color(0xFF6DDBA2)
-    val SoftRed = Color(0xFFF18787)
+    val Emerald = Color(0xFF64DBA3)
+    val SoftRed = Color(0xFFFF8995)
 }
 
 internal object StormDimensions {

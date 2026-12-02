@@ -10,3 +10,5 @@
 - [آیکون و لانچر](ICON-SPECIFICATION.md)
 - [منابع و مجوزها](ASSET-LICENSES.md)
 - [عملکرد و بررسی بصری](PERFORMANCE-GUIDELINES.md)
+
+مرجع تمام نشان‌ها و آیکون‌های جدید، [LIGH7NING Signature V3](ICON-SPECIFICATION.md) است. سطح‌های Storm Glass و Midnight Glass، پرچم‌ها و چیدمان در کامپوننت‌های موجود تعریف می‌شوند.

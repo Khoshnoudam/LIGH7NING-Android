@@ -163,9 +163,9 @@ private fun LocateTargetEffect(
 }
 
 internal enum class ProfileRowAction(val icon: Int, val label: Int, val description: Int = label) {
-    More(R.drawable.ic_more_vert_24dp, R.string.action_more, R.string.acc_more),
+    More(R.drawable.signature_more, R.string.action_more, R.string.acc_more),
     Share(R.drawable.ic_share_24dp, R.string.title_configuration_share),
-    Edit(R.drawable.ic_edit_24dp, R.string.menu_item_edit_config, R.string.acc_edit),
+    Edit(R.drawable.signature_edit, R.string.menu_item_edit_config, R.string.acc_edit),
     Delete(R.drawable.ic_delete_24dp, R.string.menu_item_del_config, R.string.acc_delete)
 }
 

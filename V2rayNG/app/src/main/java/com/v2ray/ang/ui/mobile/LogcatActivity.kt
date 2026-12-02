@@ -137,14 +137,14 @@ fun LogcatScreen(
                     if (!showSearch) {
                         IconButton(onClick = { showSearch = true }) {
                             Icon(
-                                painterResource(R.drawable.ic_search_24dp),
+                                painterResource(R.drawable.signature_search),
                                 contentDescription = stringResource(R.string.acc_search)
                             )
                         }
                     }
                     IconButton(onClick = { viewModel.copyLogcat() }) {
                         Icon(
-                            painterResource(R.drawable.ic_copy),
+                            painterResource(R.drawable.signature_copy),
                             contentDescription = stringResource(R.string.acc_copy_log)
                         )
                     }
@@ -169,7 +169,7 @@ fun LogcatScreen(
                 modifier = Modifier.navigationBarsPadding()
             ) {
                 Icon(
-                    painterResource(R.drawable.ic_restore_24dp),
+                    painterResource(R.drawable.signature_refresh),
                     contentDescription = stringResource(R.string.acc_refresh)
                 )
             }

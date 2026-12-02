@@ -219,7 +219,7 @@ fun ServerGroupScreen(
                             onSave(remarks, filter, typeIdx, pickedSubscription.id, testOutbounds, fallbackTag)
                         }
                     }) {
-                        Icon(painterResource(R.drawable.ic_fab_check), contentDescription = stringResource(R.string.acc_save))
+                        Icon(painterResource(R.drawable.signature_check), contentDescription = stringResource(R.string.acc_save))
                     }
                 }
             )

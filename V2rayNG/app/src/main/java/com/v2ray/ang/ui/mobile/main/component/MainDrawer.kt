@@ -31,17 +31,17 @@ import com.v2ray.ang.ui.mobile.compose.AppDivider
 import com.v2ray.ang.ui.mobile.compose.verticalScrollbar
 
 enum class MainDestination(@DrawableRes val iconRes: Int, @StringRes val labelRes: Int) {
-    Subscriptions(R.drawable.ic_subscriptions_24dp, R.string.title_sub_setting),
+    Subscriptions(R.drawable.signature_plan, R.string.title_sub_setting),
     PerAppProxy(R.drawable.ic_per_apps_24dp, R.string.per_app_proxy_settings),
-    Routing(R.drawable.ic_routing_24dp, R.string.routing_settings_title),
+    Routing(R.drawable.signature_network, R.string.routing_settings_title),
     UserAssets(R.drawable.ic_file_24dp, R.string.title_user_asset_setting),
-    Settings(R.drawable.ic_settings_24dp, R.string.title_settings),
+    Settings(R.drawable.signature_settings, R.string.title_settings),
     // PattNG: the PattNG Telegram channel, moved here from About, takes the place of upstream's Promotion.
     TelegramChannel(R.drawable.ic_telegram_24dp, R.string.title_tg_channel),
     Logcat(R.drawable.ic_logcat_24dp, R.string.title_logcat),
-    CheckUpdate(R.drawable.ic_check_update_24dp, R.string.update_check_for_update),
-    BackupRestore(R.drawable.ic_restore_24dp, R.string.title_configuration_backup_restore),
-    About(R.drawable.ic_about_24dp, R.string.title_about)
+    CheckUpdate(R.drawable.signature_refresh, R.string.update_check_for_update),
+    BackupRestore(R.drawable.signature_refresh, R.string.title_configuration_backup_restore),
+    About(R.drawable.signature_info, R.string.title_about)
 }
 
 internal val primaryDrawerItems = listOf(
@@ -86,10 +86,8 @@ fun MainDrawerContent(drawerState: DrawerState, onNavigate: (MainDestination) ->
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    // PattNG: full-color circular logo, no dark-mode tint (tinting a photo logo
-                    // would flatten it into a white disc)
                     Image(
-                        painter = painterResource(R.drawable.ic_pattng_logo),
+                        painter = painterResource(R.drawable.signature_mark_gold),
                         contentDescription = null,
                         modifier = Modifier.size(120.dp)
                     )

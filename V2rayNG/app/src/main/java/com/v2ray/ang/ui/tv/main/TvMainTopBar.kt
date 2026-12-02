@@ -155,7 +155,7 @@ internal fun TvMainTopBar(
             navigationIcon = {
                 if (showSearch) {
                     TvIconButton(
-                        icon = painterResource(R.drawable.ic_tv_arrow_back_24dp),
+                        icon = painterResource(R.drawable.signature_chevron_left),
                         label = stringResource(R.string.action_back),
                         contentDescription = stringResource(R.string.acc_back),
                         onClick = onSearchClose,
@@ -171,7 +171,7 @@ internal fun TvMainTopBar(
                             val focus = focusRequesters[action]
                             when (action) {
                                 TvToolbarAction.Start -> TvIconButton(
-                                    icon = painterResource(if (isRunning) R.drawable.ic_stop_24dp else R.drawable.ic_play_24dp),
+                                    icon = painterResource(if (isRunning) R.drawable.signature_power else R.drawable.signature_connect),
                                     label = stringResource(if (isRunning) R.string.action_stop_service else R.string.tasker_start_service),
                                     onClick = { onAction(MainAction.ToggleService) },
                                     focusRequester = focus,
@@ -180,26 +180,26 @@ internal fun TvMainTopBar(
                                     contentColor = if (isRunning) Color.White else null
                                 )
                                 TvToolbarAction.Test -> TvIconButton(
-                                    painterResource(R.drawable.ic_stopwatch_24dp), stringResource(R.string.connection_test_pending),
+                                    painterResource(R.drawable.signature_clock), stringResource(R.string.connection_test_pending),
                                     { onAction(MainAction.TestCurrentServer) },
                                     moveDownModifier.dpadOrderedFocusNavigation(focus, focusOrder), focus
                                 )
                                 TvToolbarAction.Search -> TvIconButton(
-                                    painterResource(R.drawable.ic_search_24dp), stringResource(R.string.menu_item_search),
+                                    painterResource(R.drawable.signature_search), stringResource(R.string.menu_item_search),
                                     onSearchOpen, moveDownModifier.dpadOrderedFocusNavigation(focus, focusOrder), focus
                                 )
                                 TvToolbarAction.Add -> MenuButton(
-                                    painterResource(R.drawable.ic_add_24dp), stringResource(R.string.menu_item_add_config), focus
+                                    painterResource(R.drawable.signature_plus), stringResource(R.string.menu_item_add_config), focus
                                 ) { close ->
                                     ImportMenuAction.entries.forEach { item -> TvMenuItem(item.labelRes) { close(); onAction(item.action) } }
                                 }
                                 TvToolbarAction.Restart -> TvIconButton(
-                                    painterResource(R.drawable.ic_restore_24dp), stringResource(R.string.title_service_restart),
+                                    painterResource(R.drawable.signature_refresh), stringResource(R.string.title_service_restart),
                                     { onAction(MainAction.RestartService) },
                                     moveDownModifier.dpadOrderedFocusNavigation(focus, focusOrder), focus
                                 )
                                 TvToolbarAction.More -> MenuButton(
-                                    painterResource(R.drawable.ic_more_vert_24dp), stringResource(R.string.action_more), focus
+                                    painterResource(R.drawable.signature_more), stringResource(R.string.action_more), focus
                                 ) { close ->
                                     tvMoreMenuActions.forEach { item ->
                                         TvMenuItem(item.labelRes) { close(); item.dispatch(onAction, onBulkDelete) }

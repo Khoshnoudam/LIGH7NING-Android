@@ -189,7 +189,7 @@ fun BackupScreen(
                 onClick = onShareClick
             )
             SettingsMenuItem(
-                icon = painterResource(R.drawable.ic_restore_24dp),
+                icon = painterResource(R.drawable.signature_refresh),
                 title = stringResource(R.string.title_configuration_restore),
                 onClick = { showRestoreDialog = true }
             )
@@ -201,7 +201,7 @@ fun BackupScreen(
             )
             Spacer(modifier = Modifier.height(16.dp))
             SettingsMenuItem(
-                icon = painterResource(R.drawable.ic_settings_24dp),
+                icon = painterResource(R.drawable.signature_settings),
                 title = stringResource(R.string.title_webdav_config_setting),
                 subtitle = webDavSummary,
                 onClick = { showWebDavDialog = true }

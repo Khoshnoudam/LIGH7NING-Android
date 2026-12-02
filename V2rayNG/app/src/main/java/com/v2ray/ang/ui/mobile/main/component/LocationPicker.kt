@@ -2,6 +2,7 @@ package com.v2ray.ang.ui.mobile.main.component
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -20,6 +21,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.MaterialTheme
@@ -98,7 +100,7 @@ internal fun LocationPicker(
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                StormGlassIconButton(R.drawable.storm_ic_back, stringResource(R.string.acc_back), onBack)
+                StormGlassIconButton(R.drawable.signature_chevron_left, stringResource(R.string.acc_back), onBack)
                 Column(Modifier.weight(1f).padding(horizontal = 6.dp)) {
                     Text(stringResource(R.string.locations_title), color = StormColors.Text,
                         style = MaterialTheme.typography.titleLarge, lineHeight = 28.sp)
@@ -108,9 +110,9 @@ internal fun LocationPicker(
                         color = StormColors.Secondary, fontSize = 11.sp, lineHeight = 14.sp, maxLines = 2,
                     )
                 }
-                StormGlassIconButton(R.drawable.storm_ic_refresh, stringResource(R.string.locations_refresh), onRefresh,
+                StormGlassIconButton(R.drawable.signature_refresh, stringResource(R.string.locations_refresh), onRefresh,
                     busy = state.refreshing || state.loading)
-                StormGlassIconButton(R.drawable.storm_crown_gold, stringResource(R.string.title_donate), onDonate, premium = true)
+                StormGlassIconButton(R.drawable.signature_crown, stringResource(R.string.title_donate), onDonate, premium = true)
             }
 
             when {
@@ -130,11 +132,11 @@ internal fun LocationPicker(
                             Modifier.weight(.9f)) { filter = LocationFilter.ALL }
                         StormGlassPill(stringResource(R.string.locations_recommended), filter == LocationFilter.RECOMMENDED,
                             Modifier.weight(1.34f), leading = {
-                                StormAsset(R.drawable.storm_ic_star, Modifier.size(15.dp), tint = StormColors.GoldBright)
+                                StormAsset(R.drawable.signature_favorite, Modifier.size(15.dp), tint = StormColors.GoldBright)
                             }) { filter = LocationFilter.RECOMMENDED }
                         StormGlassPill(stringResource(R.string.locations_low_ping), filter == LocationFilter.LOW,
                             Modifier.weight(1f), leading = {
-                                StormAsset(R.drawable.storm_ping_green_5, Modifier.size(15.dp))
+                                StormAsset(R.drawable.signature_ping_excellent_4, Modifier.size(15.dp))
                             }) { filter = LocationFilter.LOW }
                     }
 
@@ -241,14 +243,16 @@ private fun CountryHeader(country: CatalogLocation, count: Int) {
 @Composable
 internal fun LocationRow(name: String, ping: Long?, pending: Boolean, selected: Boolean, onClick: () -> Unit) {
     StormGlassServerRow(selected, onClick) {
-        StormAsset(R.drawable.storm_ic_server, Modifier.size(24.dp))
+        StormAsset(R.drawable.signature_server, Modifier.size(24.dp))
         Column(Modifier.weight(1f)) {
             Text(name, color = StormColors.Text, fontSize = 16.sp, lineHeight = 18.sp,
                 fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(pluralStringResource(R.plurals.locations_server_count, 1, 1), color = StormColors.Secondary, fontSize = 12.sp)
         }
         StormPingIndicator(ping, pending = pending)
-        StormAsset(if (selected) R.drawable.storm_ic_radio_on else R.drawable.storm_ic_radio_off,
-            Modifier.size(24.dp), tint = if (selected) StormColors.GoldBright else StormColors.Secondary)
+        Box(Modifier.size(24.dp).border(1.dp, if (selected) StormColors.Champagne else StormColors.Secondary, CircleShape),
+            contentAlignment = Alignment.Center) {
+            if (selected) StormAsset(R.drawable.signature_check_active, Modifier.size(18.dp))
+        }
     }
 }

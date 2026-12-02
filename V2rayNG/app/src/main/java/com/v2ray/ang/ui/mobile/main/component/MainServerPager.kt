@@ -453,7 +453,7 @@ private fun ServerListItem(
                 if (doubleColumnDisplay) {
                     IconButton(onClick = { actions.more(row.guid, row.profile) }, Modifier.size(36.dp)) {
                         Icon(
-                            painterResource(R.drawable.ic_more_vert_24dp),
+                            painterResource(R.drawable.signature_more),
                             stringResource(R.string.acc_more),
                             Modifier.size(24.dp)
                         )
@@ -468,7 +468,7 @@ private fun ServerListItem(
                     }
                     IconButton(onClick = { actions.edit(row.guid, row.profile) }, Modifier.size(36.dp)) {
                         Icon(
-                            painterResource(R.drawable.ic_edit_24dp),
+                            painterResource(R.drawable.signature_edit),
                             stringResource(R.string.acc_edit),
                             Modifier.size(24.dp)
                         )

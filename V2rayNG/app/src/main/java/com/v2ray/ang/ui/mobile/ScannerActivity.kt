@@ -181,7 +181,7 @@ fun ScannerScreen(
                         Icon(
                             painterResource(
                                 if (isScanning) R.drawable.ic_stop_24dp
-                                else R.drawable.ic_scan_24dp
+                                else R.drawable.signature_qr
                             ),
                             contentDescription = stringResource(
                                 if (isScanning) R.string.acc_stop_scanner else R.string.acc_start_scanner
@@ -253,7 +253,7 @@ private fun ScannerIdlePlaceholder(onStartClick: () -> Unit) {
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(
-                painter = painterResource(R.drawable.ic_scan_24dp),
+                painter = painterResource(R.drawable.signature_qr),
                 contentDescription = stringResource(R.string.acc_start_scanner),
                 modifier = Modifier.size(80.dp),
                 tint = MaterialTheme.colorScheme.primary

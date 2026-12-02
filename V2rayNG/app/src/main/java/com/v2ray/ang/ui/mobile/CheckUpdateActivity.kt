@@ -84,7 +84,7 @@ fun CheckUpdateScreen(
                 onCheckedChange = { viewModel.toggleCheckPreRelease(it) }
             )
             SettingsMenuItem(
-                icon = painterResource(R.drawable.ic_check_update_24dp),
+                icon = painterResource(R.drawable.signature_refresh),
                 title = stringResource(R.string.update_check_for_update),
                 onClick = { viewModel.checkForUpdates() }
             )

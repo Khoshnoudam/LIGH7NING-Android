@@ -106,7 +106,7 @@ fun ServerSelectListDialog(
                     placeholder = { Text(stringResource(R.string.menu_item_search)) },
                     leadingIcon = {
                         Icon(
-                            painter = painterResource(R.drawable.ic_search_24dp),
+                            painter = painterResource(R.drawable.signature_search),
                             contentDescription = stringResource(R.string.acc_search)
                         )
                     },
@@ -114,7 +114,7 @@ fun ServerSelectListDialog(
                         if (searchQuery.isNotEmpty()) {
                             IconButton(onClick = { search = TextFieldValue() }) {
                                 Icon(
-                                    painter = painterResource(android.R.drawable.ic_menu_close_clear_cancel),
+                                    painter = painterResource(R.drawable.signature_close),
                                     contentDescription = null
                                 )
                             }

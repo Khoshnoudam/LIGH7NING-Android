@@ -105,13 +105,13 @@ fun AboutScreen(
                 onClick = onTranslatorsClick
             )
             SettingsMenuItem(
-                icon = painterResource(R.drawable.ic_feedback_24dp),
+                icon = painterResource(R.drawable.signature_chat),
                 title = stringResource(R.string.title_pref_feedback),
                 onClick = { viewModel.openIssuesUrl(context) }
             )
             // PattNG: the Telegram channel is in the main drawer, in the place of upstream's Promotion.
             SettingsMenuItem(
-                icon = painterResource(R.drawable.ic_privacy_24dp),
+                icon = painterResource(R.drawable.signature_privacy),
                 title = stringResource(R.string.title_privacy_policy),
                 onClick = { viewModel.openPrivacyPolicyUrl(context) }
             )

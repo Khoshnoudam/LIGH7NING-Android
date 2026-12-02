@@ -154,14 +154,14 @@ fun RoutingSettingScreen(
                 actions = {
                     IconButton(onClick = onAddRule) {
                         Icon(
-                            painterResource(R.drawable.ic_add_24dp),
+                            painterResource(R.drawable.signature_plus),
                             contentDescription = stringResource(R.string.acc_add_rule)
                         )
                     }
                     Box {
                         IconButton(onClick = { showMenu = true }) {
                             Icon(
-                                painterResource(R.drawable.ic_more_vert_24dp),
+                                painterResource(R.drawable.signature_more),
                                 contentDescription = stringResource(R.string.acc_more)
                             )
                         }
@@ -271,7 +271,7 @@ private fun RoutingRulesetItem(
                 if (ruleset.locked == true) {
                     Spacer(modifier = Modifier.width(4.dp))
                     Icon(
-                        painter = painterResource(R.drawable.ic_lock_24dp),
+                        painter = painterResource(R.drawable.signature_lock),
                         contentDescription = stringResource(R.string.acc_locked),
                         modifier = Modifier.size(16.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -305,7 +305,7 @@ private fun RoutingRulesetItem(
         ) {
             IconButton(onClick = onEdit) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_edit_24dp),
+                    painter = painterResource(R.drawable.signature_edit),
                     contentDescription = stringResource(R.string.acc_edit)
                 )
             }

@@ -21,9 +21,9 @@ internal data class StormLatencyScale(val excellent: Long = 80, val good: Long =
 }
 
 internal enum class StormPingGrade(@param:DrawableRes val bars: Int) {
-    Unknown(R.drawable.storm_ping_cyan_0), Failed(R.drawable.storm_ping_red_1),
-    Excellent(R.drawable.storm_ping_green_5), Good(R.drawable.storm_ping_cyan_4),
-    Moderate(R.drawable.storm_ping_gold_3), High(R.drawable.storm_ping_orange_2)
+    Unknown(R.drawable.signature_ping_unknown_0), Failed(R.drawable.signature_ping_failed_1),
+    Excellent(R.drawable.signature_ping_excellent_4), Good(R.drawable.signature_ping_good_3),
+    Moderate(R.drawable.signature_ping_fair_2), High(R.drawable.signature_ping_poor_1)
 }
 
 private val defaultLatencyScale = StormLatencyScale()

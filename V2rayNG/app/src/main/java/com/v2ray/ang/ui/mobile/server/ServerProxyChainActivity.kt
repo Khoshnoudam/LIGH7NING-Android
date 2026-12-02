@@ -177,7 +177,7 @@ fun ProxyChainScreen(
                             onSave(remarks, members)
                         }
                     }) {
-                        Icon(painterResource(R.drawable.ic_fab_check), contentDescription = stringResource(R.string.acc_save))
+                        Icon(painterResource(R.drawable.signature_check), contentDescription = stringResource(R.string.acc_save))
                     }
                 }
             )
@@ -192,7 +192,7 @@ fun ProxyChainScreen(
                     .offset(y = -20.dp)
                     .navigationBarsPadding()
             ) {
-                Icon(painterResource(R.drawable.ic_add_24dp), contentDescription = stringResource(R.string.acc_add_member))
+                Icon(painterResource(R.drawable.signature_plus), contentDescription = stringResource(R.string.acc_add_member))
             }
         }
     ) { innerPadding ->
@@ -247,7 +247,7 @@ fun ProxyChainScreen(
                                     .padding(4.dp)
                             ) {
                                 Icon(
-                                    painter = painterResource(R.drawable.ic_menu_24dp),
+                                    painter = painterResource(R.drawable.signature_more),
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                                 )

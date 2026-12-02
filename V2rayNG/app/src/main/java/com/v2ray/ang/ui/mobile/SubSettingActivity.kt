@@ -169,13 +169,13 @@ fun SubSettingScreen(
                 isLoading = isLoading,
                 actions = {
                     IconButton(onClick = onAddClick) {
-                        Icon(painterResource(R.drawable.ic_add_24dp), contentDescription = stringResource(R.string.acc_add_subscription))
+                        Icon(painterResource(R.drawable.signature_plus), contentDescription = stringResource(R.string.acc_add_subscription))
                     }
                     IconButton(onClick = {
                         pendingUpdateSubId = null
                         showUpdateDialog = true
                     }) {
-                        Icon(painterResource(R.drawable.ic_restore_24dp), contentDescription = stringResource(R.string.acc_update_subscriptions))
+                        Icon(painterResource(R.drawable.signature_refresh), contentDescription = stringResource(R.string.acc_update_subscriptions))
                     }
                 }
             )
@@ -239,7 +239,7 @@ fun SubSettingScreen(
                                                 showUpdateDialog = true
                                             }) {
                                                 Icon(
-                                                    painter = painterResource(R.drawable.ic_refresh_24dp),
+                                                    painter = painterResource(R.drawable.signature_refresh),
                                                     contentDescription = stringResource(R.string.title_sub_update)
                                                 )
                                             }
@@ -254,7 +254,7 @@ fun SubSettingScreen(
                                         }
                                         IconButton(onClick = { onEditSub(subCache.guid) }) {
                                             Icon(
-                                                painter = painterResource(R.drawable.ic_edit_24dp),
+                                                painter = painterResource(R.drawable.signature_edit),
                                                 contentDescription = stringResource(R.string.acc_edit)
                                             )
                                         }

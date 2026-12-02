@@ -63,7 +63,7 @@ fun CollapsiblePreferenceGroupHeader(
             modifier = Modifier.weight(1f)
         )
         Icon(
-            painter = painterResource(R.drawable.ic_expand_more_24dp),
+            painter = painterResource(R.drawable.signature_chevron_down),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.secondary,
             modifier = Modifier

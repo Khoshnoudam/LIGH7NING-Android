@@ -227,5 +227,5 @@ internal fun StormDialArt(clock: State<Float>, warmth: State<Float>, phase: Stor
 
 @Composable
 internal fun StormInsignia(modifier: Modifier = Modifier) {
-    StormAsset(R.drawable.storm_brand_7_gold, modifier)
+    StormAsset(R.drawable.signature_mark_gold, modifier)
 }

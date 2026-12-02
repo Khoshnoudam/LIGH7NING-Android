@@ -50,7 +50,7 @@ internal val StormCountryCodes: Set<String> get() = artwork.keys
 internal fun FlagBadge(code: String, selected: Boolean, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val art = artwork[code]
     Box(modifier.aspectRatio(1f).alpha(if (enabled) 1f else .46f), contentAlignment = Alignment.Center) {
-        if (art == null) StormAsset(R.drawable.storm_ic_globe, Modifier.size(24.dp), tint = StormColors.Cyan)
+        if (art == null) StormAsset(R.drawable.signature_locations, Modifier.size(24.dp), tint = StormColors.Cyan)
         else StormAsset(if (selected && enabled) art.selected else art.default, Modifier.fillMaxSize())
     }
 }

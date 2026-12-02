@@ -17,7 +17,7 @@
     </shortcut>
     <shortcut
         android:enabled="true"
-        android:icon="@drawable/ic_qu_scan_24dp"
+        android:icon="@drawable/signature_qr"
         android:shortcutDisabledMessage="@string/menu_item_import_config_qrcode"
         android:shortcutId="shortcuts_scan"
         android:shortcutLongLabel="@string/menu_item_import_config_qrcode"
@@ -32,7 +32,7 @@
     </shortcut>
     <shortcut
         android:enabled="true"
-        android:icon="@drawable/ic_qu_start_24dp"
+        android:icon="@drawable/signature_connect"
         android:shortcutDisabledMessage="@string/acc_start"
         android:shortcutId="shortcuts_start"
         android:shortcutLongLabel="@string/acc_start"

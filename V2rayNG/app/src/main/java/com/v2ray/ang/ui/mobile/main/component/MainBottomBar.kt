@@ -174,8 +174,8 @@ fun MainBottomBar(
                     else colorFabInactiveLight
                 ) {
                     Icon(
-                        painter = if (isRunning) painterResource(R.drawable.ic_stop_24dp)
-                        else painterResource(R.drawable.ic_play_24dp),
+                        painter = if (isRunning) painterResource(R.drawable.signature_power)
+                        else painterResource(R.drawable.signature_connect),
                         contentDescription = stringResource(
                             if (isRunning) R.string.acc_stop else R.string.acc_start
                         ),

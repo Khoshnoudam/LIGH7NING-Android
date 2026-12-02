@@ -170,7 +170,7 @@ fun MainScreen(
     }
     if (showActivated) {
         MidnightDialog(stringResource(R.string.account_redeem_done), stringResource(R.string.account_redeem_done_body),
-            R.drawable.storm_ic_check, StormColors.Emerald, { showActivated = false }) {
+            R.drawable.signature_success, StormColors.Emerald, { showActivated = false }) {
             MidnightButton(stringResource(android.R.string.ok), { showActivated = false }, primary = true)
         }
     }

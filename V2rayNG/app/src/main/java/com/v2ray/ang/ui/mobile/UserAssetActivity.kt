@@ -224,7 +224,7 @@ internal fun UserAssetScreen(
                 actions = {
                     Box(modifier = Modifier.wrapContentSize(Alignment.TopEnd)) {
                         IconButton(onClick = { showAddMenu = true }) {
-                            Icon(painterResource(R.drawable.ic_add_24dp), contentDescription = stringResource(R.string.acc_add_asset))
+                            Icon(painterResource(R.drawable.signature_plus), contentDescription = stringResource(R.string.acc_add_asset))
                         }
                         DropdownMenu(
                             expanded = showAddMenu,
@@ -244,7 +244,7 @@ internal fun UserAssetScreen(
                         }
                     }
                     IconButton(onClick = onDownloadClick) {
-                        Icon(painterResource(R.drawable.ic_cloud_download_24dp), contentDescription = stringResource(R.string.acc_download_file))
+                        Icon(painterResource(R.drawable.signature_download), contentDescription = stringResource(R.string.acc_download_file))
                     }
                 }
             )
@@ -361,7 +361,7 @@ private fun UserAssetItem(
         if (showEditButton) {
             IconButton(onClick = onEdit) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_edit_24dp),
+                    painter = painterResource(R.drawable.signature_edit),
                     contentDescription = stringResource(R.string.acc_edit),
                     modifier = Modifier.size(24.dp)
                 )

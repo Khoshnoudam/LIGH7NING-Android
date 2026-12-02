@@ -312,7 +312,7 @@ fun ServerCustomConfigScreen(
                         }
                     }) {
                         Icon(
-                            painterResource(R.drawable.ic_fab_check),
+                            painterResource(R.drawable.signature_check),
                             contentDescription = stringResource(R.string.acc_save)
                         )
                     }

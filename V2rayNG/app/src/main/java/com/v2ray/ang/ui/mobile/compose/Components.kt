@@ -94,7 +94,7 @@ fun AppTopBar(
                 } else {
                     IconButton(onClick = if (isSearchActive) onSearchClose else onBackClick) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_arrow_back_24dp),
+                            painter = painterResource(R.drawable.signature_chevron_left),
                             contentDescription = stringResource(R.string.acc_back)
                         )
                     }
@@ -151,7 +151,7 @@ private fun SearchInputField(
         )
         if (query.isNotEmpty()) {
             IconButton(onClick = { onQueryChange("") }) {
-                Icon(painterResource(android.R.drawable.ic_menu_close_clear_cancel), "Clear")
+                Icon(painterResource(R.drawable.signature_close), stringResource(R.string.action_clear))
             }
         }
     }

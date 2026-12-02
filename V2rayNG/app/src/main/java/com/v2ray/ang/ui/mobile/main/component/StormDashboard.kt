@@ -178,8 +178,8 @@ private fun StormHeader(
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-            StormGlassIconButton(R.drawable.storm_ic_settings, stringResource(R.string.title_settings), onSettings)
-            StormGlassIconButton(R.drawable.storm_crown_gold, stringResource(R.string.title_donate), onDonate, premium = true)
+            StormGlassIconButton(R.drawable.signature_settings, stringResource(R.string.title_settings), onSettings)
+            StormGlassIconButton(R.drawable.signature_crown, stringResource(R.string.title_donate), onDonate, premium = true)
         }
     }
 }
@@ -287,19 +287,20 @@ private fun NavigationMark(mark: IconMark, description: String, onClick: (() -> 
             .then(target).semantics { contentDescription = description },
         contentAlignment = Alignment.Center
     ) {
-        StormIcon(mark, StormWhite, Modifier.size(if (selected) 21.dp else 20.dp))
+        StormAsset(if (selected) R.drawable.signature_home_active else mark.resource,
+            Modifier.size(if (selected) 21.dp else 20.dp))
     }
 }
 
 private enum class IconMark(val resource: Int) {
-    Home(R.drawable.storm_ic_home), Gauge(R.drawable.storm_ic_gauge), Globe(R.drawable.storm_ic_globe),
-    Person(R.drawable.storm_ic_account), Shield(R.drawable.storm_ic_shield_x), Lock(R.drawable.storm_ic_lock),
-    Upload(R.drawable.storm_ic_upload), Download(R.drawable.storm_ic_download), Chevron(R.drawable.storm_ic_forward),
+    Home(R.drawable.signature_home), Gauge(R.drawable.signature_speed), Globe(R.drawable.signature_locations),
+    Person(R.drawable.signature_account), Shield(R.drawable.signature_shield_off), Lock(R.drawable.signature_lock),
+    Upload(R.drawable.signature_upload), Download(R.drawable.signature_download), Chevron(R.drawable.signature_chevron_right),
 }
 
 @Composable
 private fun StormIcon(mark: IconMark, color: Color, modifier: Modifier, checked: Boolean = false) {
-    StormAsset(if (checked && mark == IconMark.Shield) R.drawable.storm_ic_shield_check else mark.resource,
+    StormAsset(if (checked && mark == IconMark.Shield) R.drawable.signature_shield_check else mark.resource,
         modifier, tint = color)
 }
 

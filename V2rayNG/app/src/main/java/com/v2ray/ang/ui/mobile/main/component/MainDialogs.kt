@@ -120,7 +120,7 @@ internal fun DonateDialog(onCopy: (String) -> Unit, onOpenAuthor: () -> Unit, on
                         }
                         IconButton(onClick = { onCopy(address) }) {
                             Icon(
-                                painter = painterResource(R.drawable.ic_copy),
+                                painter = painterResource(R.drawable.signature_copy),
                                 contentDescription = stringResource(R.string.acc_copy_address, network)
                             )
                         }

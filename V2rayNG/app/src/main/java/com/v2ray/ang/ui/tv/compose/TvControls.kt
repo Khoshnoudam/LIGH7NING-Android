@@ -161,7 +161,7 @@ internal fun TvTopBarSearchField(
         }
         if (query.isNotEmpty()) {
             TvIconButton(
-                icon = painterResource(android.R.drawable.ic_menu_close_clear_cancel),
+                icon = painterResource(R.drawable.signature_close),
                 label = stringResource(R.string.action_clear),
                 focusRequester = clearFocusRequester,
                 modifier = Modifier.dpadTopBarFocusNavigation(clearFocusRequester, focusOrder, onMoveDown),

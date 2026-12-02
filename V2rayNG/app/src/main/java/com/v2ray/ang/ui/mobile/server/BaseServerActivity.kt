@@ -531,7 +531,7 @@ abstract class BaseServerActivity : BaseComponentActivity() {
                     onBackClick = { finish() },
                     navigationIcon = {
                         IconButton(onClick = ::finish, modifier = focus.target()) {
-                            Icon(painterResource(R.drawable.ic_arrow_back_24dp), stringResource(R.string.acc_back))
+                            Icon(painterResource(R.drawable.signature_chevron_left), stringResource(R.string.acc_back))
                         }
                     },
                     actions = {
@@ -545,7 +545,7 @@ abstract class BaseServerActivity : BaseComponentActivity() {
                         }
                         IconButton(onClick = onSaveClick, modifier = focus.target()) {
                             Icon(
-                                painterResource(R.drawable.ic_fab_check),
+                                painterResource(R.drawable.signature_check),
                                 stringResource(R.string.acc_save)
                             )
                         }

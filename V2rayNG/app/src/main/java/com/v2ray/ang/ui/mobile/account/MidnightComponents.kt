@@ -117,7 +117,7 @@ internal fun AccountNotice(
     val title = if (expired) R.string.account_ended_title else R.string.account_unlock
     MidnightDialog(
         title = stringResource(title), message = stringResource(if (expired) R.string.account_ended_body else R.string.account_unlock_body),
-        icon = R.drawable.storm_ic_lock, accent = StormColors.Champagne, onDismiss = onDismiss,
+        icon = R.drawable.signature_lock, accent = StormColors.Champagne, onDismiss = onDismiss,
     ) {
         MidnightButton(stringResource(if (expired) R.string.account_renew else R.string.account_upgrade), onPlans, primary = true)
         MidnightButton(stringResource(R.string.account_dismiss), onDismiss)
@@ -140,7 +140,7 @@ internal fun MidnightDialog(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Box(Modifier.size(42.dp).midnightGlass(CircleShape, accent), contentAlignment = Alignment.Center) {
-                StormAsset(icon, Modifier.size(24.dp), tint = accent)
+                StormAsset(icon, Modifier.size(24.dp), tint = accent.takeUnless { icon == R.drawable.signature_success })
             }
             Text(title, style = MaterialTheme.typography.titleLarge, color = StormColors.FrostWhite)
             Text(message, style = MaterialTheme.typography.bodyMedium, color = StormColors.Secondary)
@@ -174,10 +174,8 @@ internal fun RedeemCodeField(
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AnimatedContent(presentation.icon, label = "Redemption status") { icon ->
-                if (icon != null) Box(Modifier.size(27.dp).background(accent.copy(alpha = .35f), CircleShape),
-                    contentAlignment = Alignment.Center) {
-                    StormAsset(icon, Modifier.size(17.dp), tint = StormColors.FrostWhite)
-                }
+                if (icon != null) StormAsset(icon, Modifier.size(24.dp),
+                    tint = StormColors.Champagne.takeIf { icon == R.drawable.signature_warning })
             }
             if (status == CodeStatus.VALIDATING) {
                 CircularProgressIndicator(Modifier.size(15.dp), color = StormColors.ElectricIce, strokeWidth = 2.dp)
@@ -230,7 +228,7 @@ internal fun RedeemCodeField(
                             maxLines = 1)
                         content()
                     }
-                    if (text.text.isNotEmpty()) StormGlassIconButton(R.drawable.storm_ic_close,
+                    if (text.text.isNotEmpty()) StormGlassIconButton(R.drawable.signature_close,
                         stringResource(R.string.action_clear), { text.edit { replace(0, length, "") } }, enabled = enabled)
                 }
             },
@@ -241,15 +239,15 @@ internal fun RedeemCodeField(
 private data class CodePresentation(val message: Int? = null, val color: Color? = null, val icon: Int? = null)
 
 private fun statusPresentation(status: CodeStatus): CodePresentation {
-    fun error(message: Int) = CodePresentation(message, StormColors.SoftRed, R.drawable.storm_ic_close)
+    fun error(message: Int) = CodePresentation(message, StormColors.SoftRed, R.drawable.signature_error)
     return when (status) {
         CodeStatus.EMPTY, CodeStatus.INCOMPLETE -> CodePresentation()
         CodeStatus.VALIDATING -> CodePresentation(R.string.account_redeem_checking, StormColors.ElectricIce)
-        CodeStatus.VALID -> CodePresentation(R.string.account_redeem_valid, StormColors.Emerald, R.drawable.storm_ic_check)
-        CodeStatus.ACTIVATED -> CodePresentation(R.string.account_redeem_done, StormColors.Emerald, R.drawable.storm_ic_check)
+        CodeStatus.VALID -> CodePresentation(R.string.account_redeem_valid, StormColors.Emerald, R.drawable.signature_success)
+        CodeStatus.ACTIVATED -> CodePresentation(R.string.account_redeem_done, StormColors.Emerald, R.drawable.signature_success)
         CodeStatus.ACTIVATING -> CodePresentation(R.string.account_redeem_activating, StormColors.ElectricIce)
-        CodeStatus.NETWORK_ERROR -> CodePresentation(R.string.account_redeem_network, StormColors.Champagne, R.drawable.storm_ic_warning)
-        CodeStatus.RATE_LIMITED -> CodePresentation(R.string.account_redeem_rate, StormColors.Champagne, R.drawable.storm_ic_warning)
+        CodeStatus.NETWORK_ERROR -> CodePresentation(R.string.account_redeem_network, StormColors.Champagne, R.drawable.signature_warning)
+        CodeStatus.RATE_LIMITED -> CodePresentation(R.string.account_redeem_rate, StormColors.Champagne, R.drawable.signature_warning)
         CodeStatus.INVALID_FORMAT -> error(R.string.account_redeem_format)
         CodeStatus.INVALID_CODE -> error(R.string.account_redeem_invalid)
         CodeStatus.EXPIRED_CODE -> error(R.string.account_redeem_expired)

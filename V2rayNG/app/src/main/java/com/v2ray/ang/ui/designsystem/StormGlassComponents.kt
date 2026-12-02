@@ -117,7 +117,7 @@ internal fun StormGlassButton(
     enabled: Boolean = true,
     busy: Boolean = false,
     primary: Boolean = true,
-    @DrawableRes icon: Int? = R.drawable.storm_brand_7_gold,
+    @DrawableRes icon: Int? = R.drawable.signature_mark_gold,
     onClick: () -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -160,17 +160,11 @@ internal fun StormGlassIconButton(
     ) {
         val art = Modifier.size(42.dp).graphicsLayer { scaleX = scale; scaleY = scale }
             .alpha(if (enabled || busy) 1f else .50f)
-        if (premium) {
-            val crown = when {
-                pressed -> R.drawable.storm_premium_circle_active
-                else -> R.drawable.storm_premium_circle_default
-            }
-            StormAsset(crown, art, description)
-        } else {
-            Box(art.stormGlass(CircleShape), contentAlignment = Alignment.Center) {
-                if (busy) CircularProgressIndicator(Modifier.size(16.dp), color = StormColors.Cyan, strokeWidth = 2.dp)
-                else StormAsset(icon, Modifier.size(StormDimensions.HeaderIcon), description)
-            }
+        val surface = if (premium && pressed) StormGlassState.Selected else StormGlassState.Default
+        Box(art.stormGlass(CircleShape, surface), contentAlignment = Alignment.Center) {
+            if (busy) CircularProgressIndicator(Modifier.size(16.dp), color = StormColors.Cyan, strokeWidth = 2.dp)
+            else StormAsset(if (premium && pressed) R.drawable.signature_crown_active else icon,
+                Modifier.size(StormDimensions.HeaderIcon), description)
         }
     }
 }
@@ -230,13 +224,13 @@ internal fun StormGlassSearchBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                StormAsset(R.drawable.storm_ic_search, Modifier.size(22.dp))
+                StormAsset(R.drawable.signature_search, Modifier.size(22.dp))
                 Box(Modifier.weight(1f)) {
                     if (state.text.isEmpty()) Text(placeholder, color = StormColors.Secondary, fontSize = 14.sp)
                     input()
                 }
                 if (state.text.isNotEmpty()) StormGlassIconButton(
-                    R.drawable.storm_ic_close, stringResource(R.string.action_clear),
+                    R.drawable.signature_close, stringResource(R.string.action_clear),
                     onClick = { state.edit { replace(0, length, "") } }, enabled = enabled,
                 )
             }

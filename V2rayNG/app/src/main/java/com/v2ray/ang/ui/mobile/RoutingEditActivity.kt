@@ -229,7 +229,7 @@ fun RoutingEditScreen(
                         }
                     }) {
                         Icon(
-                            painterResource(R.drawable.ic_fab_check),
+                            painterResource(R.drawable.signature_check),
                             contentDescription = stringResource(R.string.acc_save)
                         )
                     }
@@ -345,7 +345,7 @@ fun RoutingEditScreen(
                 )
                 IconButton(onClick = { showOutboundDialog = true }) {
                     Icon(
-                        painterResource(R.drawable.ic_search_24dp),
+                        painterResource(R.drawable.signature_search),
                         contentDescription = stringResource(R.string.title_file_chooser)
                     )
                 }

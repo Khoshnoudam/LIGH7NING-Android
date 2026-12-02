@@ -120,11 +120,11 @@ internal fun AccountScreen(
                 Modifier.fillMaxWidth().padding(top = 5.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                StormGlassIconButton(R.drawable.storm_ic_back, stringResource(R.string.acc_back), onBack, enabled = !busy)
+                StormGlassIconButton(R.drawable.signature_chevron_left, stringResource(R.string.acc_back), onBack, enabled = !busy)
                 Text(stringResource(page.title), color = StormColors.FrostWhite,
                     style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                 if (page in setOf(AccountPage.OVERVIEW, AccountPage.MANAGE, AccountPage.DEVICES)) {
-                    StormGlassIconButton(R.drawable.storm_ic_refresh, stringResource(R.string.account_refresh),
+                    StormGlassIconButton(R.drawable.signature_refresh, stringResource(R.string.account_refresh),
                         model::refreshAccess, busy = state.entitlement.status == AccessStatus.CHECKING)
                 }
             }
@@ -136,17 +136,17 @@ internal fun AccountScreen(
                         AccountPage.OVERVIEW -> {
                             profile?.let { ProfileCard(it) { onPage(AccountPage.EDIT) } }
                             SubscriptionCard(state.entitlement) { onPage(AccountPage.MANAGE) }
-                            AccountTile(R.string.account_manage, R.drawable.storm_ic_settings) { onPage(AccountPage.MANAGE) }
-                            AccountTile(R.string.account_redeem_title, R.drawable.storm_ic_bolt) {
+                            AccountTile(R.string.account_manage, R.drawable.signature_plan) { onPage(AccountPage.MANAGE) }
+                            AccountTile(R.string.account_redeem_title, R.drawable.signature_redeem) {
                                 model.begin(RedemptionKind.SUBSCRIPTION)
                                 onPage(AccountPage.REDEEM)
                             }
-                            AccountTile(R.string.account_devices, R.drawable.storm_ic_server) { onPage(AccountPage.DEVICES) }
-                            AccountTile(R.string.account_free_trial, R.drawable.storm_ic_timer) {
+                            AccountTile(R.string.account_devices, R.drawable.signature_devices) { onPage(AccountPage.DEVICES) }
+                            AccountTile(R.string.account_free_trial, R.drawable.signature_gift) {
                                 model.begin(RedemptionKind.TRIAL)
                                 onPage(AccountPage.TRIAL)
                             }
-                            AccountTile(R.string.account_support, R.drawable.storm_ic_info) { onPage(AccountPage.SUPPORT) }
+                            AccountTile(R.string.account_support, R.drawable.signature_support) { onPage(AccountPage.SUPPORT) }
                         }
                         AccountPage.EDIT -> profile?.let {
                             ProfileEditor(it, profileError, model) { onPage(AccountPage.OVERVIEW) }
@@ -185,7 +185,7 @@ internal fun AccountScreen(
 private fun DemoLabel() {
     Row(Modifier.fillMaxWidth().midnightGlass(accent = StormColors.ElectricIce).padding(10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        StormAsset(R.drawable.storm_ic_info, Modifier.size(19.dp), tint = StormColors.ElectricIce)
+        StormAsset(R.drawable.signature_info, Modifier.size(19.dp), tint = StormColors.ElectricIce)
         Text(stringResource(R.string.account_demo), style = MaterialTheme.typography.labelMedium,
             color = StormColors.ElectricIce)
     }
@@ -203,13 +203,17 @@ private fun ProfileCard(profile: AccountProfile, edit: () -> Unit) {
                 textDirection = TextDirection.Ltr,
             ))
         }
-        StormGlassIconButton(R.drawable.storm_ic_settings, stringResource(R.string.account_edit_profile), edit)
+        StormGlassIconButton(R.drawable.signature_edit, stringResource(R.string.account_edit_profile), edit)
     }
 }
 
 @Composable
 private fun ProfileAvatar(profile: AccountProfile, modifier: Modifier) {
-    val asset = if (profile.avatarStyle == 0) R.drawable.storm_ic_account else R.drawable.storm_brand_7_gold
+    val asset = when (profile.avatarStyle) {
+        1 -> R.drawable.signature_mark_cyan
+        2 -> R.drawable.signature_mark_gold
+        else -> R.drawable.signature_account
+    }
     val accent = when (profile.avatarStyle) {
         1 -> StormColors.ElectricIce
         2 -> StormColors.Champagne
@@ -301,8 +305,12 @@ private fun SubscriptionCard(entitlement: Entitlement, details: Boolean = false,
             if (entitlement.status == AccessStatus.CHECKING) {
                 CircularProgressIndicator(Modifier.size(13.dp), color = tone, strokeWidth = 2.dp)
             } else {
-                StormAsset(if (entitlement.allowed) R.drawable.storm_ic_check else R.drawable.storm_ic_info,
-                    Modifier.size(14.dp), tint = tone)
+                val statusIcon = when {
+                    tone == StormColors.SoftRed -> R.drawable.signature_error
+                    entitlement.allowed -> R.drawable.signature_success
+                    else -> R.drawable.signature_info
+                }
+                StormAsset(statusIcon, Modifier.size(16.dp), tint = tone.takeIf { statusIcon == R.drawable.signature_info })
             }
             Text(stringResource(badge), color = tone, style = MaterialTheme.typography.labelLarge)
         }
@@ -432,7 +440,7 @@ private fun TrialCard(state: AccountState) {
     val trial = state.plans.firstOrNull { it.trial }
     Column(Modifier.fillMaxWidth().midnightGlass(accent = StormColors.ElectricIce).padding(15.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        StormAsset(R.drawable.storm_ic_timer, Modifier.size(31.dp), tint = StormColors.ElectricIce)
+        StormAsset(R.drawable.signature_clock, Modifier.size(31.dp), tint = StormColors.ElectricIce)
         Text(stringResource(R.string.account_free_trial), style = MaterialTheme.typography.titleMedium,
             color = StormColors.FrostWhite)
         SupportingText(stringResource(R.string.account_trial_intro))
@@ -461,7 +469,7 @@ private fun DeviceCard(device: RegisteredDevice) {
     Column(Modifier.fillMaxWidth().midnightGlass(accent = if (device.current) StormColors.ElectricIce
         else StormColors.Border).padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            StormAsset(R.drawable.storm_ic_server, Modifier.size(25.dp), tint = StormColors.ElectricIce)
+            StormAsset(R.drawable.signature_devices, Modifier.size(25.dp), tint = StormColors.ElectricIce)
             Text(device.name, color = StormColors.FrostWhite, style = MaterialTheme.typography.titleMedium)
         }
         SupportingText(device.platform)
@@ -480,7 +488,7 @@ private fun AccountTile(label: Int, icon: Int, onClick: () -> Unit) {
         StormAsset(icon, Modifier.size(23.dp), tint = StormColors.ElectricIce)
         Text(stringResource(label), color = StormColors.FrostWhite, style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.weight(1f))
-        StormAsset(R.drawable.storm_ic_forward, Modifier.size(18.dp), tint = StormColors.Secondary)
+        StormAsset(R.drawable.signature_chevron_right, Modifier.size(18.dp), tint = StormColors.Secondary)
     }
 }
 

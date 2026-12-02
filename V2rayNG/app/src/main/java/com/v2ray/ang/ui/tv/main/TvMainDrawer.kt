@@ -164,7 +164,7 @@ private fun NavigationDrawerScope.TvMainDrawerContent(
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                         val isDarkTheme = LocalDarkTheme.current
                         Image(
-                            painter = painterResource(R.mipmap.ic_launcher_foreground),
+                            painter = painterResource(R.drawable.signature_mark_gold),
                             contentDescription = null,
                             modifier = Modifier.size(36.dp),
                             colorFilter = if (isDarkTheme) ColorFilter.tint(Color.White, BlendMode.SrcIn) else null
@@ -178,7 +178,7 @@ private fun NavigationDrawerScope.TvMainDrawerContent(
             } else {
                 Box(modifier = Modifier.width(64.dp).height(48.dp), contentAlignment = Alignment.Center) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_menu_24dp),
+                        painter = painterResource(R.drawable.signature_more),
                         contentDescription = null,
                         modifier = Modifier.size(24.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant

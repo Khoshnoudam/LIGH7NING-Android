@@ -159,7 +159,7 @@ private fun PresetField(
             trailingIcon = {
                 IconButton(onClick = { expanded = !expanded }, enabled = enabled) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_expand_more_24dp),
+                        painter = painterResource(R.drawable.signature_chevron_down),
                         contentDescription = stringResource(R.string.acc_choose_preset, setting),
                         modifier = Modifier.rotate(if (expanded) 180f else 0f)
                     )

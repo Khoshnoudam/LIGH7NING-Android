@@ -4,6 +4,7 @@
     <string name="storm_gallery_components">Components</string>
     <string name="storm_gallery_flags">Flags</string>
     <string name="storm_gallery_icons">Icons</string>
+    <string name="signature_gallery_title" translatable="false">Signature V3</string>
     <string name="storm_gallery_cities">City detail</string>
     <string name="storm_gallery_disabled">Disabled</string>
     <string name="storm_gallery_example_city">Hesse</string>
