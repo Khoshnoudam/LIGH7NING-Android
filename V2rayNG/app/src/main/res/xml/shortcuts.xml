@@ -2,7 +2,7 @@
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut
         android:enabled="true"
-        android:icon="@drawable/ic_qu_switch_24dp"
+        android:icon="@drawable/signature_shortcut_switch"
         android:shortcutDisabledMessage="@string/app_widget_name"
         android:shortcutId="shortcuts_switch"
         android:shortcutLongLabel="@string/app_widget_name"
@@ -16,7 +16,7 @@
     </shortcut>
     <shortcut
         android:enabled="true"
-        android:icon="@drawable/signature_qr"
+        android:icon="@drawable/signature_shortcut_scan"
         android:shortcutDisabledMessage="@string/menu_item_import_config_qrcode"
         android:shortcutId="shortcuts_scan"
         android:shortcutLongLabel="@string/menu_item_import_config_qrcode"
@@ -30,7 +30,7 @@
     </shortcut>
     <shortcut
         android:enabled="true"
-        android:icon="@drawable/signature_connect"
+        android:icon="@drawable/signature_shortcut_start"
         android:shortcutDisabledMessage="@string/acc_start"
         android:shortcutId="shortcuts_start"
         android:shortcutLongLabel="@string/acc_start"
@@ -44,7 +44,7 @@
     </shortcut>
     <shortcut
         android:enabled="true"
-        android:icon="@drawable/ic_qu_stop_24dp"
+        android:icon="@drawable/signature_shortcut_stop"
         android:shortcutDisabledMessage="@string/acc_stop"
         android:shortcutId="shortcuts_stop"
         android:shortcutLongLabel="@string/acc_stop"
