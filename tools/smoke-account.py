@@ -191,11 +191,28 @@ def verify_persian_and_code_editing():
     print("Persian code entry retained LTR groups, verified a middle deletion, and capped ordinary typing at 16.", flush=True)
 
 
+def connect_for_notification():
+    tap(description("My Account"))
+    tap(label("Redeem Code"))
+    tap(label("Test subscription code"))
+    label("Valid code")
+    activate()
+    tap(description("Select location"))
+    label("All (27)")
+    tap(label("United States"))
+    tap(label(profile))
+    tap(description("Start service"))
+    tap(find("resource-id", "android:id/button1", 25))
+
+
 if __name__ == "__main__":
     signature = os.environ.get("STORM_SIGNATURE_TEST") == "1"
     if signature:
         signature_checks = runpy.run_path(str(Path(__file__).with_name("smoke-signature.py")))
-    if os.environ.get("STORM_LAYOUT_TEST") == "1":
+    if signature and os.environ.get("STORM_SIGNATURE_NOTIFICATION_ONLY") == "1":
+        connect_for_notification()
+        signature_checks["verify_signature_notification"](reconnect=False)
+    elif os.environ.get("STORM_LAYOUT_TEST") == "1":
         if signature:
             signature_checks["verify_native_masks"]()
         verify_persian_and_code_editing()

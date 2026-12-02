@@ -67,21 +67,28 @@ def verify_native_masks():
         shell("am", "start", "-n", activity)
 
 
-def verify_signature_notification():
-    tap(find("content-desc", "Back", 20))
-    tap(find("content-desc", "Start service", 20))
+def verify_signature_notification(reconnect=True):
+    if reconnect:
+        tap(find("content-desc", "Back", 20))
+        tap(find("content-desc", "Start service", 20))
     find("text", "Disconnect", 55)
     icon = os.environ["STORM_SIGNATURE_ICON"]
     assert f"pkg={package} id={icon}" in shell("dumpsys", "notification"), "VPN notification did not use the Signature icon"
 
+    # Android 10's UiModeManager declines changes until the emulator user is provisioned.
+    if shell("settings", "get", "secure", "user_setup_complete").strip() != "1":
+        shell("settings", "put", "secure", "user_setup_complete", "1")
+        time.sleep(.5)
     try:
         for mode, name in (("no", "light"), ("yes", "dark")):
             shell("cmd", "uimode", "night", mode)
             deadline = time.monotonic() + 12
-            while f"Night mode: {mode}" not in shell("cmd", "uimode", "night"):
+            actual = shell("cmd", "uimode", "night").strip()
+            while f"Night mode: {mode}" not in actual:
                 if time.monotonic() > deadline:
-                    raise RuntimeError("System did not switch to " + name)
+                    raise RuntimeError(f"System did not switch to {name}, reported {actual}")
                 time.sleep(.4)
+                actual = shell("cmd", "uimode", "night").strip()
             shell("cmd", "statusbar", "expand-notifications")
             notification = find("text", profile, 22)
             assert notification.get("package") == "com.android.systemui", "Expected the system notification shade"

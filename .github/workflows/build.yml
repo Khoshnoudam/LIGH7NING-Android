@@ -30,6 +30,11 @@ on:
         required: false
         type: boolean
         default: false
+      signature_notification_review:
+        description: Verify the live Signature VPN notification in light and dark mode
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -140,6 +145,7 @@ jobs:
           STORM_ACCOUNT_TEST: ${{ contains(fromJSON('["feature/account-subscriptions","feature/signature-v3"]'), github.ref_name) && '1' || '0' }}
           STORM_ACCOUNT_NEW_CODES: ${{ github.ref_name == 'feature/signature-v3' && '1' || '0' }}
           STORM_LAYOUT_TEST: ${{ inputs.layout_review && '1' || '0' }}
+          STORM_SIGNATURE_NOTIFICATION_ONLY: ${{ inputs.signature_notification_review && '1' || '0' }}
         run: bash tools/smoke-pattng.sh dist/LIGH7NING_*_universal.apk
       - uses: actions/upload-artifact@v7
         if: always()
