@@ -46,7 +46,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.v2ray.ang.R
+import com.v2ray.ang.dto.DashboardTraffic
 import com.v2ray.ang.handler.CatalogLocation
+import com.v2ray.ang.ui.mobile.compose.AppTheme
+import com.v2ray.ang.ui.mobile.main.component.StormDashboard
+import com.v2ray.ang.ui.mobile.main.component.StormPhase
 import com.v2ray.ang.ui.mobile.main.component.LocationPicker
 import com.v2ray.ang.ui.mobile.main.component.LocationRow
 import com.v2ray.ang.ui.mobile.main.component.StormNavigation
@@ -58,7 +62,26 @@ class StormGlassGalleryActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val systemBars = SystemBarStyle.dark(StormColors.Background.toArgb())
         enableEdgeToEdge(statusBarStyle = systemBars, navigationBarStyle = systemBars)
-        setContent { GalleryTheme { StormGallery() } }
+        val previewPhase = StormPhase.entries.firstOrNull { it.name == intent.getStringExtra("design-preview-phase") }
+        setContent {
+            if (previewPhase == null) GalleryTheme { StormGallery() }
+            else AppTheme { ConnectionDesignPreview(previewPhase) }
+        }
+    }
+}
+
+@Composable
+private fun ConnectionDesignPreview(phase: StormPhase) {
+    Box(Modifier.fillMaxSize()) {
+        StormDashboard(
+            phase = phase, profile = null, ping = null, traffic = DashboardTraffic(),
+            connectedAt = null, isRunning = false, onToggle = {}, onProfiles = {}, onSettings = {},
+            onSubscription = {}, onInsights = {}, onAbout = {},
+        )
+        Text(stringResource(R.string.signature_design_preview), color = signatureAppearance.text,
+            style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = 2.dp)
+                .background(signatureAppearance.surface).padding(horizontal = 5.dp))
     }
 }
 

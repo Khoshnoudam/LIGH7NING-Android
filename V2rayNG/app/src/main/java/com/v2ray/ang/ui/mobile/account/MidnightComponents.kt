@@ -63,21 +63,26 @@ import com.v2ray.ang.account.Entitlement
 import com.v2ray.ang.account.RedeemFormat
 import com.v2ray.ang.ui.designsystem.StormAsset
 import com.v2ray.ang.ui.designsystem.StormColors
+import com.v2ray.ang.ui.designsystem.signatureAppearance
 import com.v2ray.ang.ui.designsystem.StormDimensions
 import com.v2ray.ang.ui.designsystem.StormGlassIconButton
 import com.v2ray.ang.ui.designsystem.StormMotion
 import com.v2ray.ang.ui.designsystem.rememberStormPressScale
 import kotlinx.coroutines.channels.Channel
 
+@Composable
 internal fun Modifier.midnightGlass(
     shape: Shape = RoundedCornerShape(StormDimensions.Radius),
-    accent: Color = StormColors.Border,
-): Modifier =
-    clip(shape)
+    accent: Color = signatureAppearance.border,
+): Modifier {
+    val appearance = signatureAppearance
+    if (!appearance.isOriginal) return clip(shape).background(appearance.surface).border(1.dp, accent, shape)
+    return clip(shape)
         .background(Brush.verticalGradient(listOf(
-            StormColors.GlassHighlight.copy(alpha = .52f), StormColors.MidnightGlass, StormColors.Midnight,
+            StormColors.GlassHighlight.copy(alpha = .52f), StormColors.MidnightGlass, signatureAppearance.surface,
         )))
         .border(1.dp, Brush.verticalGradient(listOf(accent, accent.copy(alpha = .45f), accent)), shape)
+}
 
 @Composable
 internal fun MidnightButton(
@@ -90,7 +95,7 @@ internal fun MidnightButton(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val scale by rememberStormPressScale(interaction)
-    val tint = if (primary && enabled) StormColors.Champagne else StormColors.Border
+    val tint = if (primary && enabled) signatureAppearance.accent else signatureAppearance.border
     Row(
         modifier.fillMaxWidth().heightIn(min = StormDimensions.Touch)
             .graphicsLayer { scaleX = scale; scaleY = scale }
@@ -101,9 +106,9 @@ internal fun MidnightButton(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {
-        if (busy) CircularProgressIndicator(Modifier.size(18.dp), color = StormColors.Champagne, strokeWidth = 2.dp)
+        if (busy) CircularProgressIndicator(Modifier.size(18.dp), color = signatureAppearance.accent, strokeWidth = 2.dp)
         Text(label, style = MaterialTheme.typography.labelLarge,
-            color = StormColors.FrostWhite, fontWeight = FontWeight.SemiBold)
+            color = signatureAppearance.text, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -117,7 +122,7 @@ internal fun AccountNotice(
     val title = if (expired) R.string.account_ended_title else R.string.account_unlock
     MidnightDialog(
         title = stringResource(title), message = stringResource(if (expired) R.string.account_ended_body else R.string.account_unlock_body),
-        icon = R.drawable.signature_lock, accent = StormColors.Champagne, onDismiss = onDismiss,
+        icon = R.drawable.signature_lock, accent = signatureAppearance.accent, onDismiss = onDismiss,
     ) {
         MidnightButton(stringResource(if (expired) R.string.account_renew else R.string.account_upgrade), onPlans, primary = true)
         MidnightButton(stringResource(R.string.account_dismiss), onDismiss)
@@ -135,15 +140,15 @@ internal fun MidnightDialog(
 ) {
     Dialog(onDismissRequest = onDismiss) {
         Column(
-            Modifier.fillMaxWidth().background(StormColors.Midnight, RoundedCornerShape(StormDimensions.CardRadius))
+            Modifier.fillMaxWidth().background(signatureAppearance.surface, RoundedCornerShape(StormDimensions.CardRadius))
                 .midnightGlass(RoundedCornerShape(StormDimensions.CardRadius), accent).padding(19.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Box(Modifier.size(42.dp).midnightGlass(CircleShape, accent), contentAlignment = Alignment.Center) {
                 StormAsset(icon, Modifier.size(24.dp), tint = accent.takeUnless { icon == R.drawable.signature_success })
             }
-            Text(title, style = MaterialTheme.typography.titleLarge, color = StormColors.FrostWhite)
-            Text(message, style = MaterialTheme.typography.bodyMedium, color = StormColors.Secondary)
+            Text(title, style = MaterialTheme.typography.titleLarge, color = signatureAppearance.text)
+            Text(message, style = MaterialTheme.typography.bodyMedium, color = signatureAppearance.muted)
             actions()
         }
     }
@@ -168,21 +173,21 @@ internal fun RedeemCodeField(
     val focused by interaction.collectIsFocusedAsState()
     val presentation = statusPresentation(status)
     val accent by animateColorAsState(
-        presentation.color ?: if (focused) StormColors.ElectricIce else StormColors.Border,
+        presentation.color ?: if (focused) signatureAppearance.secondary else signatureAppearance.border,
         tween(StormMotion.ValidationMillis), label = "Redemption feedback",
     )
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AnimatedContent(presentation.icon, label = "Redemption status") { icon ->
                 if (icon != null) StormAsset(icon, Modifier.size(24.dp),
-                    tint = StormColors.Champagne.takeIf { icon == R.drawable.signature_warning })
+                    tint = signatureAppearance.accent.takeIf { icon == R.drawable.signature_warning })
             }
             if (status == CodeStatus.VALIDATING) {
-                CircularProgressIndicator(Modifier.size(15.dp), color = StormColors.ElectricIce, strokeWidth = 2.dp)
+                CircularProgressIndicator(Modifier.size(15.dp), color = signatureAppearance.secondary, strokeWidth = 2.dp)
             }
             val label = presentation.message ?: R.string.account_redeem_label
             Text(stringResource(label), style = MaterialTheme.typography.labelLarge,
-                color = presentation.color ?: StormColors.Secondary)
+                color = presentation.color ?: signatureAppearance.muted)
         }
         val description = stringResource(R.string.account_redeem_label)
         BasicTextField(
@@ -190,12 +195,12 @@ internal fun RedeemCodeField(
             interactionSource = interaction,
             modifier = Modifier.fillMaxWidth().semantics { contentDescription = description },
             textStyle = MaterialTheme.typography.bodyLarge.copy(
-                color = StormColors.FrostWhite, fontSize = 16.sp, fontFamily = FontFamily.Monospace,
+                color = signatureAppearance.text, fontSize = 16.sp, fontFamily = FontFamily.Monospace,
                 textDirection = TextDirection.Ltr, fontWeight = FontWeight.SemiBold,
             ),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters,
                 autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Done),
-            cursorBrush = SolidColor(StormColors.ElectricIce),
+            cursorBrush = SolidColor(signatureAppearance.secondary),
             inputTransformation = remember(mistakes) {
                 InputTransformation {
                     val typed = asCharSequence().toString()
@@ -217,7 +222,7 @@ internal fun RedeemCodeField(
             decorator = { content ->
                 val fieldShape = RoundedCornerShape(StormDimensions.Radius)
                 Row(Modifier.fillMaxWidth().heightIn(min = 62.dp)
-                    .shadow(if (presentation.icon == null) 0.dp else 4.dp, fieldShape,
+                    .shadow(if (presentation.icon == null || !signatureAppearance.isOriginal) 0.dp else 4.dp, fieldShape,
                         clip = false, ambientColor = accent, spotColor = accent)
                     .midnightGlass(fieldShape, accent)
                     .padding(start = 14.dp, end = if (text.text.isEmpty()) 14.dp else 3.dp),
@@ -238,16 +243,18 @@ internal fun RedeemCodeField(
 
 private data class CodePresentation(val message: Int? = null, val color: Color? = null, val icon: Int? = null)
 
+@Composable
 private fun statusPresentation(status: CodeStatus): CodePresentation {
-    fun error(message: Int) = CodePresentation(message, StormColors.SoftRed, R.drawable.signature_error)
+    val appearance = signatureAppearance
+    fun error(message: Int) = CodePresentation(message, appearance.error, R.drawable.signature_error)
     return when (status) {
         CodeStatus.EMPTY, CodeStatus.INCOMPLETE -> CodePresentation()
-        CodeStatus.VALIDATING -> CodePresentation(R.string.account_redeem_checking, StormColors.ElectricIce)
-        CodeStatus.VALID -> CodePresentation(R.string.account_redeem_valid, StormColors.Emerald, R.drawable.signature_success)
-        CodeStatus.ACTIVATED -> CodePresentation(R.string.account_redeem_done, StormColors.Emerald, R.drawable.signature_success)
-        CodeStatus.ACTIVATING -> CodePresentation(R.string.account_redeem_activating, StormColors.ElectricIce)
-        CodeStatus.NETWORK_ERROR -> CodePresentation(R.string.account_redeem_network, StormColors.Champagne, R.drawable.signature_warning)
-        CodeStatus.RATE_LIMITED -> CodePresentation(R.string.account_redeem_rate, StormColors.Champagne, R.drawable.signature_warning)
+        CodeStatus.VALIDATING -> CodePresentation(R.string.account_redeem_checking, signatureAppearance.secondary)
+        CodeStatus.VALID -> CodePresentation(R.string.account_redeem_valid, signatureAppearance.success, R.drawable.signature_success)
+        CodeStatus.ACTIVATED -> CodePresentation(R.string.account_redeem_done, signatureAppearance.success, R.drawable.signature_success)
+        CodeStatus.ACTIVATING -> CodePresentation(R.string.account_redeem_activating, signatureAppearance.secondary)
+        CodeStatus.NETWORK_ERROR -> CodePresentation(R.string.account_redeem_network, signatureAppearance.accent, R.drawable.signature_warning)
+        CodeStatus.RATE_LIMITED -> CodePresentation(R.string.account_redeem_rate, signatureAppearance.accent, R.drawable.signature_warning)
         CodeStatus.INVALID_FORMAT -> error(R.string.account_redeem_format)
         CodeStatus.INVALID_CODE -> error(R.string.account_redeem_invalid)
         CodeStatus.EXPIRED_CODE -> error(R.string.account_redeem_expired)

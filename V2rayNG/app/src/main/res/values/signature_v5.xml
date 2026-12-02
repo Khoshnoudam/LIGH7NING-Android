@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="signature_appearance">Appearance</string>
+    <string name="signature_original">Original</string>
+    <string name="signature_minimal">Minimal</string>
+    <string name="signature_minimal_dark">Minimal Dark</string>
+    <string name="signature_minimal_light">Minimal Light</string>
+    <string name="signature_minimal_subtitle">Dark and light styles</string>
+    <string name="signature_language">App Language</string>
+    <string name="signature_first_language">Choose your language · زبان خود را انتخاب کنید</string>
+    <string name="signature_battery">Battery Optimization</string>
+    <string name="signature_battery_brief">Manage battery access in Android</string>
+    <string name="signature_battery_details">Allowing unrestricted battery use may help keep the VPN active in the background. It can also increase battery use.</string>
+    <string name="signature_battery_open">Open battery settings</string>
+    <string name="signature_battery_unrestricted">This app is exempt from standard Android battery optimization.</string>
+    <string name="signature_battery_optimized">Standard Android battery optimization is active for this app.</string>
+    <string name="signature_battery_fallback">In Android Settings, open Apps, select LIGH7NING, then look for Battery usage. The available controls depend on the device.</string>
+    <string name="signature_design_preview">Design preview · VPN inactive</string>
+    <string name="signature_name_fa" translatable="false">فارسی</string>
+    <string name="signature_name_en" translatable="false">English</string>
+    <string name="signature_name_zh" translatable="false">简体中文</string>
+    <string name="signature_name_ru" translatable="false">Русский</string>
+    <string name="signature_name_es" translatable="false">Español</string>
+</resources>

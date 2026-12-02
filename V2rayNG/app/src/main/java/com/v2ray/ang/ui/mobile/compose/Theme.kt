@@ -1,14 +1,11 @@
 package com.v2ray.ang.ui.mobile.compose
 
 import android.app.Activity
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -18,10 +15,12 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import com.v2ray.ang.AppConfig
+import com.v2ray.ang.ui.designsystem.LocalSignatureAppearance
+import com.v2ray.ang.ui.designsystem.SignatureAppearance
+import com.v2ray.ang.ui.designsystem.SignatureAppearanceSettings
 import com.v2ray.ang.ui.designsystem.StormColors
 import com.v2ray.ang.ui.designsystem.stormTypography
 import com.v2ray.ang.handler.AppNotificationManager
@@ -127,31 +126,40 @@ val LocalDarkTheme = compositionLocalOf { false }
 
 @Composable
 fun AppTheme(
-    darkTheme: Boolean = resolveDarkTheme(),
+    darkTheme: Boolean? = null,
     content: @Composable () -> Unit
 ) {
-    val dynamicColor by ThemeManager.dynamicColorEnabled.collectAsState()
-    val context = LocalContext.current
-    val base = if (darkTheme) DarkColor else LightColor
-    val colorScheme = if (dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        val system = if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        base.copy(tertiary = system.tertiary, onTertiary = system.onTertiary,
-            tertiaryContainer = system.tertiaryContainer, onTertiaryContainer = system.onTertiaryContainer)
-    } else base
+    val appearance by SignatureAppearanceSettings.state.collectAsState()
+    val dark = darkTheme ?: !appearance.isLight
+    val base = if (dark) DarkColor else LightColor
+    val colorScheme = if (appearance == SignatureAppearance.ORIGINAL) base else base.copy(
+        primary = appearance.accent, onPrimary = appearance.surface,
+        primaryContainer = appearance.gradient[1], onPrimaryContainer = appearance.text,
+        secondary = appearance.secondary, onSecondary = appearance.surface,
+        secondaryContainer = appearance.gradient[1], onSecondaryContainer = appearance.text,
+        background = appearance.gradient.first(), onBackground = appearance.text,
+        surface = appearance.surface, onSurface = appearance.text,
+        surfaceVariant = appearance.gradient[1], onSurfaceVariant = appearance.muted,
+        surfaceContainerLow = appearance.surface, surfaceContainer = appearance.surface,
+        surfaceContainerHigh = appearance.surface, surfaceContainerHighest = appearance.surface,
+        outline = appearance.border, outlineVariant = appearance.border, surfaceTint = appearance.accent,
+        error = appearance.error,
+    )
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
             val activity = view.context as? Activity ?: return@SideEffect
             val window = activity.window
             WindowCompat.getInsetsController(window, view).apply {
-                isAppearanceLightStatusBars = !darkTheme
-                isAppearanceLightNavigationBars = !darkTheme
+                isAppearanceLightStatusBars = !dark
+                isAppearanceLightNavigationBars = !dark
             }
         }
     }
 
     CompositionLocalProvider(
-        LocalDarkTheme provides darkTheme,
+        LocalDarkTheme provides dark,
+        LocalSignatureAppearance provides appearance,
         LocalAppNotification provides AppNotificationManager
     ) {
         MaterialTheme(

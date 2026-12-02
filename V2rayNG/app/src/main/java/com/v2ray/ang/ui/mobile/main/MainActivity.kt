@@ -9,6 +9,16 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import com.v2ray.ang.handler.AppLocaleManager
+import com.v2ray.ang.ui.mobile.SignatureFirstLanguage
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -117,7 +127,6 @@ open class MainActivity : HelperBaseComponentActivity() {
             }
         }
 
-        checkAndRequestPermission(PermissionType.POST_NOTIFICATIONS) {}
     }
 
     override fun onStart() {
@@ -135,8 +144,32 @@ open class MainActivity : HelperBaseComponentActivity() {
 
     @Composable
     override fun ScreenContent() {
+        val firstLaunch by produceState<Boolean?>(null) {
+            value = withContext(Dispatchers.IO) {
+                if (AppLocaleManager.hasChosenLanguage()) false
+                else {
+                    val installation = packageManager.getPackageInfo(packageName, 0)
+                    installation.firstInstallTime == installation.lastUpdateTime
+                }
+            }
+        }
+        var confirmed by rememberSaveable { mutableStateOf(false) }
+        var requestedNotifications by rememberSaveable { mutableStateOf(false) }
         BackHandler { moveTaskToBack(false) }
-        MainContent(mainViewModel, ::handleMainAction, ::navigateTo)
+        if (firstLaunch == null) return
+        if (firstLaunch == true && !confirmed) {
+            SignatureFirstLanguage { language ->
+                confirmed = AppLocaleManager.confirmFirstLanguage(language)
+            }
+        } else {
+            LaunchedEffect(Unit) {
+                if (!requestedNotifications) {
+                    requestedNotifications = true
+                    checkAndRequestPermission(PermissionType.POST_NOTIFICATIONS) {}
+                }
+            }
+            MainContent(mainViewModel, ::handleMainAction, ::navigateTo)
+        }
     }
 
     @Composable

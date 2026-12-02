@@ -17,7 +17,7 @@
     <string name="account_avatar_title">عکس پروفایل</string>
     <string name="account_save">ذخیرهٔ پروفایل</string>
     <string name="account_subscription">اشتراک</string>
-    <string name="account_manage">مدیریت اشتراک</string>
+    <string name="account_manage">وضعیت اشتراک</string>
     <string name="account_overview">وضعیت اشتراک</string>
     <string name="account_current_plan">طرح فعلی</string>
     <string name="account_expiry">تاریخ پایان</string>
@@ -37,9 +37,9 @@
     <string name="account_device_off">دسترسی غیرفعال</string>
     <string name="account_no_devices">دستگاه مجازی برای نمایش وجود ندارد.</string>
     <string name="account_plans">طرح‌های اشتراک</string>
-    <string name="account_choose_plan">انتخاب طرح</string>
+    <string name="account_choose_plan">گزینه‌های اشتراک</string>
     <string name="account_plan_code">کد دارم</string>
-    <string name="account_redeem_title">فعال‌سازی با کد</string>
+    <string name="account_redeem_title">فعال‌سازی کد اشتراک</string>
     <string name="account_redeem_label">کد فعال‌سازی</string>
     <string name="account_redeem">فعال‌سازی</string>
     <string name="account_redeem_hint">XXXX-XXXX-XXXX-XXXX</string>

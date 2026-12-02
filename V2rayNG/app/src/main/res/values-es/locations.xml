@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="locations_title">Seleccionar ubicación</string>
+    <string name="locations_choose_country">Elige un país para ver sus ubicaciones</string>
+    <string name="locations_choose_city">Elige una ubicación en %1$s</string>
+    <string name="locations_search">Buscar países…</string>
+    <string name="locations_refresh">Actualizar latencia</string>
+    <string name="locations_fastest">Ubicación más rápida</string>
+    <string name="locations_finding_fastest">Buscando la ubicación más rápida…</string>
+    <string name="locations_all">Todas (%1$d)</string>
+    <string name="locations_recommended">Recomendadas</string>
+    <string name="locations_low_ping">Latencia baja</string>
+    <string name="locations_gateway_ping">Latencia de la puerta de enlace (TCP)</string>
+    <string name="locations_tunnel_ping">Prueba de latencia de la VPN</string>
+    <string name="locations_ping_failed">La ruta no respondió</string>
+    <string name="locations_empty">No hay ubicaciones disponibles.</string>
+    <string name="locations_load_failed">No se pudo cargar la lista de ubicaciones.</string>
+    <string name="locations_no_results">No hay países que coincidan</string>
+    <string name="locations_select_city">Seleccionar %1$s</string>
+    <string name="storm_ping_unknown">— ms</string>
+    <plurals name="locations_count">
+        <item quantity="one">%d ubicación</item>
+        <item quantity="other">%d ubicaciones</item>
+    </plurals>
+    <plurals name="locations_server_count">
+        <item quantity="one">%d servidor</item>
+        <item quantity="other">%d servidores</item>
+    </plurals>
+</resources>

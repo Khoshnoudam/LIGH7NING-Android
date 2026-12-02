@@ -697,7 +697,7 @@
     <string name="aether_core_stopped">Aether কোর চলা বন্ধ হয়ে গেছে</string>
     <string name="aether_core_stopped_no_ech_key">Aether কোর বন্ধ হয়ে গেছে: ECH চালু আছে, কিন্তু কোনো ব্যবহারযোগ্য ECH কী পাওয়া যায়নি। কী ছাড়া সার্ভারের নাম খোলাখুলি পাঠানো হতো।</string>
     <string name="aether_core_stopped_chain_ended">Aether টানেলের ভিতরের Tor বা Psiphon বন্ধ হয়ে গেছে, তাই সংযোগ বন্ধ করা হয়েছে: %1$s</string>
-    <string name="aether_core_connecting">Aether কোর এখনও সংযোগ করছে</string>
+    <string name="aether_core_connecting">সংযোগ হচ্ছে…</string>
     <string name="menu_item_import_config_manually_aether">ম্যানুয়ালি Aether কনফিগ যোগ করুন</string>
     <string name="aether_action_renew_key">নতুন WARP কী নিন…</string>
     <string name="aether_action_renewing_key">নতুন WARP কী নেওয়া হচ্ছে…</string>

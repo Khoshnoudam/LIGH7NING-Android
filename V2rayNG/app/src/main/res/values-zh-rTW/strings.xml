@@ -695,7 +695,7 @@
     <string name="aether_core_stopped">Aether 核心已停止執行</string>
     <string name="aether_core_stopped_no_ech_key">Aether 核心已停止：ECH 已開啟，但找不到可用的 ECH 金鑰。沒有金鑰，伺服器名稱就會以明文傳送。</string>
     <string name="aether_core_stopped_chain_ended">Aether 通道內的 Tor 或 Psiphon 已結束，因此連線已停止：%1$s</string>
-    <string name="aether_core_connecting">Aether 核心仍在連線中</string>
+    <string name="aether_core_connecting">正在連線…</string>
     <string name="menu_item_import_config_manually_aether">手動新增 Aether 設定</string>
     <string name="aether_action_renew_key">取得新的 WARP 金鑰…</string>
     <string name="aether_action_renewing_key">正在取得新的 WARP 金鑰…</string>

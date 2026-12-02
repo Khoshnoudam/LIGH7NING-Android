@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storm_status">Estado de la conexión</string>
+    <string name="storm_off">Sin conexión</string>
+    <string name="storm_connected">Conectado</string>
+    <string name="storm_connecting">Conectando…</string>
+    <string name="storm_connect">Conectar</string>
+    <string name="storm_disconnect">Desconectar</string>
+    <string name="storm_disconnecting">Desconectando…</string>
+    <string name="storm_download">Descarga</string>
+    <string name="storm_upload">Subida</string>
+    <string name="storm_profiles">Perfiles</string>
+    <string name="storm_choose_profile">Elige un perfil</string>
+    <string name="storm_insights">Prueba de latencia</string>
+    <string name="storm_home">Inicio</string>
+</resources>

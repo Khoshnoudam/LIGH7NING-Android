@@ -697,7 +697,7 @@
     <string name="aether_core_stopped">هسته Aether وستاده</string>
     <string name="aether_core_stopped_no_ech_key">هسته Aether وستاده: ECH روشن هئ ولی کلید ECH قابل استفاده‌ای پیدا نبی؛ بی او، نوم سرور بی رمزنگاری فرستاده ابی</string>
     <string name="aether_core_stopped_chain_ended">تور یا سایفون من تونل Aether وستاد، سی همی اتصال وستاده بی: %1$s</string>
-    <string name="aether_core_connecting">هسته Aether هونی وصل ابۊ</string>
+    <string name="aether_core_connecting">در حال اتصال…</string>
     <string name="menu_item_import_config_manually_aether">افزودن دستی کانفیگ Aether</string>
     <string name="aether_action_renew_key">گرفتن کلیدا تازه WARP…</string>
     <string name="aether_action_renewing_key">د حال گرفتن کلیدا تازه WARP…</string>

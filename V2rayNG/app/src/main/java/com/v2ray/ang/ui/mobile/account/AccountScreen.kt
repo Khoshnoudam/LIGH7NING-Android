@@ -64,6 +64,7 @@ import com.v2ray.ang.account.RedemptionKind
 import com.v2ray.ang.account.RegisteredDevice
 import com.v2ray.ang.ui.designsystem.StormAsset
 import com.v2ray.ang.ui.designsystem.StormColors
+import com.v2ray.ang.ui.designsystem.signatureAppearance
 import com.v2ray.ang.ui.designsystem.StormGlassIconButton
 import com.v2ray.ang.ui.designsystem.StormNumerals
 import java.text.DateFormat
@@ -99,7 +100,7 @@ internal fun AccountScreen(
 
     Box(
         Modifier.fillMaxSize().background(Brush.verticalGradient(
-            listOf(StormColors.MidnightGlass, StormColors.Midnight, StormColors.Background)
+            signatureAppearance.gradient
         )), contentAlignment = Alignment.TopCenter,
     ) {
         Column(Modifier.safeDrawingPadding().imePadding().widthIn(max = 560.dp).fillMaxSize()
@@ -109,7 +110,7 @@ internal fun AccountScreen(
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 StormGlassIconButton(R.drawable.signature_chevron_left, stringResource(R.string.acc_back), onBack, enabled = !busy)
-                Text(stringResource(page.title), color = StormColors.FrostWhite,
+                Text(stringResource(page.title), color = signatureAppearance.text,
                     style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                 if (page in setOf(AccountPage.OVERVIEW, AccountPage.MANAGE, AccountPage.DEVICES)) {
                     StormGlassIconButton(R.drawable.signature_refresh, stringResource(R.string.account_refresh),
@@ -182,8 +183,8 @@ private fun ProfileCard(profile: AccountProfile, edit: () -> Unit) {
         ProfileAvatar(profile, Modifier.size(66.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             SupportingText(stringResource(R.string.account_profile))
-            Text(profile.displayName, color = StormColors.FrostWhite, style = MaterialTheme.typography.titleMedium)
-            Text("@${profile.username}", color = StormColors.ElectricIce, style = MaterialTheme.typography.bodySmall.copy(
+            Text(profile.displayName, color = signatureAppearance.text, style = MaterialTheme.typography.titleMedium)
+            Text("@${profile.username}", color = signatureAppearance.secondary, style = MaterialTheme.typography.bodySmall.copy(
                 textDirection = TextDirection.Ltr,
             ))
         }
@@ -199,9 +200,9 @@ private fun ProfileAvatar(profile: AccountProfile, modifier: Modifier) {
         else -> R.drawable.signature_account
     }
     val accent = when (profile.avatarStyle) {
-        1 -> StormColors.ElectricIce
-        2 -> StormColors.Champagne
-        else -> StormColors.Border
+        1 -> signatureAppearance.secondary
+        2 -> signatureAppearance.accent
+        else -> signatureAppearance.border
     }
     val image by produceState<ImageBitmap?>(null, profile.avatarImage) {
         value = withContext(Dispatchers.IO) {
@@ -231,7 +232,7 @@ private fun ProfileEditor(profile: AccountProfile, error: Int?, model: AccountVi
     Column(Modifier.fillMaxWidth().midnightGlass().padding(13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             ProfileAvatar(profile, Modifier.size(76.dp))
-            Text(stringResource(R.string.account_avatar_title), color = StormColors.FrostWhite,
+            Text(stringResource(R.string.account_avatar_title), color = signatureAppearance.text,
                 style = MaterialTheme.typography.titleMedium)
         }
         MidnightButton(stringResource(R.string.account_avatar_choose), {
@@ -248,7 +249,7 @@ private fun ProfileEditor(profile: AccountProfile, error: Int?, model: AccountVi
     }
     AccountTextField(name, R.string.account_display_name)
     AccountTextField(username, R.string.account_username, ltr = true)
-    error?.let { Text(stringResource(it), color = StormColors.SoftRed, style = MaterialTheme.typography.bodyMedium) }
+    error?.let { Text(stringResource(it), color = signatureAppearance.error, style = MaterialTheme.typography.bodyMedium) }
     MidnightButton(stringResource(R.string.account_save), {
         model.saveProfile(name.text.toString(), username.text.toString(), saved)
     }, primary = true)
@@ -262,13 +263,13 @@ private fun AccountTextField(state: TextFieldState, label: Int, ltr: Boolean = f
         BasicTextField(state, modifier = Modifier.fillMaxWidth().semantics {
             contentDescription = description
         }, textStyle = MaterialTheme.typography.bodyLarge.copy(
-            color = StormColors.FrostWhite, textDirection = if (ltr) TextDirection.Ltr else TextDirection.Content,
-        ), cursorBrush = SolidColor(StormColors.ElectricIce),
+            color = signatureAppearance.text, textDirection = if (ltr) TextDirection.Ltr else TextDirection.Content,
+        ), cursorBrush = SolidColor(signatureAppearance.secondary),
             lineLimits = androidx.compose.foundation.text.input.TextFieldLineLimits.SingleLine,
             decorator = { input ->
                 Row(Modifier.fillMaxWidth().midnightGlass().padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    if (ltr) Text("@", color = StormColors.Secondary, modifier = Modifier.padding(end = 4.dp))
+                    if (ltr) Text("@", color = signatureAppearance.muted, modifier = Modifier.padding(end = 4.dp))
                     Box(Modifier.weight(1f)) { input() }
                 }
             })
@@ -282,7 +283,7 @@ private fun SubscriptionCard(entitlement: Entitlement, details: Boolean = false,
     Column(Modifier.fillMaxWidth().midnightGlass(accent = tone.copy(alpha = .7f))
         .then(if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick))
         .padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(stringResource(R.string.account_overview), color = StormColors.FrostWhite,
+        Text(stringResource(R.string.account_overview), color = signatureAppearance.text,
             style = MaterialTheme.typography.titleMedium)
         Row(Modifier.midnightGlass(CircleShape, tone).padding(horizontal = 10.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -290,7 +291,7 @@ private fun SubscriptionCard(entitlement: Entitlement, details: Boolean = false,
                 CircularProgressIndicator(Modifier.size(13.dp), color = tone, strokeWidth = 2.dp)
             } else {
                 val statusIcon = when {
-                    tone == StormColors.SoftRed -> R.drawable.signature_error
+                    tone == signatureAppearance.error -> R.drawable.signature_error
                     entitlement.allowed -> R.drawable.signature_success
                     else -> R.drawable.signature_info
                 }
@@ -310,7 +311,7 @@ private fun SubscriptionCard(entitlement: Entitlement, details: Boolean = false,
             val period = grant.expiresAt - grant.activatedAt
             if (period > 0 && entitlement.trustedNow > 0) {
                 val remaining = (entitlement.remainingMillis.toFloat() / period).coerceIn(0f, 1f)
-                Box(Modifier.fillMaxWidth().height(6.dp).background(StormColors.Border.copy(alpha = .43f), CircleShape)
+                Box(Modifier.fillMaxWidth().height(6.dp).background(signatureAppearance.border.copy(alpha = .43f), CircleShape)
                     .semantics { progressBarRangeInfo = ProgressBarRangeInfo(remaining, 0f..1f) }) {
                     Box(Modifier.fillMaxWidth(remaining).height(6.dp).background(tone, CircleShape))
                 }
@@ -321,19 +322,20 @@ private fun SubscriptionCard(entitlement: Entitlement, details: Boolean = false,
     }
 }
 
+@Composable
 private fun accessAppearance(value: Entitlement): Pair<Color, Int> = when (value.status) {
     AccessStatus.ACTIVE_FREE_TRIAL -> if (value.remainingMillis <= 300_000)
-        StormColors.Champagne to R.string.account_ending else StormColors.ElectricIce to R.string.account_trial_status
+        signatureAppearance.accent to R.string.account_ending else signatureAppearance.secondary to R.string.account_trial_status
     AccessStatus.ACTIVE_SUBSCRIPTION -> if (value.remainingMillis <= 86_400_000)
-        StormColors.Champagne to R.string.account_ending else StormColors.Emerald to R.string.account_active
-    AccessStatus.CHECKING, AccessStatus.UNKNOWN -> StormColors.ElectricIce to R.string.account_checking
-    AccessStatus.EXPIRED_SUBSCRIPTION -> StormColors.SoftRed to R.string.account_expired
-    AccessStatus.EXPIRED_FREE_TRIAL -> StormColors.SoftRed to R.string.account_trial_expired
-    AccessStatus.DEVICE_LIMIT_REACHED -> StormColors.SoftRed to R.string.account_limit
-    AccessStatus.DEVICE_REVOKED -> StormColors.SoftRed to R.string.account_revoked
-    AccessStatus.SUSPENDED -> StormColors.SoftRed to R.string.account_suspended
-    AccessStatus.VALIDATION_ERROR -> StormColors.Champagne to R.string.account_unavailable
-    AccessStatus.NO_SUBSCRIPTION -> StormColors.Secondary to R.string.account_inactive
+        signatureAppearance.accent to R.string.account_ending else signatureAppearance.success to R.string.account_active
+    AccessStatus.CHECKING, AccessStatus.UNKNOWN -> signatureAppearance.secondary to R.string.account_checking
+    AccessStatus.EXPIRED_SUBSCRIPTION -> signatureAppearance.error to R.string.account_expired
+    AccessStatus.EXPIRED_FREE_TRIAL -> signatureAppearance.error to R.string.account_trial_expired
+    AccessStatus.DEVICE_LIMIT_REACHED -> signatureAppearance.error to R.string.account_limit
+    AccessStatus.DEVICE_REVOKED -> signatureAppearance.error to R.string.account_revoked
+    AccessStatus.SUSPENDED -> signatureAppearance.error to R.string.account_suspended
+    AccessStatus.VALIDATION_ERROR -> signatureAppearance.accent to R.string.account_unavailable
+    AccessStatus.NO_SUBSCRIPTION -> signatureAppearance.muted to R.string.account_inactive
 }
 
 @Composable
@@ -363,9 +365,9 @@ private fun RedeemPage(model: AccountViewModel) {
     SupportingText(stringResource(R.string.account_redeem_intro))
     RedeemCodeField(text, status, enabled = !active, onEdit = { model.edit(it) }, onReject = model::rejectFormat)
     form.result.plan?.takeIf { status == CodeStatus.VALID }?.let { plan ->
-        Column(Modifier.fillMaxWidth().midnightGlass(accent = StormColors.Emerald).padding(11.dp),
+        Column(Modifier.fillMaxWidth().midnightGlass(accent = signatureAppearance.success).padding(11.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(plan.name, color = StormColors.FrostWhite, style = MaterialTheme.typography.titleMedium)
+            Text(plan.name, color = signatureAppearance.text, style = MaterialTheme.typography.titleMedium)
             SupportingText(duration(plan.durationSeconds))
             DataLine(R.string.account_device_limit, plan.maxDevices.toString())
         }
@@ -380,11 +382,11 @@ private fun RedeemPage(model: AccountViewModel) {
 
 @Composable
 private fun TrialCard() {
-    Column(Modifier.fillMaxWidth().midnightGlass(accent = StormColors.ElectricIce).padding(15.dp),
+    Column(Modifier.fillMaxWidth().midnightGlass(accent = signatureAppearance.secondary).padding(15.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        StormAsset(R.drawable.signature_clock, Modifier.size(31.dp), tint = StormColors.ElectricIce)
+        StormAsset(R.drawable.signature_clock, Modifier.size(31.dp), tint = signatureAppearance.secondary)
         Text(stringResource(R.string.account_free_trial), style = MaterialTheme.typography.titleMedium,
-            color = StormColors.FrostWhite)
+            color = signatureAppearance.text)
         SupportingText(stringResource(R.string.account_trial_intro))
         SupportingText(stringResource(R.string.account_trial_eligibility))
     }
@@ -404,15 +406,15 @@ private fun DevicesPage(entitlement: Entitlement) {
 
 @Composable
 private fun DeviceCard(device: RegisteredDevice) {
-    Column(Modifier.fillMaxWidth().midnightGlass(accent = if (device.current) StormColors.ElectricIce
-        else StormColors.Border).padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+    Column(Modifier.fillMaxWidth().midnightGlass(accent = if (device.current) signatureAppearance.secondary
+        else signatureAppearance.border).padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            StormAsset(R.drawable.signature_devices, Modifier.size(25.dp), tint = StormColors.ElectricIce)
-            Text(device.name, color = StormColors.FrostWhite, style = MaterialTheme.typography.titleMedium)
+            StormAsset(R.drawable.signature_devices, Modifier.size(25.dp), tint = signatureAppearance.secondary)
+            Text(device.name, color = signatureAppearance.text, style = MaterialTheme.typography.titleMedium)
         }
         SupportingText(device.platform)
         if (device.current) SupportingText(stringResource(R.string.account_current_device))
-        if (!device.authorized) Text(stringResource(R.string.account_device_off), color = StormColors.SoftRed)
+        if (!device.authorized) Text(stringResource(R.string.account_device_off), color = signatureAppearance.error)
         if (device.activatedAt > 0) DataLine(R.string.account_activated_at, calendarDate(device.activatedAt))
         if (device.lastActiveAt > 0) DataLine(R.string.account_device_last_active, calendarDate(device.lastActiveAt))
     }
@@ -423,24 +425,24 @@ private fun AccountTile(label: Int, icon: Int, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().midnightGlass().clickable(role = Role.Button, onClick = onClick)
         .padding(horizontal = 12.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-        StormAsset(icon, Modifier.size(23.dp), tint = StormColors.ElectricIce)
-        Text(stringResource(label), color = StormColors.FrostWhite, style = MaterialTheme.typography.bodyLarge,
+        StormAsset(icon, Modifier.size(23.dp), tint = signatureAppearance.secondary)
+        Text(stringResource(label), color = signatureAppearance.text, style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.weight(1f))
-        StormAsset(R.drawable.signature_chevron_right, Modifier.size(18.dp), tint = StormColors.Secondary)
+        StormAsset(R.drawable.signature_chevron_right, Modifier.size(18.dp), tint = signatureAppearance.muted)
     }
 }
 
 @Composable
 private fun SupportingText(value: String) {
-    Text(value, color = StormColors.Secondary, style = MaterialTheme.typography.bodyMedium)
+    Text(value, color = signatureAppearance.muted, style = MaterialTheme.typography.bodyMedium)
 }
 
 @Composable
 private fun DataLine(label: Int, value: String) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(label), modifier = Modifier.weight(1f), color = StormColors.Secondary,
+        Text(stringResource(label), modifier = Modifier.weight(1f), color = signatureAppearance.muted,
             style = MaterialTheme.typography.bodyMedium)
-        Text(value, modifier = Modifier.weight(1f), color = StormColors.FrostWhite,
+        Text(value, modifier = Modifier.weight(1f), color = signatureAppearance.text,
             style = MaterialTheme.typography.bodyMedium, textAlign = androidx.compose.ui.text.style.TextAlign.End)
     }
 }

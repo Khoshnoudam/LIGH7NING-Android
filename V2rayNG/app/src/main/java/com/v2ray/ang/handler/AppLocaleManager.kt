@@ -16,6 +16,20 @@ import com.v2ray.ang.enums.Language
  * Keeps the legacy in-app language preference synchronized with Android's per-app locale APIs.
  */
 object AppLocaleManager {
+    // A single MMKV value records the chosen locale and first-launch completion together.
+    private const val CHOSEN = "chosen:"
+
+    fun currentLanguage(): Language = storedLanguage()
+
+    internal fun hasChosenLanguage(): Boolean =
+        MmkvManager.decodeSettingsString(AppConfig.PREF_LANGUAGE).orEmpty().startsWith(CHOSEN) ||
+            storedLanguage() != Language.AUTO
+
+    internal fun confirmFirstLanguage(language: Language): Boolean {
+        if (!persistLegacyPreference(language, complete = true)) return false
+        AppCompatDelegate.setApplicationLocales(language.toLocaleList())
+        return true
+    }
 
     /**
      * Migrates the existing MMKV language preference and restores it before the first activity.
@@ -44,7 +58,7 @@ object AppLocaleManager {
      */
     fun setApplicationLanguage(languageCode: String) {
         val language = Language.fromCode(languageCode)
-        persistLegacyPreference(language)
+        if (!persistLegacyPreference(language, complete = true)) return
         AppCompatDelegate.setApplicationLocales(language.toLocaleList())
     }
 
@@ -79,19 +93,20 @@ object AppLocaleManager {
     }
 
     private fun storedLanguage(): Language = Language.fromCode(
-        MmkvManager.decodeSettingsString(AppConfig.PREF_LANGUAGE) ?: Language.AUTO.code
+        MmkvManager.decodeSettingsString(AppConfig.PREF_LANGUAGE)?.removePrefix(CHOSEN) ?: Language.AUTO.code
     )
 
     private fun syncLegacyPreference(languageTag: String?) {
         persistLegacyPreference(Language.fromLanguageTag(languageTag))
     }
 
-    private fun persistLegacyPreference(language: Language) {
-        val current = MmkvManager.decodeSettingsString(AppConfig.PREF_LANGUAGE)
-        if (current != language.code) {
-            MmkvManager.encodeSettings(AppConfig.PREF_LANGUAGE, language.code)
-            SettingsChangeManager.notifySettingChanged(AppConfig.PREF_LANGUAGE)
-        }
+    private fun persistLegacyPreference(language: Language, complete: Boolean = false): Boolean {
+        val current = MmkvManager.decodeSettingsString(AppConfig.PREF_LANGUAGE).orEmpty()
+        val value = if (complete || current.startsWith(CHOSEN)) CHOSEN + language.code else language.code
+        if (current == value) return true
+        if (!MmkvManager.encodeSettings(AppConfig.PREF_LANGUAGE, value)) return false
+        SettingsChangeManager.notifySettingChanged(AppConfig.PREF_LANGUAGE)
+        return true
     }
 
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)

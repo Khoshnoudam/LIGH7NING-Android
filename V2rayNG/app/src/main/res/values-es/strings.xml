@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="title_settings">Ajustes</string>
+    <string name="acc_back">Atrás</string>
+    <string name="acc_start">Iniciar servicio</string>
+    <string name="acc_stop">Detener servicio</string>
+    <string name="action_clear">Borrar</string>
+    <string name="connection_test_testing">Comprobando la conexión…</string>
+    <string name="connection_test_pending">Probar la conexión</string>
+    <string name="connection_connected">Conectado</string>
+    <string name="connection_not_connected">Sin conexión</string>
+    <string name="server_test_delay_value">%1$d ms</string>
+    <string name="aether_core_connecting">Conectando…</string>
+    <string name="aether_core_stopped">Aether se detuvo.</string>
+    <string name="toast_services_success">Conexión iniciada</string>
+    <string name="toast_services_failure">No se pudo iniciar la conexión</string>
+    <string name="notification_action_stop_v2ray">Desconectar</string>
+    <string name="title_service_restart">Volver a conectar</string>
+</resources>

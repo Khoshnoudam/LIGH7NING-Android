@@ -17,8 +17,8 @@
     <string name="account_avatar_title">Profile photo</string>
     <string name="account_save">Save profile</string>
     <string name="account_subscription">Subscription</string>
-    <string name="account_manage">Manage subscription</string>
-    <string name="account_overview">Subscription overview</string>
+    <string name="account_manage">Subscription Status</string>
+    <string name="account_overview">Subscription Status</string>
     <string name="account_current_plan">Current plan</string>
     <string name="account_expiry">Expiration date</string>
     <string name="account_activated_at">Activated on</string>
@@ -37,9 +37,9 @@
     <string name="account_device_off">Authorization inactive</string>
     <string name="account_no_devices">No authorized devices to display.</string>
     <string name="account_plans">Subscription plans</string>
-    <string name="account_choose_plan">Choose a plan</string>
+    <string name="account_choose_plan">View subscription options</string>
     <string name="account_plan_code">I have a code</string>
-    <string name="account_redeem_title">Redeem Code</string>
+    <string name="account_redeem_title">Redeem Plan Code</string>
     <string name="account_redeem_label">Code</string>
     <string name="account_redeem">Redeem</string>
     <string name="account_redeem_hint">XXXX-XXXX-XXXX-XXXX</string>

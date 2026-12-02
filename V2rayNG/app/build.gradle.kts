@@ -17,8 +17,8 @@ android {
         applicationId = "com.ligh7ning.pattngbase"
         minSdk = 29
         targetSdk = 37
-        versionCode = 771
-        versionName = (project.findProperty("pattngVersion") as? String)?.takeIf { it.isNotBlank() } ?: "2.4.3-ligh7ning.9"
+        versionCode = 772
+        versionName = (project.findProperty("pattngVersion") as? String)?.takeIf { it.isNotBlank() } ?: "2.4.3-ligh7ning.10"
         val accountApi = providers.gradleProperty("LIGH7NING_ACCOUNT_API").orElse("").get().trim()
         require(accountApi.none { it == '"' || it == '\\' || it.isISOControl() }) { "Invalid account API origin" }
         buildConfigField("String", "ACCOUNT_API", "\"$accountApi\"")
@@ -140,7 +140,7 @@ android {
     }
 
     androidResources {
-        generateLocaleConfig = true
+        generateLocaleConfig = false
         localeFilters += listOf(
             "en",
             "zh-rCN",
@@ -148,6 +148,7 @@ android {
             "vi",
             "ru",
             "fa",
+            "es",
             "ar",
             "az",
             "bn",

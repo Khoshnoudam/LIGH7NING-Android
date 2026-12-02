@@ -698,7 +698,7 @@
     <string name="aether_core_stopped">Aether nüvəsi dayandı</string>
     <string name="aether_core_stopped_no_ech_key">Aether nüvəsi dayandı: ECH aktivdir, lakin istifadə edilə bilən ECH açarı tapılmadı. Açar olmadan server adı açıq şəkildə göndəriləcəkdi.</string>
     <string name="aether_core_stopped_chain_ended">Aether tunelinin içindəki Tor və ya Psiphon dayandı, ona görə bağlantı dayandırıldı: %1$s</string>
-    <string name="aether_core_connecting">Aether nüvəsi hələ qoşulur</string>
+    <string name="aether_core_connecting">Bağlanır…</string>
     <string name="menu_item_import_config_manually_aether">Aether konfiqurasiyasını əllə əlavə et</string>
     <string name="aether_action_renew_key">Yeni WARP açarları al…</string>
     <string name="aether_action_renewing_key">Yeni WARP açarları alınır…</string>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="signature_appearance">外观</string>
+    <string name="signature_original">原版</string>
+    <string name="signature_minimal">极简</string>
+    <string name="signature_minimal_dark">极简深色</string>
+    <string name="signature_minimal_light">极简浅色</string>
+    <string name="signature_minimal_subtitle">深色与浅色样式</string>
+    <string name="signature_language">应用语言</string>
+    <string name="signature_first_language">选择您的语言</string>
+    <string name="signature_battery">电池优化</string>
+    <string name="signature_battery_brief">在 Android 中管理电池使用</string>
+    <string name="signature_battery_details">允许不受限地使用电池，可能有助于 VPN 在后台保持运行，也可能增加耗电。</string>
+    <string name="signature_battery_open">打开电池设置</string>
+    <string name="signature_battery_unrestricted">此应用不受 Android 标准电池优化限制。</string>
+    <string name="signature_battery_optimized">此应用已启用 Android 标准电池优化。</string>
+    <string name="signature_battery_fallback">在 Android 设置中打开「应用」，选择 LIGH7NING，再查看电池用量。可用选项因设备而异。</string>
+    <string name="signature_design_preview">界面预览 · VPN 未运行</string>
+</resources>

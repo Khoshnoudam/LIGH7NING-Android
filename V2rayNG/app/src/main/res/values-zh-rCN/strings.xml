@@ -695,7 +695,7 @@
     <string name="aether_core_stopped">Aether 内核已停止运行</string>
     <string name="aether_core_stopped_no_ech_key">Aether 内核已停止：ECH 已开启，但没有找到可用的 ECH 密钥。没有密钥，服务器名称就会以明文发送。</string>
     <string name="aether_core_stopped_chain_ended">Aether 隧道内的 Tor 或 Psiphon 已结束，因此连接已停止：%1$s</string>
-    <string name="aether_core_connecting">Aether 内核仍在连接中</string>
+    <string name="aether_core_connecting">正在连接…</string>
     <string name="menu_item_import_config_manually_aether">手动添加 Aether 配置</string>
     <string name="aether_action_renew_key">获取新的 WARP 密钥…</string>
     <string name="aether_action_renewing_key">正在获取新的 WARP 密钥…</string>

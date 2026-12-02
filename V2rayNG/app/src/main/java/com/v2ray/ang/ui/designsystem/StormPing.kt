@@ -60,7 +60,7 @@ internal fun StormPingIndicator(
         horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         StormAsset(grade.bars, Modifier.size(23.dp))
-        Text(label, color = if (grade == StormPingGrade.Failed) StormColors.Error else StormColors.Text,
+        Text(label, color = if (grade == StormPingGrade.Failed) signatureAppearance.error else signatureAppearance.text,
             fontFamily = StormNumerals, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1)
     }
 }
