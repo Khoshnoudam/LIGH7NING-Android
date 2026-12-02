@@ -1,0 +1,214 @@
+"""Test the V5 APK on Android without changing any entitlement."""
+import json
+import math
+import os
+from pathlib import Path
+import re
+import runpy
+import statistics
+import subprocess
+import sys
+import time
+
+helpers = runpy.run_path(str(Path(__file__).with_name("smoke-pattng-connection.py")))
+shell, find, tap, screenshot = (helpers[key] for key in ("shell", "find", "tap", "screenshot"))
+package = helpers["PACKAGE"]
+main = f"{package}/com.v2ray.ang.ui.mobile.main.MainActivity"
+gallery = f"{package}/com.v2ray.ang.ui.designsystem.StormGlassGalleryActivity"
+
+
+def text(label, seconds=28):
+    return find("text", re.compile(re.escape(label)), seconds)
+
+
+def description(label):
+    return find("content-desc", re.compile(re.escape(label)), 28)
+
+
+def verify_locked():
+    tap(description("Start service"))
+    text("Unlock Global Access")
+    assert "CoreVpnService" not in shell("dumpsys", "activity", "services", package)
+    tap(text("Not Now"))
+    tap(description("Select location"))
+    text("Unlock Global Access")
+    tap(text("Not Now"))
+
+
+def verify_subscription():
+    tap(description("Subscription Status"))
+    text("View subscription options")
+    screenshot("03-subscription-status")
+    tap(text("View subscription options"))
+    paid, trial = text("Redeem Plan Code"), text("Free Trial")
+    assert paid.get("bounds") != trial.get("bounds")
+    screenshot("04-subscription-actions")
+    tap(paid)
+    description("Code")
+    if os.environ.get("LIGH7NING_HAS_ACCOUNT_API") == "0":
+        text("Subscription service is currently unavailable.")
+    screenshot("05-redeem")
+    tap(description("Back"))
+    tap(text("Free Trial"))
+    description("Code")
+    screenshot("06-trial")
+    for _ in range(3):
+        tap(description("Back"))
+    # Status may return to account overview before Home.
+    shell("am", "start", "-n", main)
+    if has_screen("My Account"):
+        tap(description("Back"))
+
+
+def has_screen(label):
+    try:
+        text(label, 4)
+        return True
+    except RuntimeError:
+        return False
+
+
+def verify_settings():
+    tap(description("Settings"))
+    entries = [text(item) for item in ("Appearance", "App Language", "Battery Optimization")]
+    tops = [int(re.findall(r"\d+", item.get("bounds", ""))[1]) for item in entries]
+    assert tops == sorted(set(tops)), "The Settings entry order changed"
+    screenshot("07-settings")
+    tap(entries[0])
+    text("Original")
+    tap(text("Minimal"))
+    tap(text("Minimal Dark"))
+    screenshot("08-minimal-dark-picker")
+    tap(description("Back"))
+    tap(description("Back"))
+    tap(description("Back"))
+    description("Start service")
+    screenshot("09-minimal-dark-home")
+    tap(description("Settings"))
+    tap(text("Appearance"))
+    tap(text("Minimal"))
+    tap(text("Minimal Light"))
+    screenshot("10-minimal-light-picker")
+    tap(description("Back"))
+    tap(description("Back"))
+    tap(description("Back"))
+    description("Start service")
+    screenshot("11-minimal-light-home")
+    tap(description("Settings"))
+    tap(text("Battery Optimization"))
+    tap(text("Open battery settings"))
+    windows = shell("dumpsys", "window")
+    focus = next((line for line in windows.splitlines() if "mCurrentFocus" in line and "null" not in line), "")
+    assert "com.android.settings" in focus, "The expected Android Settings screen did not open"
+    screenshot("12-android-battery-settings")
+    shell("input", "keyevent", "KEYCODE_BACK")
+    tap(description("Back"))
+
+    tap(text("App Language"))
+    for name in ("فارسی", "English", "简体中文", "Русский", "Español"):
+        text(name)
+    screenshot("13-app-language-picker")
+    for name, caption, target in (
+        ("Español", "Idioma de la aplicación", "14-spanish"),
+        ("简体中文", "应用语言", "15-chinese"),
+        ("Русский", "Язык приложения", "16-russian"),
+        ("فارسی", "زبان برنامه", "17-persian-rtl"),
+        ("English", "App Language", "18-english"),
+    ):
+        tap(text(name))
+        text(caption)
+        screenshot(target)
+    tap(description("Back"))
+    tap(text("Appearance"))
+    tap(text("Original"))
+    tap(description("Back"))
+    tap(description("Back"))
+    description("Start service")
+
+
+def design_previews():
+    for phase in ("OFF", "CONNECTING", "CONNECTED"):
+        shell("am", "force-stop", package)
+        shell("am", "start", "-n", gallery, "--es", "design-preview-phase", phase)
+        text("Design preview · VPN inactive")
+        time.sleep(.8)
+        screenshot("20-design-" + phase.lower())
+        if phase == "OFF":
+            time.sleep(.9)
+            screenshot("21-rain-motion")
+    shell("am", "force-stop", package)
+    shell("am", "start", "-n", main)
+
+
+def p95(samples):
+    return sorted(samples)[math.ceil(.95 * len(samples)) - 1] if samples else None
+
+
+def measure_startup():
+    times = []
+    for _ in range(7):
+        shell("am", "force-stop", package)
+        outcome = shell("am", "start", "-W", "-n", main)
+        match = re.search(r"TotalTime:\s+(\d+)", outcome)
+        assert match, "Android did not report startup timing"
+        times.append(int(match.group(1)))
+        time.sleep(.5)
+    description("Start service")  # A genuine app screen, after the system splash.
+    return {"ms": times, "p50_ms": statistics.median(times), "p95_ms": p95(times)}
+
+
+def measure_rendering():
+    shell("dumpsys", "gfxinfo", package, "reset")
+    time.sleep(5)
+    profile = shell("dumpsys", "gfxinfo", package, "framestats")
+    total = re.search(r"Total frames rendered:\s+(\d+)", profile)
+    janky = re.search(r"Janky frames:\s+(\d+)", profile)
+    pcts = {key: int(match.group(1)) for key in ("50th", "95th")
+            if (match := re.search(rf"{key} percentile:\s+(\d+)ms", profile))}
+    memory = shell("dumpsys", "meminfo", package)
+    pss = re.search(r"TOTAL PSS:\s+(\d+)|^\s+TOTAL\s+(\d+)", memory, re.M)
+    return {"frames": int(total.group(1)) if total else 0,
+            "janky_frames": int(janky.group(1)) if janky else None,
+            "frame_percentiles_ms": pcts, "pss_kib": int(pss.group(1) or pss.group(2)) if pss else None}
+
+
+def measure_install(apk):
+    return {"apk_bytes": Path(apk).stat().st_size, "cold_start": measure_startup(), "home": measure_rendering()}
+
+
+def verify_persistence():
+    shell("am", "force-stop", package)
+    shell("am", "start", "-n", main)
+    description("Start service")  # First-launch picker must not recur.
+
+
+def main_test():
+    actual = sys.argv[1]
+    text("English")
+    screenshot("01-first-launch")
+    tap(text("English"))
+    description("Start service")
+    screenshot("02-original-home")
+    verify_persistence()
+    verify_locked()
+    verify_subscription()
+    verify_settings()
+    design_previews()
+    result = {"environment": "Android 10 x86_64 emulator, 720x1440 at 288 dpi, signed debug APKs"}
+    result["v5"] = measure_install(actual)
+
+    # Only this fresh CI emulator is reset to compare the preceding debug APK on the same device.
+    baseline = os.environ["LIGH7NING_BASELINE_APK"]
+    subprocess.run(["adb", "uninstall", package], check=True, timeout=25)
+    subprocess.run(["adb", "install", baseline], check=True, timeout=90)
+    shell("am", "start", "-n", main)
+    description("Start service")
+    screenshot("30-v4-baseline")
+    result["v4"] = measure_install(baseline)
+    output = Path(os.environ.get("STORM_SCREENSHOTS", "storm-screenshots"))
+    (output / "measurements.json").write_text(json.dumps(result, indent=2) + "\n")
+    print(json.dumps(result, indent=2), flush=True)
+
+
+if __name__ == "__main__":
+    main_test()
