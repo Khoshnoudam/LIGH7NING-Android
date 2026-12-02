@@ -97,8 +97,6 @@ internal data class AccountProfile(
 
 internal data class AccountState(
     val entitlement: Entitlement = Entitlement(),
-    val plans: List<SubscriptionPlan> = emptyList(),
-    val plansLoading: Boolean = false,
     val networkError: Boolean = false,
 )
 
@@ -113,10 +111,8 @@ internal data class ActivateReply(val status: CodeStatus, val access: TimedGrant
 internal data class TimedGrant(val grant: AccessGrant, val serverTime: Long)
 
 internal interface AccountBackend {
-    val demo: Boolean
     val configured: Boolean
     suspend fun status(): TimedGrant
-    suspend fun plans(): List<SubscriptionPlan>
     suspend fun validate(code: String, kind: RedemptionKind, planId: String?): ValidateReply
     suspend fun activate(code: String, kind: RedemptionKind, planId: String?, requestId: String): ActivateReply
 }

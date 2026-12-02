@@ -42,7 +42,6 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
@@ -54,29 +53,21 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.v2ray.ang.BuildConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.account.AccessStatus
 import com.v2ray.ang.account.AccountProfile
-import com.v2ray.ang.account.AccountState
 import com.v2ray.ang.account.AccountViewModel
 import com.v2ray.ang.account.CodeStatus
 import com.v2ray.ang.account.Entitlement
 import com.v2ray.ang.account.RedeemFormat
 import com.v2ray.ang.account.RedemptionKind
 import com.v2ray.ang.account.RegisteredDevice
-import com.v2ray.ang.account.SubscriptionPlan
 import com.v2ray.ang.ui.designsystem.StormAsset
 import com.v2ray.ang.ui.designsystem.StormColors
 import com.v2ray.ang.ui.designsystem.StormGlassIconButton
 import com.v2ray.ang.ui.designsystem.StormNumerals
-import java.math.BigDecimal
-import java.net.URI
 import java.text.DateFormat
-import java.text.NumberFormat
-import java.util.Currency
 import java.util.Date
-import kotlin.math.min
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.runtime.produceState
@@ -102,9 +93,6 @@ internal fun AccountScreen(
     val profileError by model.profileError.collectAsStateWithLifecycle()
     val busy = form.result.status == CodeStatus.ACTIVATING && page in setOf(AccountPage.REDEEM, AccountPage.TRIAL)
 
-    LaunchedEffect(page) {
-        if (page == AccountPage.PLANS || page == AccountPage.TRIAL) model.refreshPlans()
-    }
     LaunchedEffect(form.result.status) {
         if (form.result.status == CodeStatus.ACTIVATED) onActivated()
     }
@@ -131,7 +119,6 @@ internal fun AccountScreen(
             key(page) {
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 6.dp, bottom = 22.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (model.demo) DemoLabel()
                     when (page) {
                         AccountPage.OVERVIEW -> {
                             profile?.let { ProfileCard(it) { onPage(AccountPage.EDIT) } }
@@ -162,12 +149,19 @@ internal fun AccountScreen(
                                 onPage(AccountPage.REDEEM)
                             })
                         }
-                        AccountPage.PLANS -> PlansPage(state, { plan ->
-                            model.begin(RedemptionKind.SUBSCRIPTION, plan?.id)
-                            onPage(AccountPage.REDEEM)
-                        })
+                        AccountPage.PLANS -> {
+                            AccountTile(R.string.account_redeem_title, R.drawable.signature_redeem) {
+                                model.begin(RedemptionKind.SUBSCRIPTION)
+                                onPage(AccountPage.REDEEM)
+                            }
+                            AccountTile(R.string.account_free_trial, R.drawable.signature_gift) {
+                                model.begin(RedemptionKind.TRIAL)
+                                onPage(AccountPage.TRIAL)
+                            }
+                        }
                         AccountPage.REDEEM, AccountPage.TRIAL -> {
-                            if (page == AccountPage.TRIAL) TrialCard(state)
+                            if (page == AccountPage.TRIAL) TrialCard()
+                            if (!model.backendConfigured) SupportingText(stringResource(R.string.account_no_backend))
                             RedeemPage(model)
                         }
                         AccountPage.DEVICES -> DevicesPage(state.entitlement)
@@ -178,16 +172,6 @@ internal fun AccountScreen(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun DemoLabel() {
-    Row(Modifier.fillMaxWidth().midnightGlass(accent = StormColors.ElectricIce).padding(10.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        StormAsset(R.drawable.signature_info, Modifier.size(19.dp), tint = StormColors.ElectricIce)
-        Text(stringResource(R.string.account_demo), style = MaterialTheme.typography.labelMedium,
-            color = StormColors.ElectricIce)
     }
 }
 
@@ -366,40 +350,6 @@ private fun countdown(value: Entitlement): String {
 }
 
 @Composable
-private fun PlansPage(state: AccountState, redeem: (SubscriptionPlan?) -> Unit) {
-    val plans = state.plans.filterNot { it.trial }
-    when {
-        state.plansLoading -> SupportingText(stringResource(R.string.account_checking))
-        state.networkError && plans.isEmpty() -> SupportingText(stringResource(R.string.account_no_backend))
-        plans.isEmpty() -> SupportingText(stringResource(R.string.account_plans_empty))
-    }
-    val uriHandler = LocalUriHandler.current
-    plans.forEach { plan ->
-        val purchase = if (BuildConfig.ACCOUNT_TELEGRAM_PURCHASES) telegramPurchaseUrl(plan.purchaseUrl) else null
-        Column(Modifier.fillMaxWidth().midnightGlass(accent = StormColors.Champagne).padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Text(plan.name, color = StormColors.FrostWhite, style = MaterialTheme.typography.titleMedium)
-            if (plan.description.isNotBlank()) SupportingText(plan.description)
-            DataLine(R.string.account_device_limit, plan.maxDevices.toString())
-            SupportingText(duration(plan.durationSeconds))
-            plan.features.forEach { SupportingText(it) }
-            price(plan)?.let { Text(it, color = StormColors.Champagne, style = MaterialTheme.typography.titleMedium) }
-            MidnightButton(stringResource(R.string.account_plan_code), { redeem(plan) }, primary = true)
-            if (purchase != null) MidnightButton(stringResource(R.string.account_purchase), {
-                runCatching { uriHandler.openUri(purchase) }
-            })
-        }
-    }
-    MidnightButton(stringResource(R.string.account_redeem_title), { redeem(null) }, primary = plans.isEmpty())
-}
-
-private fun telegramPurchaseUrl(raw: String?): String? = raw?.let {
-    val uri = runCatching { URI(it) }.getOrNull()
-    it.takeIf { uri?.scheme == "https" && uri.host == "t.me" && uri.userInfo == null &&
-        uri.port == -1 && uri.path.length > 1 }
-}
-
-@Composable
 private fun RedeemPage(model: AccountViewModel) {
     val form by model.form.collectAsStateWithLifecycle()
     val text = remember(form.kind, form.planId) { TextFieldState(form.code) }
@@ -426,28 +376,16 @@ private fun RedeemPage(model: AccountViewModel) {
     if (status == CodeStatus.NETWORK_ERROR || status == CodeStatus.RATE_LIMITED) {
         MidnightButton(stringResource(R.string.account_redeem_retry), { model.edit(form.code, retry = true) })
     }
-    if (model.demo) {
-        val trial = form.kind == RedemptionKind.TRIAL
-        MidnightButton(stringResource(if (trial) R.string.account_demo_trial else R.string.account_demo_subscription), {
-            val code = model.demoCode(form.kind, form.planId) ?: return@MidnightButton
-            text.edit { replace(0, length, code) }
-        }, enabled = !active)
-    }
 }
 
 @Composable
-private fun TrialCard(state: AccountState) {
-    val trial = state.plans.firstOrNull { it.trial }
+private fun TrialCard() {
     Column(Modifier.fillMaxWidth().midnightGlass(accent = StormColors.ElectricIce).padding(15.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
         StormAsset(R.drawable.signature_clock, Modifier.size(31.dp), tint = StormColors.ElectricIce)
         Text(stringResource(R.string.account_free_trial), style = MaterialTheme.typography.titleMedium,
             color = StormColors.FrostWhite)
         SupportingText(stringResource(R.string.account_trial_intro))
-        trial?.let {
-            DataLine(R.string.account_trial_duration, duration(it.durationSeconds))
-            it.features.forEach { feature -> SupportingText(feature) }
-        }
         SupportingText(stringResource(R.string.account_trial_eligibility))
     }
 }
@@ -517,15 +455,3 @@ private fun duration(seconds: Long): String = when {
 @Composable
 private fun calendarDate(millis: Long): String =
     DateFormat.getDateInstance(DateFormat.MEDIUM, LocalConfiguration.current.locales[0]).format(Date(millis))
-
-@Composable
-private fun price(plan: SubscriptionPlan): String? {
-    val amount = plan.priceMinorUnits ?: return null
-    val locale = LocalConfiguration.current.locales[0]
-    return runCatching {
-        val currency = Currency.getInstance(requireNotNull(plan.currency))
-        NumberFormat.getCurrencyInstance(locale).apply { this.currency = currency }.format(
-            BigDecimal.valueOf(amount).movePointLeft(min(4, currency.defaultFractionDigits.coerceAtLeast(0)))
-        )
-    }.getOrNull()
-}

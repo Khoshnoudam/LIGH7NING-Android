@@ -22,9 +22,8 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 internal class AccountStore(private val context: Context) {
-    // Installing a release with the same signing key must not inherit a debug fixture's authorization.
-    private val scope = if (BuildConfig.DEBUG && BuildConfig.ACCOUNT_API.isBlank()) "demo" else
-        MessageDigest.getInstance("SHA-256").digest(BuildConfig.ACCOUNT_API.toByteArray()).base64()
+    // Keep the established HTTPS scope for upgrades; old demonstration leases were isolated.
+    private val scope = MessageDigest.getInstance("SHA-256").digest(BuildConfig.ACCOUNT_API.toByteArray()).base64()
     private val leaseKey = "$scope:lease"
     private val sessionKey = "$scope:session"
     val boot: Int get() = Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, -1)

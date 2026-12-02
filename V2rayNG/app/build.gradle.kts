@@ -22,8 +22,6 @@ android {
         val accountApi = providers.gradleProperty("LIGH7NING_ACCOUNT_API").orElse("").get().trim()
         require(accountApi.none { it == '"' || it == '\\' || it.isISOControl() }) { "Invalid account API origin" }
         buildConfigField("String", "ACCOUNT_API", "\"$accountApi\"")
-        val telegramPurchases = providers.gradleProperty("LIGH7NING_TELEGRAM_PURCHASES").orElse("false").get().toBoolean()
-        buildConfigField("boolean", "ACCOUNT_TELEGRAM_PURCHASES", telegramPurchases.toString())
 
         val abiFilterList = (properties["ABI_FILTERS"] as? String)?.split(';')
         splits {

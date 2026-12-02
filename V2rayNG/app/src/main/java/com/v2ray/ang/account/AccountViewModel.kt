@@ -30,7 +30,7 @@ internal data class RedemptionForm(
 
 internal class AccountViewModel(private val application: Application) : AndroidViewModel(application) {
     val account = AccountRuntime.state
-    val demo: Boolean get() = AccountRuntime.backend.demo
+    val backendConfigured: Boolean get() = AccountRuntime.backend.configured
     private val mutableProfile = MutableStateFlow<AccountProfile?>(null)
     val profile = mutableProfile.asStateFlow()
     private val mutableForm = MutableStateFlow(RedemptionForm())
@@ -42,8 +42,6 @@ internal class AccountViewModel(private val application: Application) : AndroidV
     private var requestId = UUID.randomUUID().toString()
     private val profileLock = Mutex()
 
-    fun demoCode(kind: RedemptionKind, plan: String?): String? = accountDemoCode(kind, plan)
-
     init {
         viewModelScope.launch {
             mutableProfile.value = withContext(Dispatchers.IO) {
@@ -52,12 +50,6 @@ internal class AccountViewModel(private val application: Application) : AndroidV
                 }.getOrNull()
             }
             if (mutableProfile.value == null) mutableProfileError.value = R.string.account_profile_error
-        }
-    }
-
-    fun refreshPlans() {
-        viewModelScope.launch {
-            AccountRuntime.refreshPlans()
         }
     }
 

@@ -1,10 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="account_title">حساب من</string>
-    <string name="account_demo">حالت توسعه · فقط کدهای آزمایشی</string>
-    <string name="account_demo_subscription">کد آزمایشی اشتراک</string>
-    <string name="account_demo_trial">کد آزمایشی اشتراک رایگان</string>
-    <string name="account_demo_paste">استفاده از کد آزمایشی</string>
     <string name="account_profile">پروفایل شخصی</string>
     <string name="account_edit_profile">ویرایش پروفایل</string>
     <string name="account_default_name">کاربر لایتنینگ %1$04d</string>
@@ -42,9 +38,7 @@
     <string name="account_no_devices">دستگاه مجازی برای نمایش وجود ندارد.</string>
     <string name="account_plans">طرح‌های اشتراک</string>
     <string name="account_choose_plan">انتخاب طرح</string>
-    <string name="account_plans_empty">در حال حاضر طرحی برای نمایش وجود ندارد.</string>
     <string name="account_plan_code">کد دارم</string>
-    <string name="account_purchase">دریافت کد</string>
     <string name="account_redeem_title">فعال‌سازی با کد</string>
     <string name="account_redeem_label">کد فعال‌سازی</string>
     <string name="account_redeem">فعال‌سازی</string>

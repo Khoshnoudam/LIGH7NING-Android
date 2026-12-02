@@ -1,10 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="account_title">My Account</string>
-    <string name="account_demo">Development mode · test codes only</string>
-    <string name="account_demo_subscription">Test subscription code</string>
-    <string name="account_demo_trial">Test trial code</string>
-    <string name="account_demo_paste">Use test code</string>
     <string name="account_profile">Personal profile</string>
     <string name="account_edit_profile">Edit profile</string>
     <string name="account_default_name">Ligh7ning User %1$04d</string>
@@ -42,9 +38,7 @@
     <string name="account_no_devices">No authorized devices to display.</string>
     <string name="account_plans">Subscription plans</string>
     <string name="account_choose_plan">Choose a plan</string>
-    <string name="account_plans_empty">There are no plans available to display.</string>
     <string name="account_plan_code">I have a code</string>
-    <string name="account_purchase">Get a code</string>
     <string name="account_redeem_title">Redeem Code</string>
     <string name="account_redeem_label">Code</string>
     <string name="account_redeem">Redeem</string>
