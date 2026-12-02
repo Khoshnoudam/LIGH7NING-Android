@@ -41,12 +41,6 @@ until [[ "$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d 
 done
 timeout 15 adb shell getprop ro.build.version.sdk | tr -d '\r' | grep -Fx 29
 timeout 15 adb shell getprop ro.product.cpu.abi | tr -d '\r' | grep -Fx x86_64
-timeout 15 adb shell wm size 720x1440
-timeout 15 adb shell wm density 288
-timeout 20 adb shell am start -a android.intent.action.MAIN -c android.intent.category.HOME
-for apk in "$@"; do
-  timeout 120 adb install "$apk"
-done
 if [[ "${STORM_SIGNATURE_NOTIFICATION_ONLY:-0}" == 1 ]]; then
   # Android 10 system_server can start with night changes locked on a fresh emulator.
   # Seed the saved setting before this dedicated test boot, before any entitlement is activated.
@@ -63,6 +57,12 @@ if [[ "${STORM_SIGNATURE_NOTIFICATION_ONLY:-0}" == 1 ]]; then
   timeout 15 adb shell cmd uimode night
   timeout 15 adb shell am get-config
 fi
+timeout 15 adb shell wm size 720x1440
+timeout 15 adb shell wm density 288
+timeout 20 adb shell am start -a android.intent.action.MAIN -c android.intent.category.HOME
+for apk in "$@"; do
+  timeout 120 adb install "$apk"
+done
 timeout 30 adb shell am start -n "$app/com.v2ray.ang.ui.mobile.main.MainActivity"
 deadline=$((SECONDS + 40))
 until timeout 10 adb shell pidof "$app"; do
