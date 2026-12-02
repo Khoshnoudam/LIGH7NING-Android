@@ -63,4 +63,36 @@ class DemoLedgerTest {
         assertEquals(start + 100, ledger.now(8, 150, 1))
         assertEquals(start + 200, ledger.now(8, 250, 5))
     }
+
+    @Test
+    fun `ten hourly codes each grant exactly one hour from activation`() {
+        val ledger = DemoLedger()
+        (1..10).forEach { number ->
+            val code = "DEMOHOUR0000${number.toString().padStart(4, '0')}"
+            val install = "trial-$number"
+            val grant = requireNotNull(ledger.activate(code, trial, null, install, start).access).grant
+            assertEquals(AccessStatus.ACTIVE_FREE_TRIAL, grant.status)
+            assertEquals(start + 3_600_000, grant.expiresAt)
+            assertEquals(AccessStatus.EXPIRED_FREE_TRIAL, ledger.status(install, grant.expiresAt).grant.status)
+        }
+        assertEquals(CodeStatus.INVALID_CODE, ledger.validate("DEMOHOUR00000011", trial, null, "extra", start).status)
+        assertEquals(CodeStatus.TRIAL_ALREADY_USED,
+            ledger.validate("DEMOHOUR00000002", trial, null, "trial-1", start).status)
+    }
+
+    @Test
+    fun `dual code admits two installations under one thirty day expiry`() {
+        val ledger = DemoLedger()
+        val code = "DEMODUAL00000001"
+        val first = requireNotNull(ledger.activate(code, paid, "demo-dual", "one", start).access).grant
+        val second = requireNotNull(ledger.activate(code, paid, "demo-dual", "two", start + 60_000).access).grant
+        assertEquals(start + 30 * 86_400_000L, first.expiresAt)
+        assertEquals(first.expiresAt, second.expiresAt)
+        assertEquals(2, second.plan?.maxDevices)
+        assertEquals(setOf("one", "two"), second.devices.map { it.id }.toSet())
+        assertEquals(CodeStatus.DEVICE_LIMIT_REACHED,
+            ledger.activate(code, paid, "demo-dual", "three", start + 120_000).status)
+        assertEquals(second.devices.size,
+            ledger.activate(code, paid, "demo-dual", "one", start + 120_000).access?.grant?.devices?.size)
+    }
 }

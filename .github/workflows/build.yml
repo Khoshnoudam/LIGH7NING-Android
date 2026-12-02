@@ -80,7 +80,7 @@ jobs:
         run: ./gradlew :app:testPlaystoreDebugUnitTest :app:assemblePlaystoreDebug :app:assemblePlaystoreRelease --no-daemon
       - name: Verify the universal APK and prepare downloads
         env:
-          LIGH7NING_APK_VERSION: ${{ github.ref_name == 'feature/account-subscriptions' && '2.4.3-ligh7ning.6' || '2.4.3-ligh7ning.5' }}
+          LIGH7NING_APK_VERSION: ${{ github.ref_name == 'feature/account-subscriptions' && '2.4.3-ligh7ning.7' || '2.4.3-ligh7ning.5' }}
           LIGH7NING_APK_FLAVORS: ${{ github.ref_name == 'feature/account-subscriptions' && 'playstore' || 'playstore fdroid' }}
         run: bash tools/verify-pattng-apk.sh
       - uses: actions/upload-artifact@v7
@@ -94,6 +94,7 @@ jobs:
           STORM_PROFILE_NAME: ${{ (github.ref_name == 'ui/storm-glass-v1' || github.ref_name == 'feature/account-subscriptions') && 'New Jersey' || 'LIGH7NING-CI' }}
           STORM_GALLERY_TEST: ${{ github.ref_name == 'ui/storm-glass-v1' && '1' || '0' }}
           STORM_ACCOUNT_TEST: ${{ github.ref_name == 'feature/account-subscriptions' && '1' || '0' }}
+          STORM_ACCOUNT_NEW_CODES: ${{ github.ref_name == 'feature/account-subscriptions' && '1' || '0' }}
         run: bash tools/smoke-pattng.sh dist/LIGH7NING_*_universal.apk
       - uses: actions/upload-artifact@v7
         if: always()

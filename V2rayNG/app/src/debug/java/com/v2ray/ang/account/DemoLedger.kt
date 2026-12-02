@@ -106,15 +106,19 @@ internal class DemoLedger(
             isAvailable = true, displayOrder = 2)
         private val single = SubscriptionPlan("demo-single", "Single device · Demo", "", 30 * DAY, 1,
             isAvailable = true, displayOrder = 1)
+        val dual = SubscriptionPlan("demo-dual", "Two devices · Demo", "", 30 * DAY, 2,
+            isAvailable = true, displayOrder = 3)
+        const val DUAL_CODE = "DEMODUAL00000001"
         private val trial = SubscriptionPlan("demo-trial", "Free Trial · Demo", "", 3600, 1,
             isAvailable = true, displayOrder = 3, trial = true)
         private val shortTrial = trial.copy(id = "demo-trial-short", name = "Short Trial · Demo", durationSeconds = 90)
-        val plans = listOf(single, premium, trial, shortTrial)
+        val plans = listOf(single, premium, dual, trial, shortTrial)
         private val rules = mapOf(
             "DEMOPLAN00000001" to Rule(premium, 1), "DEMOSOLO00000001" to Rule(single, 1),
             "DEMOPLAN00000002" to Rule(premium, 2), "DEMOPLAN00000003" to Rule(premium.copy(durationSeconds = 60 * DAY), 3),
             "DEMOTRIA00000001" to Rule(trial, 1), "DEMOTRIA00000002" to Rule(shortTrial, 1),
-        )
+            DUAL_CODE to Rule(dual, 1),
+        ) + (1..10).associate { number -> "DEMOHOUR0000${number.toString().padStart(4, '0')}" to Rule(trial, 1) }
         private val failures = mapOf(
             "DEMOFAIL00000001" to CodeStatus.EXPIRED_CODE,
             "DEMOFAIL00000002" to CodeStatus.REVOKED_CODE,

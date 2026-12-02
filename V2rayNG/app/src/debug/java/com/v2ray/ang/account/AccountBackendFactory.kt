@@ -10,6 +10,7 @@ internal fun createAccountBackend(store: AccountStore): AccountBackend =
 internal fun accountDemoCode(kind: RedemptionKind, plan: String?): String? = when {
     kind == RedemptionKind.TRIAL -> "DEMOTRIA00000001"
     plan == "demo-single" -> "DEMOSOLO00000001"
+    plan == DemoLedger.dual.id -> DemoLedger.DUAL_CODE
     plan == null || plan == "demo-five" -> "DEMOPLAN00000001"
     else -> null
 }

@@ -93,6 +93,11 @@ def verify_validation():
 
 def verify_trial_and_vpn():
     tap(label("Free Trial"))
+    if os.environ.get("STORM_ACCOUNT_NEW_CODES") == "1":
+        enter_code("demohour00000010")
+        label("Valid code")
+        label("60 min")
+        tap(description("Clear"))
     enter_code("demotria00000002")
     label("Valid code")
     activate()
@@ -131,19 +136,26 @@ def verify_trial_and_vpn():
 
 def verify_paid_and_restart():
     tap(label("Redeem Code"))
-    tap(label("Test subscription code"))
+    dual = os.environ.get("STORM_ACCOUNT_NEW_CODES") == "1"
+    plan = "Two devices · Demo" if dual else "Premium · Demo"
+    if dual:
+        enter_code("demodual00000001")
+    else:
+        tap(label("Test subscription code"))
     label("Valid code")
     activate()
     tap(description("My Account"))
-    label("Premium · Demo")
+    label(plan)
     tap(label("Device management"))
     label("Current device")
+    if dual:
+        label("1 / 2")
     screenshot("09-devices")
     shell("am", "force-stop", package)
     shell("am", "start", "-n", activity)
     tap(description("My Account"))
     label("Account Test")
-    label("Premium · Demo")
+    label(plan)
     print("A recovered paid subscription and edited profile persisted after a cold start.", flush=True)
 
 
