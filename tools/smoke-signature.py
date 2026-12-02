@@ -33,8 +33,12 @@ def verify_signature_gallery():
 def capture_launcher(name):
     shell("input", "keyevent", "KEYCODE_HOME")
     time.sleep(.8)
-    shell("input", "swipe", "360", "1350", "360", "390", "500")
-    find("text", "LIGH7NING", 12)
+    shell("input", "swipe", "360", "1180", "360", "390", "350")
+    try:
+        find("text", "LIGH7NING", 7)
+    except RuntimeError:
+        shell("input", "keyevent", "KEYCODE_ALL_APPS")
+        find("text", "LIGH7NING", 12)
     screenshot(name)
 
 
