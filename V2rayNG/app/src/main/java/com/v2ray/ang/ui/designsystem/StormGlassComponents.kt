@@ -237,7 +237,7 @@ internal fun StormGlassSearchBar(
                 }
                 if (state.text.isNotEmpty()) StormGlassIconButton(
                     R.drawable.storm_ic_close, stringResource(R.string.action_clear),
-                    onClick = { state.edit { delete(0, length) } }, enabled = enabled,
+                    onClick = { state.edit { replace(0, length, "") } }, enabled = enabled,
                 )
             }
         },
