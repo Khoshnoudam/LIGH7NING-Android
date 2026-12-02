@@ -22,6 +22,11 @@ on:
         description: Public release to verify in the emulator
         required: false
         type: string
+      layout_review:
+        description: Verify a narrow viewport and a wide viewport with enlarged text
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -114,6 +119,7 @@ jobs:
         env:
           STORM_PROFILE_NAME: ${{ (inputs.published_release_tag || github.ref_name == 'ui/storm-glass-v1') && 'New Jersey' || 'LIGH7NING-CI' }}
           STORM_GALLERY_TEST: ${{ github.ref_name == 'ui/storm-glass-v1' && '1' || '0' }}
+          STORM_LAYOUT_TEST: ${{ inputs.layout_review && '1' || '0' }}
         run: bash tools/smoke-pattng.sh dist/LIGH7NING_*_universal.apk
       - uses: actions/upload-artifact@v7
         if: always()

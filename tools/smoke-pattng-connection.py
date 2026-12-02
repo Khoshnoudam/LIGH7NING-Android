@@ -106,7 +106,39 @@ def check_latency(name):
     tap(find("text", "Cancel", 15))
 
 
+def check_layouts():
+    activity = PACKAGE + "/com.v2ray.ang.ui.mobile.main.MainActivity"
+    font_scale = shell("settings", "get", "system", "font_scale").strip()
+    try:
+        for resolution, scale, name in [
+            ("576x1280", "1.0", "08-narrow"),
+            ("1080x1600", "1.35", "09-wide-large-text"),
+        ]:
+            shell("am", "force-stop", PACKAGE)
+            shell("wm", "size", resolution)
+            shell("settings", "put", "system", "font_scale", scale)
+            shell("am", "start", "-n", activity)
+            find("text", "Select location", 40)
+            tap(find("content-desc", "Select location", 25))
+            find("text", "All (27)", 25)
+            screenshot(name)
+            tap(find("text", "Germany", 25))
+            find("text", "Hesse", 25)
+            screenshot(name + "-detail")
+            print(f"Country and city controls responded at {resolution}, font scale {scale}.", flush=True)
+    finally:
+        shell("wm", "size", "720x1440")
+        if font_scale == "null":
+            shell("settings", "delete", "system", "font_scale")
+        else:
+            shell("settings", "put", "system", "font_scale", font_scale)
+
+
 def main():
+    if os.environ.get("STORM_LAYOUT_TEST") == "1":
+        check_layouts()
+        return
+
     if os.environ.get("STORM_GALLERY_TEST") == "1":
         shell("am", "start", "-n", PACKAGE + "/com.v2ray.ang.ui.designsystem.StormGlassGalleryActivity")
         find("text", "Storm Glass Gallery", 30)
