@@ -211,7 +211,7 @@ if __name__ == "__main__":
         signature_checks = runpy.run_path(str(Path(__file__).with_name("smoke-signature.py")))
     if signature and os.environ.get("STORM_SIGNATURE_NOTIFICATION_ONLY") == "1":
         connect_for_notification()
-        signature_checks["verify_signature_notification"](reconnect=False)
+        signature_checks["verify_signature_notification"](reconnect=False, dark_only=True)
     elif os.environ.get("STORM_LAYOUT_TEST") == "1":
         if signature:
             signature_checks["verify_native_masks"]()

@@ -47,6 +47,22 @@ timeout 20 adb shell am start -a android.intent.action.MAIN -c android.intent.ca
 for apk in "$@"; do
   timeout 120 adb install "$apk"
 done
+if [[ "${STORM_SIGNATURE_NOTIFICATION_ONLY:-0}" == 1 ]]; then
+  # Android 10 system_server can start with night changes locked on a fresh emulator.
+  # Seed the saved setting before this dedicated test boot, before any entitlement is activated.
+  timeout 15 adb shell settings put global device_provisioned 1
+  timeout 15 adb shell settings put secure user_setup_complete 1
+  timeout 15 adb shell settings put secure ui_night_mode 2
+  timeout 20 adb reboot
+  timeout 40 adb wait-for-device
+  deadline=$((SECONDS + 120))
+  until [[ "$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)" == 1 ]]; do
+    if (( SECONDS >= deadline )); then exit 1; fi
+    sleep 2
+  done
+  timeout 15 adb shell cmd uimode night
+  timeout 15 adb shell am get-config
+fi
 timeout 30 adb shell am start -n "$app/com.v2ray.ang.ui.mobile.main.MainActivity"
 deadline=$((SECONDS + 40))
 until timeout 10 adb shell pidof "$app"; do

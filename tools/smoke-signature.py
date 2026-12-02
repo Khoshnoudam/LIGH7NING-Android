@@ -2,6 +2,7 @@
 
 import os
 from pathlib import Path
+import re
 import runpy
 import time
 
@@ -67,7 +68,7 @@ def verify_native_masks():
         shell("am", "start", "-n", activity)
 
 
-def verify_signature_notification(reconnect=True):
+def verify_signature_notification(reconnect=True, dark_only=False):
     if reconnect:
         tap(find("content-desc", "Back", 20))
         tap(find("content-desc", "Start service", 20))
@@ -80,8 +81,13 @@ def verify_signature_notification(reconnect=True):
         shell("settings", "put", "secure", "user_setup_complete", "1")
         time.sleep(.5)
     try:
-        for mode, name in (("no", "light"), ("yes", "dark")):
+        themes = (("yes", "dark"),) if dark_only else (("no", "light"), ("yes", "dark"))
+        for mode, name in themes:
             shell("cmd", "uimode", "night", mode)
+            if mode == "yes" and "Night mode: yes" not in shell("cmd", "uimode", "night"):
+                shell("am", "start", "-a", "android.settings.DISPLAY_SETTINGS")
+                tap(find("text", re.compile("dark theme", re.IGNORECASE), 18))
+                shell("input", "keyevent", "KEYCODE_BACK")
             deadline = time.monotonic() + 12
             actual = shell("cmd", "uimode", "night").strip()
             while f"Night mode: {mode}" not in actual:
@@ -89,12 +95,14 @@ def verify_signature_notification(reconnect=True):
                     raise RuntimeError(f"System did not switch to {name}, reported {actual}")
                 time.sleep(.4)
                 actual = shell("cmd", "uimode", "night").strip()
+            expected = "-night-" if mode == "yes" else "-notnight-"
+            assert expected in shell("am", "get-config"), "The configured UI theme did not match the notification test"
             shell("cmd", "statusbar", "expand-notifications")
             notification = find("text", profile, 22)
             assert notification.get("package") == "com.android.systemui", "Expected the system notification shade"
             screenshot("12-signature-notification-" + name)
             shell("cmd", "statusbar", "collapse")
+            print(f"The live {name} VPN notification used ic_stat_ligh7ning.", flush=True)
     finally:
         shell("cmd", "statusbar", "collapse")
         shell("cmd", "uimode", "night", "no")
-    print("The live VPN notification used ic_stat_ligh7ning in light and dark system themes.", flush=True)
