@@ -151,8 +151,6 @@ def main():
     shell("am", "force-stop", PACKAGE)
     shell("am", "start", "-n", PACKAGE + "/com.v2ray.ang.ui.mobile.main.MainActivity")
     find("text", "Select location", 35)
-    if os.environ.get("STORM_GALLERY_TEST") == "1":
-        screenshot("00-home")
     tap(find("content-desc", "Select location", 25))
     find("text", "All (27)", 35)
     print("All 27 bundled locations are visible after a fresh install.", flush=True)

@@ -203,7 +203,7 @@ internal fun CountryTile(item: CatalogLocation, selected: Boolean, onClick: () -
     val interaction = remember { MutableInteractionSource() }
     val scale by rememberStormPressScale(interaction)
     Column(
-        Modifier.fillMaxWidth().heightIn(min = 77.dp).clip(RoundedCornerShape(10.dp))
+        Modifier.fillMaxWidth().heightIn(min = 75.dp).clip(RoundedCornerShape(10.dp))
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
             .padding(bottom = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

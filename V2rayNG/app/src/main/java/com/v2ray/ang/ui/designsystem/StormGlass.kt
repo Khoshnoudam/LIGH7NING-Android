@@ -44,7 +44,7 @@ internal object StormDimensions {
     val Search = 52.dp
     val Radius = 18.dp
     val CardRadius = 24.dp
-    val Flag = 64.dp
+    val Flag = 60.dp
     val FlagCompact = 46.dp
     val FlagHeader = 80.dp
     val HeaderIcon = 24.dp

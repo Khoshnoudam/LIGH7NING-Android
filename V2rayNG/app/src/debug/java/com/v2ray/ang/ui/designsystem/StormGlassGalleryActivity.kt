@@ -2,7 +2,9 @@ package com.v2ray.ang.ui.designsystem
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -30,11 +32,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.core.view.WindowCompat
 import com.v2ray.ang.R
 import com.v2ray.ang.handler.CatalogLocation
 import com.v2ray.ang.ui.mobile.main.component.LocationPicker
@@ -46,10 +48,8 @@ import java.util.Locale
 class StormGlassGalleryActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = false
-            isAppearanceLightNavigationBars = false
-        }
+        val systemBars = SystemBarStyle.dark(StormColors.Background.toArgb())
+        enableEdgeToEdge(statusBarStyle = systemBars, navigationBarStyle = systemBars)
         setContent { GalleryTheme { StormGallery() } }
     }
 }
@@ -114,8 +114,13 @@ private fun GalleryComponents() {
             }
         }
         item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
-                listOf(null, -1L, 24L, 100L, 180L, 320L).forEach { StormPingIndicator(it) }
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
+                    listOf(null, -1L, 24L).forEach { StormPingIndicator(it) }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
+                    listOf(100L, 180L, 320L).forEach { StormPingIndicator(it) }
+                }
             }
         }
         item {
