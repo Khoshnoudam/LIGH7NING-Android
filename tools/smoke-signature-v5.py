@@ -250,6 +250,7 @@ def main_test():
         shell("am", "get-config")
         signature_checks["capture_launcher"]("10-android35-native-launcher")
         shell("am", "start", "-n", main)
+        design_previews()
         return
     design_previews()
     result = {"environment": "Android 10 x86_64 emulator, 720x1440 at 288 dpi, signed debug APKs"}
