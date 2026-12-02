@@ -3,7 +3,12 @@ name: LIGH7NING Signature V5
 on:
   push:
     branches: [feature/signature-v5]
-    paths-ignore: ['docs/**']
+    paths-ignore:
+      - 'docs/**'
+      - 'tools/smoke-*.py'
+      - tools/smoke-pattng.sh
+      - .github/workflows/build.yml
+      - .github/workflows/signature-v5.yml
   workflow_dispatch:
 
 permissions:

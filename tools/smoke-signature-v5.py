@@ -17,14 +17,14 @@ main = f"{package}/com.v2ray.ang.ui.mobile.main.MainActivity"
 gallery = f"{package}/com.v2ray.ang.ui.designsystem.StormGlassGalleryActivity"
 
 
-def screenshot(name):
+def screenshot(name, minimum_bytes=0):
     folder = Path(os.environ.get("STORM_SCREENSHOTS", "storm-screenshots"))
     folder.mkdir(exist_ok=True)
     target = folder / f"{name}.png"
-    for _ in range(3):
+    for _ in range(5):
         try:
             pixels = subprocess.check_output(["adb", "exec-out", "screencap", "-p"], timeout=18)
-            if pixels.startswith(b"\x89PNG\r\n\x1a\n"):
+            if len(pixels) >= minimum_bytes and pixels.startswith(b"\x89PNG\r\n\x1a\n"):
                 target.write_bytes(pixels)
                 return
         except subprocess.SubprocessError:
@@ -153,16 +153,19 @@ def verify_settings():
 
 
 def design_previews():
-    for phase in ("OFF", "CONNECTING", "CONNECTED"):
-        shell("am", "force-stop", package)
-        shell("am", "start", "-n", gallery, "--es", "design-preview-phase", phase)
+    labels = {"OFF": "Not connected", "CONNECTING": "Connecting…", "CONNECTED": "Connected"}
+    for phase, label in labels.items():
+        shell("am", "start", "-W", "-n", gallery, "--es", "design-preview-phase", phase)
         text("Design preview · VPN inactive")
-        time.sleep(.8)
-        screenshot("20-design-" + phase.lower())
+        text(label)
+        time.sleep(1.1)
+        screenshot("20-design-" + phase.lower(), minimum_bytes=100_000)
         if phase == "OFF":
             time.sleep(.9)
-            screenshot("21-rain-motion")
-    shell("am", "force-stop", package)
+            screenshot("21-rain-motion", minimum_bytes=100_000)
+        # Back releases the current preview without repeatedly killing the process or its renderer.
+        shell("input", "keyevent", "KEYCODE_BACK")
+        time.sleep(.7)
     shell("am", "start", "-n", main)
 
 
@@ -251,20 +254,23 @@ def main_test():
     design_previews()
     result = {"environment": "Android 10 x86_64 emulator, 720x1440 at 288 dpi, signed debug APKs"}
     result["v5"] = measure_install(actual)
+    output = Path(os.environ.get("STORM_SCREENSHOTS", "storm-screenshots"))
+    (output / "measurements.json").write_text(json.dumps(result, indent=2) + "\n")
+    shell("am", "force-stop", package)
 
     # Only this fresh CI emulator is reset to compare the preceding debug APK on the same device.
     baseline = os.environ["LIGH7NING_BASELINE_APK"]
-    subprocess.run(["adb", "uninstall", package], check=True, timeout=25)
+    subprocess.run(["adb", "uninstall", package], check=True, timeout=100)
     subprocess.run(["adb", "install", baseline], check=True, timeout=90)
     shell("am", "start", "-n", main)
     description("Start service")
     screenshot("30-v4-baseline")
     result["v4"] = measure_install(baseline)
-    output = Path(os.environ.get("STORM_SCREENSHOTS", "storm-screenshots"))
     (output / "measurements.json").write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result, indent=2), flush=True)
 
-    subprocess.run(["adb", "uninstall", package], check=True, timeout=25)
+    shell("am", "force-stop", package)
+    subprocess.run(["adb", "uninstall", package], check=True, timeout=100)
     subprocess.run(["adb", "install", actual], check=True, timeout=90)
     shell("am", "start", "-n", main)
     tap(text("English"))
