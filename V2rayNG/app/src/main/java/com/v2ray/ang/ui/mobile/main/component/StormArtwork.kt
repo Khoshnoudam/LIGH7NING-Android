@@ -1,5 +1,8 @@
 package com.v2ray.ang.ui.mobile.main.component
 
+import android.content.res.Resources
+import android.graphics.BitmapFactory
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -15,31 +18,79 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.State
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
-import com.v2ray.ang.ui.designsystem.StormAsset
 import com.v2ray.ang.ui.designsystem.StormColors
 import com.v2ray.ang.ui.designsystem.StormMotion
+import com.v2ray.ang.util.LogUtil
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlin.math.PI
-import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
 
-internal enum class StormPhase { OFF, CONNECTING, CONNECTED }
+internal enum class StormPhase { OFF, CONNECTING, CONNECTED, DISCONNECTING }
+
+// The existing metallic rim occupies this fraction of the dial art's outer illumination.
+internal const val STORM_RIM_FRACTION = .87f
+
+internal class StormHeroArtwork(
+    val halo: ImageBitmap?,
+    private val disconnected: ImageBitmap?,
+    private val connecting: ImageBitmap?,
+    private val connected: ImageBitmap?,
+) {
+    fun bolt(phase: StormPhase): ImageBitmap? = when (phase) {
+        StormPhase.OFF, StormPhase.DISCONNECTING -> disconnected
+        StormPhase.CONNECTING -> connecting
+        StormPhase.CONNECTED -> connected
+    }
+}
+
+@Composable
+internal fun rememberStormHeroArtwork(): StormHeroArtwork? {
+    val resources = LocalResources.current
+    if (LocalInspectionMode.current) {
+        return remember(resources) { resources.loadStormHeroArtwork() }
+    }
+    val artwork by produceState<StormHeroArtwork?>(null, resources) {
+        value = withContext(Dispatchers.IO) { resources.loadStormHeroArtwork() }
+    }
+    return artwork
+}
+
+private fun Resources.loadStormHeroArtwork() = StormHeroArtwork(
+    halo = loadStormBitmap(R.drawable.reference_lightning_halo),
+    disconnected = loadStormBitmap(R.drawable.bolt_disconnected_3d),
+    connecting = loadStormBitmap(R.drawable.bolt_connecting_3d),
+    connected = loadStormBitmap(R.drawable.bolt_connected_3d),
+)
+
+private fun Resources.loadStormBitmap(@DrawableRes id: Int): ImageBitmap? {
+    return try {
+        BitmapFactory.decodeResource(this, id)?.asImageBitmap()
+    } catch (error: Resources.NotFoundException) {
+        LogUtil.e(AppConfig.TAG, "Missing Storm connection artwork (resource $id)", error)
+        null
+    }
+}
 
 internal val StormCyan = StormColors.Cyan
 internal val StormGold = StormColors.Gold
@@ -78,7 +129,6 @@ internal fun StormWeather(
                 .014f + random.nextFloat() * .068f, .035f + random.nextFloat() * .17f)
         }
     }
-    val bolts = remember { buildBolts() }
     Box(modifier) {
         Image(
             painterResource(R.drawable.ligh7ning_storm),
@@ -99,14 +149,6 @@ internal fun StormWeather(
                 Color.Transparent, Color.Transparent,
                 StormCyan.copy(alpha = .14f * (1 - heat)), Color.Transparent
             ), center = eye, radius = ambient), radius = ambient, center = eye)
-            if (heat > .01f) {
-                drawCircle(Brush.radialGradient(listOf(
-                    Color(0xFFA54802).copy(alpha = .22f * heat),
-                    StormGold.copy(alpha = .19f * heat),
-                    Color.Transparent
-                ), center = eye, radius = ambient * 1.2f), radius = ambient * 1.2f, center = eye)
-            }
-
             rain.forEach { streak ->
                 val y = ((streak.y + time * streak.speed) % 1f) * (size.height * 1.14f) - size.height * .12f
                 val x = ((streak.x + .32f * (1f - y / size.height)) % 1f) * (size.width * 1.10f)
@@ -115,58 +157,8 @@ internal fun StormWeather(
                 drawLine(Color(0xFFA8DAFA).copy(alpha = streak.alpha * (1f - .23f * heat)),
                     start, end, strokeWidth = (.75f + streak.alpha) * density)
             }
-
-            // The discharge stays local to the ring and never flashes the full screen.
-            if (heat > .015f) {
-                val pulse = (.48f + .34f * sin(time * 2f * PI.toFloat())).coerceIn(0f, 1f)
-                val width = size.width
-                withTransform({
-                    translate(eye.x, eye.y)
-                    scale(width, width, pivot = Offset.Zero)
-                }) {
-                    bolts.forEachIndexed { index, bolt ->
-                        val wave = .55f + .45f * sin(2f * PI.toFloat() * (time + index * .173f))
-                        drawBolt(bolt, density / width, heat * pulse * wave)
-                    }
-                }
-            }
         }
     }
-}
-
-private fun buildBolts(): List<Path> {
-    val random = Random(775)
-    fun line(points: List<Offset>) = Path().apply {
-        moveTo(points.first().x, points.first().y)
-        for (i in 1 until points.size) lineTo(points[i].x, points[i].y)
-    }
-    return buildList {
-        repeat(11) { index ->
-            val angle = (index / 11f) * PI.toFloat() * 2f + (random.nextFloat() - .5f) * .27f
-            val length = .12f + random.nextFloat() * .21f
-            val branch = List(11) { step ->
-                val radius = .265f + length * step / 10f
-                val direction = angle + (random.nextFloat() - .5f) * .32f
-                Offset(cos(direction) * radius, sin(direction) * radius)
-            }
-            add(line(branch))
-            listOf(3, 6).forEach { join ->
-                val start = branch[join]
-                val fork = angle + if (join == 3) .87f else -.74f
-                add(line(listOf(start) + List(5) { step ->
-                    val radius = (step + 1) * .024f
-                    val shifted = fork + (random.nextFloat() - .5f) * .6f
-                    start + Offset(cos(shifted) * radius, sin(shifted) * radius)
-                }))
-            }
-        }
-    }
-}
-
-private fun DrawScope.drawBolt(path: Path, strokeScale: Float, strength: Float) {
-    drawPath(path, StormGold.copy(alpha = strength * .18f), style = Stroke(7f * strokeScale, cap = StrokeCap.Round))
-    drawPath(path, Color(0xFFFF9400).copy(alpha = strength * .63f), style = Stroke(2.4f * strokeScale))
-    drawPath(path, Color(0xFFFFE39A).copy(alpha = strength), style = Stroke(.95f * strokeScale))
 }
 
 @Composable
@@ -180,7 +172,7 @@ internal fun StormDialArt(clock: State<Float>, warmth: State<Float>, phase: Stor
         val coldPulse = .49f + .18f * sin(t * 2f * PI.toFloat())
         drawCircle(radial(StormCyan.copy(alpha = coldPulse * (1f - heat)), r), r)
         if (heat > .01f) drawCircle(radial(StormGold.copy(alpha = .9f * heat), r), r)
-        val outer = r * .87f
+        val outer = r * STORM_RIM_FRACTION
         val rim = Brush.verticalGradient(listOf(Color(0xFFD6E9FA), Color(0xFF182B3A),
             Color(0xFF050C12), Color(0xFF567A95)), center.y - outer, center.y + outer)
         drawCircle(rim, outer)
@@ -223,9 +215,4 @@ internal fun StormDialArt(clock: State<Float>, warmth: State<Float>, phase: Stor
                 Size(orbit * 2f, orbit * 2f), style = Stroke(1.2f * density, cap = StrokeCap.Round))
         }
     }
-}
-
-@Composable
-internal fun StormInsignia(modifier: Modifier = Modifier) {
-    StormAsset(R.drawable.signature_mark_gold, modifier)
 }

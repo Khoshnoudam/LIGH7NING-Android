@@ -75,7 +75,7 @@ native_dir="${package_path#package:}"
 native_dir="${native_dir%/*}/lib/x86_64"
 timeout 15 adb shell run-as "$app" /system/bin/toybox setsid "$native_dir/libaether.so" --version | grep -i '^aether '
 
-if [[ "${STORM_SIGNATURE_TEST:-0}" == 1 ]]; then
+if [[ "${STORM_SIGNATURE_TEST:-0}" == 1 || "${STORM_HERO_TEST:-0}" == 1 ]]; then
   aapt="$ANDROID_HOME/build-tools/37.0.0/aapt2"
   export STORM_SIGNATURE_ICON
   STORM_SIGNATURE_ICON="$("$aapt" dump resources "$1" | awk '$1 == "resource" && $3 == "drawable/ic_stat_ligh7ning" {print $2}')"

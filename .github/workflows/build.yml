@@ -2,7 +2,7 @@ name: Build LIGH7NING PattNG base
 
 on:
   push:
-    branches: [pattng/ligh7ning-base, ui/ligh7ning-storm, ui/ligh7ning-locations, ui/storm-glass-v1, feature/account-subscriptions, feature/signature-v3]
+    branches: [pattng/ligh7ning-base, ui/ligh7ning-storm, ui/ligh7ning-locations, ui/storm-glass-v1, feature/account-subscriptions, feature/signature-v3, feature/cinematic-signature-v4]
     paths-ignore:
       - .github/workflows/build.yml
       - tools/smoke-pattng-connection.py
@@ -61,10 +61,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bash tools/stage-reference-libraries.sh
       - name: Stage a bundled sample catalog for CI
-        if: github.ref_name != 'ui/storm-glass-v1' && !contains(fromJSON('["feature/account-subscriptions","feature/signature-v3"]'), github.ref_name)
+        if: github.ref_name != 'ui/storm-glass-v1' && !contains(fromJSON('["feature/account-subscriptions","feature/signature-v3","feature/cinematic-signature-v4"]'), github.ref_name)
         run: python3 tools/smoke-pattng-connection.py --write-bundled-fixture
       - name: Stage the 27 locations from the preceding public release
-        if: github.ref_name == 'ui/storm-glass-v1' || contains(fromJSON('["feature/account-subscriptions","feature/signature-v3"]'), github.ref_name)
+        if: github.ref_name == 'ui/storm-glass-v1' || contains(fromJSON('["feature/account-subscriptions","feature/signature-v3","feature/cinematic-signature-v4"]'), github.ref_name)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -77,34 +77,40 @@ jobs:
           unzip -p "$work/$file" assets/ligh7ning-locations.txt > V2rayNG/app/src/main/assets/ligh7ning-locations.txt
           test "$(grep -c '^aether://' V2rayNG/app/src/main/assets/ligh7ning-locations.txt)" -eq 27
       - name: Build and test both distributions
-        if: ${{ !contains(fromJSON('["feature/account-subscriptions","feature/signature-v3"]'), github.ref_name) }}
+        if: ${{ !contains(fromJSON('["feature/account-subscriptions","feature/signature-v3","feature/cinematic-signature-v4"]'), github.ref_name) }}
         working-directory: V2rayNG
         run: ./gradlew :app:testPlaystoreDebugUnitTest :app:testFdroidDebugUnitTest :app:assemblePlaystoreDebug :app:assembleFdroidDebug --no-daemon
       - name: Verify Signature V3 source and Android resources
-        if: github.ref_name == 'feature/signature-v3'
-        run: python3 design/signature-v3/build_vectors.py --check
+        if: github.ref_name == 'feature/signature-v3' || github.ref_name == 'feature/cinematic-signature-v4'
+        run: |
+          args=(--check)
+          if [[ "$GITHUB_REF_NAME" == feature/cinematic-signature-v4 ]]; then
+            args+=(--notification-source design/signature-v4/android/res/drawable/ic_stat_ligh7ning.xml)
+          fi
+          python3 design/signature-v3/build_vectors.py "${args[@]}"
       - name: Build and test the single LIGH7NING app
-        if: contains(fromJSON('["feature/account-subscriptions","feature/signature-v3"]'), github.ref_name)
+        if: contains(fromJSON('["feature/account-subscriptions","feature/signature-v3","feature/cinematic-signature-v4"]'), github.ref_name)
         working-directory: V2rayNG
         run: ./gradlew :app:testPlaystoreDebugUnitTest :app:assemblePlaystoreDebug :app:assemblePlaystoreRelease --no-daemon
       - name: Verify the universal APK and prepare downloads
         env:
-          LIGH7NING_APK_VERSION: ${{ github.ref_name == 'feature/signature-v3' && '2.4.3-ligh7ning.8' || contains(fromJSON('["feature/account-subscriptions","feature/signature-v3"]'), github.ref_name) && '2.4.3-ligh7ning.7' || '2.4.3-ligh7ning.5' }}
-          LIGH7NING_APK_FLAVORS: ${{ contains(fromJSON('["feature/account-subscriptions","feature/signature-v3"]'), github.ref_name) && 'playstore' || 'playstore fdroid' }}
+          LIGH7NING_APK_VERSION: ${{ github.ref_name == 'feature/cinematic-signature-v4' && '2.4.3-ligh7ning.9' || github.ref_name == 'feature/signature-v3' && '2.4.3-ligh7ning.8' || contains(fromJSON('["feature/account-subscriptions","feature/signature-v3","feature/cinematic-signature-v4"]'), github.ref_name) && '2.4.3-ligh7ning.7' || '2.4.3-ligh7ning.5' }}
+          LIGH7NING_APK_FLAVORS: ${{ contains(fromJSON('["feature/account-subscriptions","feature/signature-v3","feature/cinematic-signature-v4"]'), github.ref_name) && 'playstore' || 'playstore fdroid' }}
         run: bash tools/verify-pattng-apk.sh
       - uses: actions/upload-artifact@v7
         with:
-          name: ${{ contains(fromJSON('["feature/account-subscriptions","feature/signature-v3"]'), github.ref_name) && 'LIGH7NING-Account-APK' || github.ref_name == 'ui/storm-glass-v1' && 'LIGH7NING-StormGlass-APK' || 'LIGH7NING-Universal-CI-Sample' }}
+          name: ${{ github.ref_name == 'feature/cinematic-signature-v4' && 'LIGH7NING-Cinematic-V4-APK' || contains(fromJSON('["feature/account-subscriptions","feature/signature-v3","feature/cinematic-signature-v4"]'), github.ref_name) && 'LIGH7NING-Account-APK' || github.ref_name == 'ui/storm-glass-v1' && 'LIGH7NING-StormGlass-APK' || 'LIGH7NING-Universal-CI-Sample' }}
           path: dist/LIGH7NING_*_universal.apk
           if-no-files-found: error
           retention-days: 30
       - name: Install and launch on Android 10 (x86_64)
         env:
-          STORM_PROFILE_NAME: ${{ (github.ref_name == 'ui/storm-glass-v1' || contains(fromJSON('["feature/account-subscriptions","feature/signature-v3"]'), github.ref_name)) && 'New Jersey' || 'LIGH7NING-CI' }}
+          STORM_PROFILE_NAME: ${{ (github.ref_name == 'ui/storm-glass-v1' || contains(fromJSON('["feature/account-subscriptions","feature/signature-v3","feature/cinematic-signature-v4"]'), github.ref_name)) && 'New Jersey' || 'LIGH7NING-CI' }}
           STORM_GALLERY_TEST: ${{ github.ref_name == 'ui/storm-glass-v1' && '1' || '0' }}
+          STORM_HERO_TEST: ${{ github.ref_name == 'feature/cinematic-signature-v4' && '1' || '0' }}
           STORM_SIGNATURE_TEST: ${{ github.ref_name == 'feature/signature-v3' && '1' || '0' }}
-          STORM_ACCOUNT_TEST: ${{ contains(fromJSON('["feature/account-subscriptions","feature/signature-v3"]'), github.ref_name) && '1' || '0' }}
-          STORM_ACCOUNT_NEW_CODES: ${{ contains(fromJSON('["feature/account-subscriptions","feature/signature-v3"]'), github.ref_name) && '1' || '0' }}
+          STORM_ACCOUNT_TEST: ${{ contains(fromJSON('["feature/account-subscriptions","feature/signature-v3","feature/cinematic-signature-v4"]'), github.ref_name) && '1' || '0' }}
+          STORM_ACCOUNT_NEW_CODES: ${{ contains(fromJSON('["feature/account-subscriptions","feature/signature-v3","feature/cinematic-signature-v4"]'), github.ref_name) && '1' || '0' }}
         run: bash tools/smoke-pattng.sh dist/LIGH7NING_*_universal.apk
       - uses: actions/upload-artifact@v7
         if: always()
@@ -127,7 +133,7 @@ jobs:
       - uses: actions/download-artifact@v8
         if: ${{ !inputs.published_release_tag }}
         with:
-          name: ${{ contains(fromJSON('["feature/account-subscriptions","feature/signature-v3"]'), github.ref_name) && 'LIGH7NING-Account-APK' || github.ref_name == 'ui/storm-glass-v1' && 'LIGH7NING-StormGlass-APK' || 'LIGH7NING-Universal-CI-Sample' }}
+          name: ${{ github.ref_name == 'feature/cinematic-signature-v4' && 'LIGH7NING-Cinematic-V4-APK' || contains(fromJSON('["feature/account-subscriptions","feature/signature-v3","feature/cinematic-signature-v4"]'), github.ref_name) && 'LIGH7NING-Account-APK' || github.ref_name == 'ui/storm-glass-v1' && 'LIGH7NING-StormGlass-APK' || 'LIGH7NING-Universal-CI-Sample' }}
           path: dist
           run-id: ${{ inputs.artifact_run_id }}
           github-token: ${{ github.token }}
@@ -139,11 +145,12 @@ jobs:
         run: gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern 'LIGH7NING_2.*_universal.apk' --dir dist
       - name: Install and verify the existing APKs
         env:
-          STORM_PROFILE_NAME: ${{ (inputs.published_release_tag || github.ref_name == 'ui/storm-glass-v1' || contains(fromJSON('["feature/account-subscriptions","feature/signature-v3"]'), github.ref_name)) && 'New Jersey' || 'LIGH7NING-CI' }}
+          STORM_PROFILE_NAME: ${{ (inputs.published_release_tag || github.ref_name == 'ui/storm-glass-v1' || contains(fromJSON('["feature/account-subscriptions","feature/signature-v3","feature/cinematic-signature-v4"]'), github.ref_name)) && 'New Jersey' || 'LIGH7NING-CI' }}
           STORM_GALLERY_TEST: ${{ github.ref_name == 'ui/storm-glass-v1' && '1' || '0' }}
+          STORM_HERO_TEST: ${{ github.ref_name == 'feature/cinematic-signature-v4' && '1' || '0' }}
           STORM_SIGNATURE_TEST: ${{ github.ref_name == 'feature/signature-v3' && '1' || '0' }}
-          STORM_ACCOUNT_TEST: ${{ contains(fromJSON('["feature/account-subscriptions","feature/signature-v3"]'), github.ref_name) && '1' || '0' }}
-          STORM_ACCOUNT_NEW_CODES: ${{ github.ref_name == 'feature/signature-v3' && '1' || '0' }}
+          STORM_ACCOUNT_TEST: ${{ contains(fromJSON('["feature/account-subscriptions","feature/signature-v3","feature/cinematic-signature-v4"]'), github.ref_name) && '1' || '0' }}
+          STORM_ACCOUNT_NEW_CODES: ${{ (github.ref_name == 'feature/signature-v3' || github.ref_name == 'feature/cinematic-signature-v4') && '1' || '0' }}
           STORM_LAYOUT_TEST: ${{ inputs.layout_review && '1' || '0' }}
           STORM_SIGNATURE_NOTIFICATION_ONLY: ${{ inputs.signature_notification_review && '1' || '0' }}
         run: bash tools/smoke-pattng.sh dist/LIGH7NING_*_universal.apk

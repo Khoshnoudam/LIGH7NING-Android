@@ -3,9 +3,10 @@
     <string name="storm_status">Bağlantı vəziyyəti</string>
     <string name="storm_off">Bağlı deyil</string>
     <string name="storm_connected">Bağlıdır</string>
-    <string name="storm_connecting">Bağlanır</string>
-    <string name="storm_connect">Bağlanmaq üçün toxunun</string>
+    <string name="storm_connecting">Bağlanır…</string>
+    <string name="storm_connect">Bağlan</string>
     <string name="storm_disconnect">Bağlantını kəs</string>
+    <string name="storm_disconnecting">Bağlantı kəsilir…</string>
     <string name="storm_download">Endirmə</string>
     <string name="storm_upload">Yükləmə</string>
     <string name="storm_profiles">Profillər</string>

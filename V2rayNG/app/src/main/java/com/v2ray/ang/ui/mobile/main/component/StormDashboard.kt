@@ -1,8 +1,10 @@
 package com.v2ray.ang.ui.mobile.main.component
 
 import android.os.SystemClock
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -11,12 +13,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -27,21 +30,28 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.v2ray.ang.R
@@ -82,7 +92,8 @@ internal fun StormDashboard(
     onAbout: () -> Unit,
     locked: Boolean = false,
 ) {
-    val clock = stormClock(phase != StormPhase.OFF)
+    val artwork = rememberStormHeroArtwork()
+    val clock = stormClock(phase != StormPhase.OFF && phase != StormPhase.DISCONNECTING)
     val connected = phase == StormPhase.CONNECTED
     val warmth = animateFloatAsState(if (connected) 1f else 0f, tween(570), label = "Ring temperature")
     Box(Modifier.fillMaxSize().background(Night)) {
@@ -91,6 +102,18 @@ internal fun StormDashboard(
             val pageHeight = maxHeight.coerceAtLeast(565.dp)
             val inset = if (maxWidth < 350.dp) 14.dp else 21.dp
             val dialSize = (maxWidth * .705f).coerceIn(184.dp, 269.dp)
+            val rimDiameter = dialSize * STORM_RIM_FRACTION
+            val heroCenter = pageHeight * .515f
+            val trafficTop = pageHeight * (if (connected) .17f else .111f)
+            val serverTop = pageHeight * .751f
+            // The 940 px artwork extends up 392 px, down 382 px and right 445 px from its center.
+            // Fit the visible pixels between the screen edges, traffic cards and server row.
+            val haloSize = minOf(
+                rimDiameter * 1.88f,
+                maxWidth * (470f / 445f),
+                (heroCenter - trafficTop - 69.dp) * (940f / 392f),
+                (serverTop - heroCenter - 4.dp) * (940f / 382f),
+            )
             val scroll = rememberScrollState()
             Box(Modifier.fillMaxSize().verticalScroll(scroll), contentAlignment = Alignment.TopCenter) {
                 Box(Modifier.widthIn(max = 440.dp).fillMaxWidth().height(pageHeight).padding(horizontal = inset)) {
@@ -104,31 +127,13 @@ internal fun StormDashboard(
                     TrafficCards(
                         if (connected) traffic else DashboardTraffic(),
                         Modifier.align(Alignment.TopCenter).widthIn(max = 349.dp).fillMaxWidth(.93f)
-                            .offset(y = pageHeight * (if (connected) .17f else .111f))
+                            .offset(y = trafficTop)
                     )
 
-                    val buttonLabel = stringResource(when (phase) {
-                        StormPhase.OFF -> R.string.storm_connect
-                        StormPhase.CONNECTING -> R.string.storm_connecting
-                        StormPhase.CONNECTED -> R.string.storm_disconnect
-                    })
-                    val buttonDescription = stringResource(if (isRunning) R.string.acc_stop else R.string.acc_start)
-                    Box(Modifier.align(Alignment.TopCenter).offset(y = pageHeight * .515f - dialSize / 2)
-                        .size(dialSize), contentAlignment = Alignment.Center) {
-                        StormDialArt(clock, warmth, phase, Modifier.fillMaxSize())
-                        Column(
-                            modifier = Modifier.size(dialSize * .83f).clip(CircleShape)
-                                .clickable(role = Role.Button, onClick = onToggle)
-                                .semantics { contentDescription = buttonDescription },
-                            verticalArrangement = Arrangement.Center,
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            StormInsignia(Modifier.size(dialSize * .36f))
-                            Spacer(Modifier.height(8.dp))
-                            Text(buttonLabel, color = StormWhite, fontSize = 14.sp, fontWeight = FontWeight.Medium,
-                                maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
+                    StormConnectionHero(
+                        phase, isRunning, artwork, clock, warmth, dialSize, rimDiameter, haloSize, onToggle,
+                        Modifier.align(Alignment.TopCenter).offset(y = heroCenter - dialSize / 2),
+                    )
 
                     StormServerCard(
                         profile = profile,
@@ -136,7 +141,7 @@ internal fun StormDashboard(
                         locked = locked,
                         onClick = onProfiles,
                         modifier = Modifier.align(Alignment.TopCenter).widthIn(max = 360.dp).fillMaxWidth()
-                            .offset(y = pageHeight * .751f)
+                            .offset(y = serverTop)
                     )
                     StormNavigation(
                         onInsights, onProfiles, onAbout,
@@ -151,6 +156,75 @@ internal fun StormDashboard(
 }
 
 @Composable
+private fun StormConnectionHero(
+    phase: StormPhase,
+    isRunning: Boolean,
+    artwork: StormHeroArtwork?,
+    clock: State<Float>,
+    warmth: State<Float>,
+    dialSize: Dp,
+    rimDiameter: Dp,
+    haloSize: Dp,
+    onToggle: () -> Unit,
+    modifier: Modifier,
+) {
+    val buttonLabel = stringResource(when (phase) {
+        StormPhase.OFF -> R.string.storm_connect
+        StormPhase.CONNECTING -> R.string.storm_connecting
+        StormPhase.CONNECTED -> R.string.storm_disconnect
+        StormPhase.DISCONNECTING -> R.string.storm_disconnecting
+    })
+    val buttonDescription = stringResource(if (isRunning) R.string.acc_stop else R.string.acc_start)
+    val actionState = stringResource(stormStatus(phase))
+    Box(modifier.size(dialSize), contentAlignment = Alignment.Center) {
+        if (phase == StormPhase.CONNECTED && artwork?.halo != null && haloSize > 0.dp) {
+            Image(artwork.halo, null, Modifier.requiredSize(haloSize), contentScale = ContentScale.Fit)
+        }
+        StormDialArt(clock, warmth, phase, Modifier.fillMaxSize())
+        Box(
+            modifier = Modifier.size(dialSize * .83f).clip(CircleShape)
+                .clickable(role = Role.Button, onClick = onToggle)
+                .semantics {
+                    contentDescription = buttonDescription
+                    stateDescription = actionState
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            val boltSize = rimDiameter * .50f
+            artwork?.bolt(phase)?.let { bolt ->
+                // The exports all place the visible bolt 9.5 px right and 3.5 px below the 512 px canvas center.
+                Image(
+                    bolt,
+                    contentDescription = null,
+                    modifier = Modifier.size(boltSize)
+                        .absoluteOffset(x = boltSize * (-9.5f / 512f), y = boltSize * (-3.5f / 512f)),
+                    contentScale = ContentScale.Fit,
+                )
+            }
+        }
+        Text(
+            buttonLabel,
+            modifier = Modifier.align(Alignment.TopCenter)
+                .offset(y = (dialSize + rimDiameter) / 2 + 9.dp),
+            color = StormWhite,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            style = TextStyle(shadow = Shadow(Color(0xF0000000), Offset(0f, 1f), 4f)),
+        )
+    }
+}
+
+@StringRes
+private fun stormStatus(phase: StormPhase) = when (phase) {
+    StormPhase.OFF -> R.string.storm_off
+    StormPhase.CONNECTING -> R.string.storm_connecting
+    StormPhase.CONNECTED -> R.string.storm_connected
+    StormPhase.DISCONNECTING -> R.string.storm_disconnecting
+}
+
+@Composable
 private fun StormHeader(
     phase: StormPhase,
     statusDetail: String?,
@@ -158,11 +232,7 @@ private fun StormHeader(
     onDonate: () -> Unit,
     modifier: Modifier,
 ) {
-    val status = stringResource(when (phase) {
-        StormPhase.OFF -> R.string.storm_off
-        StormPhase.CONNECTING -> R.string.storm_connecting
-        StormPhase.CONNECTED -> R.string.storm_connected
-    })
+    val status = stringResource(stormStatus(phase))
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(44.dp).stormGlass(CircleShape),
             contentAlignment = Alignment.Center) {

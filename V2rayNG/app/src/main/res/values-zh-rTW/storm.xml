@@ -3,9 +3,10 @@
     <string name="storm_status">連線狀態</string>
     <string name="storm_off">未連線</string>
     <string name="storm_connected">已連線</string>
-    <string name="storm_connecting">正在連線</string>
-    <string name="storm_connect">點選連線</string>
+    <string name="storm_connecting">正在連線…</string>
+    <string name="storm_connect">連線</string>
     <string name="storm_disconnect">中斷連線</string>
+    <string name="storm_disconnecting">正在中斷連線…</string>
     <string name="storm_download">下載</string>
     <string name="storm_upload">上傳</string>
     <string name="storm_profiles">設定檔</string>

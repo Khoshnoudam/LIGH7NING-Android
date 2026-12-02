@@ -4,6 +4,7 @@ from pathlib import Path
 import os
 import re
 import runpy
+import subprocess
 import time
 
 helpers = runpy.run_path(str(Path(__file__).with_name("smoke-pattng-connection.py")))
@@ -15,6 +16,7 @@ check_traffic = helpers["check_traffic"]
 package = helpers["PACKAGE"]
 profile = helpers["PROFILE_NAME"]
 activity = package + "/com.v2ray.ang.ui.mobile.main.MainActivity"
+hero = os.environ.get("STORM_HERO_TEST") == "1"
 
 
 def label(value, seconds=30):
@@ -91,6 +93,24 @@ def verify_validation():
     print("Invalid and valid codes produced distinct results. Validation alone did not activate access.", flush=True)
 
 
+def verify_hero_label(action, visible_label):
+    control = description(action)
+    text = label(re.compile(visible_label))
+    control_bottom = int(re.findall(r"\d+", control.get("bounds", ""))[3])
+    label_top = int(re.findall(r"\d+", text.get("bounds", ""))[1])
+    assert control.get("clickable") == "true", f"{action} must remain a button"
+    assert label_top > control_bottom, f"{visible_label} must be outside the circular tap target"
+
+
+def capture_startup_frames():
+    # Capture directly via adb so UI Automator's idle wait cannot miss real startup frames.
+    folder = Path(os.environ.get("STORM_SCREENSHOTS", "storm-screenshots"))
+    folder.mkdir(exist_ok=True)
+    for index in range(1, 5):
+        pixels = subprocess.check_output(["adb", "exec-out", "screencap", "-p"], timeout=15)
+        (folder / f"v4-startup-{index:02}.png").write_bytes(pixels)
+
+
 def verify_trial_and_vpn():
     tap(label("Free Trial"))
     if os.environ.get("STORM_ACCOUNT_NEW_CODES") == "1":
@@ -106,10 +126,17 @@ def verify_trial_and_vpn():
     tap(label("United States"))
     tap(label(profile))
     label(profile)
+    if hero:
+        verify_hero_label("Start service", "Connect")
+        screenshot("v4-disconnected")
     tap(description("Start service"))
     tap(find("resource-id", "android:id/button1", 25))
+    if hero:
+        capture_startup_frames()
     check_traffic()
     label("Disconnect")
+    if hero:
+        verify_hero_label("Stop service", "Disconnect")
     screenshot("07-vpn-connected")
     assert vpn_is_alive(), "The Android VPN service did not stay active"
     print("Trial access unlocked all 27 locations, then Aether carried live HTTPS.", flush=True)
@@ -207,9 +234,9 @@ def connect_for_notification():
 
 if __name__ == "__main__":
     signature = os.environ.get("STORM_SIGNATURE_TEST") == "1"
-    if signature:
+    if signature or hero:
         signature_checks = runpy.run_path(str(Path(__file__).with_name("smoke-signature.py")))
-    if signature and os.environ.get("STORM_SIGNATURE_NOTIFICATION_ONLY") == "1":
+    if (signature or hero) and os.environ.get("STORM_SIGNATURE_NOTIFICATION_ONLY") == "1":
         connect_for_notification()
         signature_checks["verify_signature_notification"](reconnect=False, dark_only=True)
     elif os.environ.get("STORM_LAYOUT_TEST") == "1":
@@ -224,5 +251,10 @@ if __name__ == "__main__":
         verify_validation()
         verify_trial_and_vpn()
         verify_paid_and_restart()
-        if signature:
-            signature_checks["verify_signature_notification"]()
+        if signature or hero:
+            signature_checks["verify_signature_notification"](light_only=hero)
+        if hero:
+            tap(description("Stop service"))
+            verify_hero_label("Start service", "Connect")
+            assert not vpn_is_alive(), "The hero's stop action did not tear down the VPN service"
+            print("The circular V4 control stopped the actual VPN.", flush=True)

@@ -64,14 +64,11 @@ fun MainScreen(
     var showPing by rememberSaveable { mutableStateOf(false) }
     var showDonate by rememberSaveable { mutableStateOf(false) }
     var requestedConnection by remember { mutableStateOf(false) }
+    var requestedDisconnect by remember { mutableStateOf(false) }
     var autoConnect by rememberSaveable { mutableStateOf<String?>(null) }
     var connectedAt by rememberSaveable { mutableLongStateOf(0L) }
 
-    val phase = when {
-        ui.status is MainStatus.Connecting || requestedConnection -> StormPhase.CONNECTING
-        ui.isRunning -> StormPhase.CONNECTED
-        else -> StormPhase.OFF
-    }
+    val phase = stormPhase(ui.status, ui.isRunning, requestedConnection, requestedDisconnect)
     LaunchedEffect(permitted) {
         if (permitted) {
             showSubscription = false
@@ -92,12 +89,19 @@ fun MainScreen(
             requestedConnection = false
         }
     }
+    LaunchedEffect(requestedDisconnect, ui.isRunning) {
+        if (requestedDisconnect) {
+            // Waiting for the service's stop signal must never leave a stale label if it stays running.
+            if (ui.isRunning) delay(3_000)
+            requestedDisconnect = false
+        }
+    }
     LaunchedEffect(phase, profile?.id) {
         if (phase == StormPhase.CONNECTED && connectedAt == 0L) {
             connectedAt = SystemClock.elapsedRealtime()
             if (profile != null) mainViewModel.testCurrentServerRealPing()
         }
-        if (phase != StormPhase.CONNECTED) connectedAt = 0L
+        if (phase == StormPhase.OFF || phase == StormPhase.CONNECTING) connectedAt = 0L
     }
     LaunchedEffect(showLocations, permitted, catalog.locations.size) {
         if (showLocations && permitted && catalog.locations.isNotEmpty()) {
@@ -182,7 +186,7 @@ fun MainScreen(
             when (phase) {
                 StormPhase.CONNECTED -> mainViewModel.testCurrentServerRealPing()
                 StormPhase.OFF -> mainViewModel.locations.testOffline(it.id)
-                StormPhase.CONNECTING -> Unit
+                StormPhase.CONNECTING, StormPhase.DISCONNECTING -> Unit
             }
         }
     }
@@ -197,11 +201,12 @@ fun MainScreen(
                     delayMillis != null && delayMillis > 0 -> stringResource(R.string.server_test_delay_value, delayMillis)
                     delayMillis != null -> stringResource(R.string.locations_ping_failed)
                     phase == StormPhase.CONNECTING -> stringResource(R.string.storm_connecting)
+                    phase == StormPhase.DISCONNECTING -> stringResource(R.string.storm_disconnecting)
                     else -> stringResource(R.string.locations_tunnel_ping)
                 })
             },
             confirmButton = {
-                TextButton(onClick = runPing, enabled = profile != null && !isTesting && phase != StormPhase.CONNECTING) {
+                TextButton(onClick = runPing, enabled = profile != null && !isTesting && (phase == StormPhase.OFF || phase == StormPhase.CONNECTED)) {
                     Text(stringResource(R.string.connection_test_pending))
                 }
             },
@@ -254,6 +259,9 @@ fun MainScreen(
                     if (!ui.isRunning) {
                         mainViewModel.locations.cancelProbe()
                         requestedConnection = true
+                    } else {
+                        requestedConnection = false
+                        requestedDisconnect = true
                     }
                     onAction(MainAction.ToggleService)
                 }
@@ -268,4 +276,11 @@ fun MainScreen(
             onAbout = { accountPage = AccountPage.OVERVIEW },
         )
     }
+}
+
+internal fun stormPhase(status: MainStatus, running: Boolean, starting: Boolean, stopping: Boolean) = when {
+    stopping && running -> StormPhase.DISCONNECTING
+    status is MainStatus.Connecting || starting -> StormPhase.CONNECTING
+    running -> StormPhase.CONNECTED
+    else -> StormPhase.OFF
 }

@@ -3,9 +3,10 @@
     <string name="storm_status">Состояние подключения</string>
     <string name="storm_off">Не подключено</string>
     <string name="storm_connected">Подключено</string>
-    <string name="storm_connecting">Подключение</string>
-    <string name="storm_connect">Нажмите для подключения</string>
+    <string name="storm_connecting">Подключение…</string>
+    <string name="storm_connect">Подключить</string>
     <string name="storm_disconnect">Отключить</string>
+    <string name="storm_disconnecting">Отключение…</string>
     <string name="storm_download">Загрузка</string>
     <string name="storm_upload">Отправка</string>
     <string name="storm_profiles">Профили</string>

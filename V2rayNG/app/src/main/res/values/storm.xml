@@ -3,9 +3,10 @@
     <string name="storm_status">Connection status</string>
     <string name="storm_off">Not connected</string>
     <string name="storm_connected">Connected</string>
-    <string name="storm_connecting">Connecting</string>
-    <string name="storm_connect">Click to connect</string>
+    <string name="storm_connecting">Connecting…</string>
+    <string name="storm_connect">Connect</string>
     <string name="storm_disconnect">Disconnect</string>
+    <string name="storm_disconnecting">Disconnecting…</string>
     <string name="storm_download">Download</string>
     <string name="storm_upload">Upload</string>
     <string name="storm_profiles">Profiles</string>

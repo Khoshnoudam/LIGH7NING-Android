@@ -3,9 +3,10 @@
     <string name="storm_status">حالة الاتصال</string>
     <string name="storm_off">غير متصل</string>
     <string name="storm_connected">متصل</string>
-    <string name="storm_connecting">جارٍ الاتصال</string>
-    <string name="storm_connect">اضغط للاتصال</string>
+    <string name="storm_connecting">جارٍ الاتصال…</string>
+    <string name="storm_connect">اتصال</string>
     <string name="storm_disconnect">قطع الاتصال</string>
+    <string name="storm_disconnecting">جارٍ قطع الاتصال…</string>
     <string name="storm_download">التنزيل</string>
     <string name="storm_upload">الرفع</string>
     <string name="storm_profiles">ملفات التعريف</string>

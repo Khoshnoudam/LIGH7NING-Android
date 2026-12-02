@@ -68,7 +68,7 @@ def verify_native_masks():
         shell("am", "start", "-n", activity)
 
 
-def verify_signature_notification(reconnect=True, dark_only=False):
+def verify_signature_notification(reconnect=True, dark_only=False, light_only=False):
     if reconnect:
         tap(find("content-desc", "Back", 20))
         tap(find("content-desc", "Start service", 20))
@@ -81,7 +81,11 @@ def verify_signature_notification(reconnect=True, dark_only=False):
         shell("settings", "put", "secure", "user_setup_complete", "1")
         time.sleep(.5)
     try:
-        themes = (("yes", "dark"),) if dark_only else (("no", "light"), ("yes", "dark"))
+        themes = (("no", "light"), ("yes", "dark"))
+        if light_only:
+            themes = themes[:1]
+        if dark_only:
+            themes = themes[1:]
         for mode, name in themes:
             shell("cmd", "uimode", "night", mode)
             if mode == "yes" and "Night mode: yes" not in shell("cmd", "uimode", "night"):

@@ -30,7 +30,7 @@ for flavor in "${flavors[@]}"; do
   cp "$apk" dist/
 done
 
-if [[ "$version" == 2.4.3-ligh7ning.[78] ]]; then
+if [[ "$version" == 2.4.3-ligh7ning.[789] ]]; then
   sdk="$ANDROID_HOME/build-tools/37.0.0"
   manifest="$("$sdk/aapt" dump xmltree "dist/LIGH7NING_${version}_universal.apk" AndroidManifest.xml)"
   test "$(grep -c '="android.intent.category.LAUNCHER"' <<< "$manifest")" -eq 1

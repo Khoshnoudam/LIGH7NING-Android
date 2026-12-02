@@ -69,7 +69,7 @@ def convert(source):
     return b'<?xml version="1.0" encoding="utf-8"?>\n' + ET.tostring(vector, encoding="utf-8") + b"\n"
 
 
-def resources():
+def resources(notification_source):
     for state in ("default", "active", "status"):
         for source in sorted((PACK / "icons" / state).glob("*.svg")):
             suffix = "_active" if state == "active" else ""
@@ -78,16 +78,21 @@ def resources():
         yield RES / "drawable" / f"signature_{source.stem}.xml", convert(source)
     android_resources = PACK / "android/res"
     for source in sorted(android_resources.glob("*/*")):
-        yield RES / source.relative_to(android_resources), source.read_bytes()
+        relative_path = source.relative_to(android_resources)
+        if notification_source and relative_path == Path("drawable/ic_stat_ligh7ning.xml"):
+            source = notification_source
+        yield RES / relative_path, source.read_bytes()
 
 
 def main():
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
-    check = parser.parse_args().check
+    parser.add_argument("--notification-source", type=Path,
+                        help="Android XML for a newer notification mark, if supplied")
+    args = parser.parse_args()
     failures = []
-    for path, data in resources():
-        if check:
+    for path, data in resources(args.notification_source):
+        if args.check:
             if not path.exists() or path.read_bytes() != data:
                 failures.append(path.name)
         else:
