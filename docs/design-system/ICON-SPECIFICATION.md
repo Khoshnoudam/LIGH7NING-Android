@@ -13,3 +13,5 @@
 گالری توسعه در زبانهٔ Icons هر آیکون عادی را در ۱۶ و ۲۴ dp و حالت فعال را در ۲۴ dp نمایش می‌دهد. همین زبانه نمونهٔ ماسک گرد، مربع گوشه‌گرد و گوشه‌بریده، لایهٔ تک‌رنگ و خوانایی آیکون اعلان در دو زمینه را نشان می‌دهد. [فهرست مسیرهای منبع و خروجی](ASSET-MANIFEST.tsv)
 
 [گزارش ساخت و آزمون Signature V3](SIGNATURE-V3-VALIDATION.md)
+
+در Cinematic V4 سه نشان دکمهٔ اتصال و فایل آیکون اعلان از بستهٔ V4 می‌آیند. برای تطبیق منابع V3 با آیکون اعلان تازه، گزینهٔ `--notification-source design/signature-v4/android/res/drawable/ic_stat_ligh7ning.xml` همراه دستور `build_vectors.py --check` استفاده می‌شود. [مرجع تصویری و آزمون V4](CINEMATIC-V4-VALIDATION.md)
