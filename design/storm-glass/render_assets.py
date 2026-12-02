@@ -41,6 +41,8 @@ def vector(svg, name=None, replacement=None):
     original = ET.parse(svg).getroot()
     assert original.attrib['viewBox'] == '0 0 24 24'
     result = ET.Element('vector', android(width='24dp', height='24dp', viewportWidth=24, viewportHeight=24))
+    if svg.stem in ('ic_back', 'ic_forward'):
+        result.attrib.update(android(autoMirrored='true'))
 
     def paths(element, inherited):
         assert 'transform' not in element.attrib

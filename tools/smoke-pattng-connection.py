@@ -61,9 +61,14 @@ def find(key, value, seconds):
     raise RuntimeError(f"The emulator UI did not show {value!r}")
 
 
-def tap(node):
+def center(node):
     left, top, right, bottom = map(int, re.findall(r"\d+", node.get("bounds", "")))
-    shell("input", "tap", str((left + right) // 2), str((top + bottom) // 2))
+    return (left + right) // 2, (top + bottom) // 2
+
+
+def tap(node):
+    x, y = center(node)
+    shell("input", "tap", str(x), str(y))
 
 
 def screenshot(name):
@@ -132,6 +137,25 @@ def check_layouts():
             shell("settings", "delete", "system", "font_scale")
         else:
             shell("settings", "put", "system", "font_scale", font_scale)
+
+    shell("am", "force-stop", PACKAGE)
+    shell("am", "start", "-n", activity)
+    tap(find("content-desc", "Settings", 25))
+    tap(find("text", "Language", 25))
+    tap(find("text", "فارسی", 25))
+    find("text", "زبان", 25)
+    shell("input", "keyevent", "KEYCODE_BACK")
+    tap(find("content-desc", "انتخاب لوکیشن", 30))
+    find("text", "همه", 25)
+    back_x, _ = center(find("content-desc", "بازگشت", 25))
+    refresh_x, _ = center(find("content-desc", "تازه‌سازی پینگ", 25))
+    if back_x <= refresh_x:
+        raise RuntimeError("The Persian heading did not put the back button on the right.")
+    screenshot("10-persian-rtl")
+    tap(find("text", "Germany", 25))
+    find("text", "Hesse", 25)
+    screenshot("10-persian-rtl-detail")
+    print("Country and city controls responded in Persian with a mirrored header.", flush=True)
 
 
 def main():
