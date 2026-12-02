@@ -232,8 +232,12 @@ def main_test():
     screenshot("01-first-launch")
     tap(text("English"))
     modern = os.environ.get("STORM_V5_MODERN") == "1"
-    if modern and has_screen("Allow"):
-        tap(text("Allow"))
+    if modern:
+        try:
+            tap(text("Allow", 35))
+        except RuntimeError:
+            # A permission policy can already have decided this on an emulator image.
+            pass
     description("Start service")
     screenshot("02-original-home")
     verify_persistence()
