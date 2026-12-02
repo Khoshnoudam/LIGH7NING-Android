@@ -56,6 +56,7 @@ internal data class Entitlement(
     val grant: AccessGrant = AccessGrant(AccessStatus.UNKNOWN),
     val status: AccessStatus = grant.status,
     val trustedNow: Long = 0,
+    val issuedAt: Long = 0,
 ) {
     val allowed: Boolean
         get() = status == AccessStatus.ACTIVE_SUBSCRIPTION || status == AccessStatus.ACTIVE_FREE_TRIAL
@@ -83,7 +84,7 @@ internal data class VerifiedLease(
             grant.leaseUntil <= now -> AccessStatus.VALIDATION_ERROR
             else -> grant.status
         }
-        return Entitlement(grant, effective, now)
+        return Entitlement(grant, effective, now, serverTime)
     }
 }
 
@@ -114,8 +115,8 @@ internal data class TimedGrant(val grant: AccessGrant, val serverTime: Long)
 internal interface AccountBackend {
     val demo: Boolean
     val configured: Boolean
-    fun status(): TimedGrant
-    fun plans(): List<SubscriptionPlan>
-    fun validate(code: String, kind: RedemptionKind, planId: String?): ValidateReply
-    fun activate(code: String, kind: RedemptionKind, planId: String?, requestId: String): ActivateReply
+    suspend fun status(): TimedGrant
+    suspend fun plans(): List<SubscriptionPlan>
+    suspend fun validate(code: String, kind: RedemptionKind, planId: String?): ValidateReply
+    suspend fun activate(code: String, kind: RedemptionKind, planId: String?, requestId: String): ActivateReply
 }

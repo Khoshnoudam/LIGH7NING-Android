@@ -3,6 +3,7 @@ package com.v2ray.ang.account
 internal object RedeemFormat {
     const val length = 16
     private val codeOnly = Regex("""[A-Za-z0-9\s-]+""")
+    private val blockSeparators = Regex("""[-\s]+""")
     private val codeWithinMessage = Regex("""(?<![A-Za-z0-9])(?:[A-Za-z0-9]{4}(?:[-\s]+[A-Za-z0-9]{4}){3}|[A-Za-z0-9]{16})(?![A-Za-z0-9])""")
     private val formattedWithinMessage = Regex("""(?<![A-Za-z0-9-])(?:[A-Za-z0-9]{4}(?:\s*-\s*[A-Za-z0-9]{4}){3}|[A-Za-z0-9]{16})(?![A-Za-z0-9-])""")
 
@@ -17,6 +18,7 @@ internal object RedeemFormat {
         val raw = characters(source)
         if (raw.length > length) {
             if (!paste) return null
+            if (source.trim().split(blockSeparators).all { it.length in 1..4 }) return null
             return extract(source)?.let { Edit(it, it.length) }
         }
         return Edit(raw, characters(source.take(cursor.coerceIn(0, source.length))).length)
@@ -45,6 +47,9 @@ internal object RedeemFormat {
     fun display(raw: String): String = raw.chunked(4).joinToString("-")
 
     fun separators(rawLength: Int): List<Int> = listOf(4, 8, 12).filter { it < rawLength }
+
+    fun exceedsLimitWhileTyping(source: String): Boolean = source.length > length &&
+        source.all { it in 'A'..'Z' || it in 'a'..'z' || it in '0'..'9' }
 
     private fun characters(source: String): String =
         source.filter { it in 'A'..'Z' || it in 'a'..'z' || it in '0'..'9' }.uppercase(java.util.Locale.ROOT)

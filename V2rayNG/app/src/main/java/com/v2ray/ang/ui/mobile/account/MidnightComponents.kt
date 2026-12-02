@@ -36,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -204,7 +205,7 @@ internal fun RedeemCodeField(
                     val normalized = RedeemFormat.normalize(typed, selection.end, paste)
                     if (normalized == null) {
                         revertAllChanges()
-                        mistakes.trySend(Unit)
+                        if (paste || !RedeemFormat.exceedsLimitWhileTyping(typed)) mistakes.trySend(Unit)
                     } else if (normalized.raw != typed) {
                         val start = RedeemFormat.normalize(typed, selection.start, paste)?.cursor ?: normalized.cursor
                         replace(0, length, normalized.raw)
@@ -216,7 +217,11 @@ internal fun RedeemCodeField(
                 OutputTransformation { RedeemFormat.separators(length).asReversed().forEach { replace(it, it, "-") } }
             },
             decorator = { content ->
-                Row(Modifier.fillMaxWidth().heightIn(min = 62.dp).midnightGlass(accent = accent)
+                val fieldShape = RoundedCornerShape(StormDimensions.Radius)
+                Row(Modifier.fillMaxWidth().heightIn(min = 62.dp)
+                    .shadow(if (presentation.icon == null) 0.dp else 4.dp, fieldShape,
+                        clip = false, ambientColor = accent, spotColor = accent)
+                    .midnightGlass(fieldShape, accent)
                     .padding(start = 14.dp, end = if (text.text.isEmpty()) 14.dp else 3.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f)) {

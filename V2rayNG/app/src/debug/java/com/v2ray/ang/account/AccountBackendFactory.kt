@@ -18,16 +18,16 @@ private class DemoAccountBackend(private val store: AccountStore) : AccountBacke
     override val demo = true
     override val configured = true
 
-    override fun status(): TimedGrant = transaction { ledger, now, device ->
+    override suspend fun status(): TimedGrant = transaction { ledger, now, device ->
         ledger.status(device, now)
     }
 
-    override fun plans(): List<SubscriptionPlan> = DemoLedger.plans
+    override suspend fun plans(): List<SubscriptionPlan> = DemoLedger.plans
 
-    override fun validate(code: String, kind: RedemptionKind, planId: String?): ValidateReply =
+    override suspend fun validate(code: String, kind: RedemptionKind, planId: String?): ValidateReply =
         transaction { ledger, now, device -> ledger.validate(code, kind, planId, device, now) }
 
-    override fun activate(code: String, kind: RedemptionKind, planId: String?, requestId: String): ActivateReply =
+    override suspend fun activate(code: String, kind: RedemptionKind, planId: String?, requestId: String): ActivateReply =
         transaction { ledger, now, device -> ledger.activate(code, kind, planId, device, now) }
 
     private fun <T> transaction(action: (DemoLedger, Long, String) -> T): T {

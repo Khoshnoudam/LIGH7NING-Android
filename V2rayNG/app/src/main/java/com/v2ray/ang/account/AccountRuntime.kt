@@ -29,6 +29,11 @@ internal object AccountRuntime {
 
     suspend fun refresh(): Entitlement = withContext(Dispatchers.IO) {
         refreshLock.withLock {
+            if (!backend.configured) {
+                val unavailable = Entitlement(status = AccessStatus.VALIDATION_ERROR)
+                mutableState.update { it.copy(entitlement = unavailable, networkError = true) }
+                return@withLock unavailable
+            }
             val cached = safe("read access", Entitlement(status = AccessStatus.VALIDATION_ERROR)) { loadSnapshot() }
             if (!cached.allowed) {
                 mutableState.update { it.copy(entitlement = Entitlement(status = AccessStatus.CHECKING)) }
@@ -52,6 +57,10 @@ internal object AccountRuntime {
 
     suspend fun refreshPlans() = withContext(Dispatchers.IO) {
         planLock.withLock {
+            if (!backend.configured) {
+                mutableState.update { it.copy(plans = emptyList(), plansLoading = false, networkError = true) }
+                return@withLock
+            }
             mutableState.update { it.copy(plansLoading = true) }
             try {
                 val plans = backend.plans().filter { it.isAvailable }.sortedBy { it.displayOrder }
@@ -89,7 +98,8 @@ internal object AccountRuntime {
     suspend fun syncFromDisk() {
         val latest = readPersisted()
         mutableState.update { existing ->
-            if (latest.status == AccessStatus.UNKNOWN) existing else existing.copy(entitlement = latest)
+            val overtaken = latest.issuedAt in 1 until existing.entitlement.issuedAt
+            if (latest.status == AccessStatus.UNKNOWN || overtaken) existing else existing.copy(entitlement = latest)
         }
     }
 

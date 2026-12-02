@@ -23,6 +23,7 @@ class AccountPolicyTest {
     fun `ambiguous paste oversize and unsupported input are rejected`() {
         listOf(
             "RTK757CF32ERGHY12", "RTK7-57CF-32ER-GHY1-9999", "RTK7-57CF-32ER-GH🤍1",
+            "RTK7\n57CF\n32ER\nGHY1\n9999",
             "One: RTK7-57CF-32ER-GHY1\nAnother: ABCD-0000-EFGH-1111",
         ).forEach { input -> assertNull(RedeemFormat.normalize(input, paste = true), input) }
         assertNull(RedeemFormat.normalize("RTK۷"))

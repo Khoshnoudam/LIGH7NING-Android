@@ -114,7 +114,7 @@ internal fun AccountScreen(
             listOf(StormColors.MidnightGlass, StormColors.Midnight, StormColors.Background)
         )), contentAlignment = Alignment.TopCenter,
     ) {
-        Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().widthIn(max = 560.dp).fillMaxWidth()
+        Column(Modifier.safeDrawingPadding().imePadding().widthIn(max = 560.dp).fillMaxSize()
             .padding(horizontal = 16.dp)) {
             Row(
                 Modifier.fillMaxWidth().padding(top = 5.dp, bottom = 6.dp),
@@ -311,6 +311,7 @@ private fun SubscriptionCard(entitlement: Entitlement, details: Boolean = false,
             if (details && grant.activatedAt > 0) DataLine(R.string.account_activated_at, calendarDate(grant.activatedAt))
             if (grant.expiresAt > 0) DataLine(R.string.account_expiry, calendarDate(grant.expiresAt))
             if (entitlement.allowed) {
+                SupportingText(stringResource(R.string.account_remaining))
                 Text(countdown(entitlement), fontSize = if (plan.trial) 30.sp else 24.sp,
                     fontFamily = StormNumerals, fontWeight = FontWeight.SemiBold, color = tone)
             }
