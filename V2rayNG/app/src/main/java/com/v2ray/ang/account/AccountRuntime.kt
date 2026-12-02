@@ -35,7 +35,7 @@ internal object AccountRuntime {
                 return@withLock unavailable
             }
             val cached = safe("read access", Entitlement(status = AccessStatus.VALIDATION_ERROR)) { loadSnapshot() }
-            if (!cached.allowed) {
+            if (cached.status == AccessStatus.UNKNOWN) {
                 mutableState.update { it.copy(entitlement = Entitlement(status = AccessStatus.CHECKING)) }
             }
             var networkError = false

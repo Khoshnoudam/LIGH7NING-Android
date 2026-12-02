@@ -6,6 +6,7 @@ on:
     paths-ignore:
       - .github/workflows/build.yml
       - tools/smoke-pattng-connection.py
+      - tools/smoke-account.py
       - tools/smoke-pattng.sh
       - 'docs/design-system/**'
   workflow_dispatch:

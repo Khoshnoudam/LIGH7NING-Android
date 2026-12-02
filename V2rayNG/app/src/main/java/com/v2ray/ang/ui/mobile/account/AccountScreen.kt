@@ -395,7 +395,12 @@ private fun telegramPurchaseUrl(raw: String?): String? = raw?.let {
 private fun RedeemPage(model: AccountViewModel) {
     val form by model.form.collectAsStateWithLifecycle()
     val text = remember(form.kind, form.planId) { TextFieldState(form.code) }
-    val status = form.result.status
+    val status = when {
+        text.text.toString() == form.code -> form.result.status
+        text.text.isEmpty() -> CodeStatus.EMPTY
+        text.text.length == RedeemFormat.length -> CodeStatus.VALIDATING
+        else -> CodeStatus.INCOMPLETE
+    }
     val active = status == CodeStatus.ACTIVATING
     SupportingText(stringResource(R.string.account_redeem_intro))
     RedeemCodeField(text, status, enabled = !active, onEdit = { model.edit(it) }, onReject = model::rejectFormat)
@@ -407,8 +412,9 @@ private fun RedeemPage(model: AccountViewModel) {
             DataLine(R.string.account_device_limit, plan.maxDevices.toString())
         }
     }
-    MidnightButton(stringResource(R.string.account_redeem), model::redeem, enabled = status == CodeStatus.VALID,
-        busy = active, primary = true)
+    MidnightButton(stringResource(R.string.account_redeem), {
+        if (text.text.toString() == model.form.value.code) model.redeem()
+    }, enabled = status == CodeStatus.VALID, busy = active, primary = true)
     if (status == CodeStatus.NETWORK_ERROR || status == CodeStatus.RATE_LIMITED) {
         MidnightButton(stringResource(R.string.account_redeem_retry), { model.edit(form.code, retry = true) })
     }
