@@ -115,11 +115,14 @@ def verify_trial_and_vpn():
         time.sleep(2)
     assert not vpn_is_alive(), "The VPN service stayed active after the trial expired in the background"
     shell("am", "start", "-n", activity)
-    label("Subscription required")
     try:
-        tap(label("Not Now", 5))
+        label("Your access has expired", 8)
+        screenshot("08-expiry-notice")
+        tap(label("Not Now"))
     except RuntimeError:
+        # The account can already be expired on recreation, so no transition dialog is needed.
         pass
+    label("Subscription required")
     tap(description("My Account"))
     label("Free Trial expired")
     screenshot("08-trial-expired")
