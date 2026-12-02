@@ -12,7 +12,7 @@ avdmanager create avd --force --name "$name" --package "$image" \
   --device pixel_2 --path "$ANDROID_AVD_HOME/$name.avd" <<< no
 sudo chmod a+rw /dev/kvm
 "$ANDROID_HOME/emulator/emulator" -avd "$name" -no-window -no-audio -no-boot-anim \
-  -no-snapshot -gpu swiftshader >"$build_dir/emulator.log" 2>&1 &
+  -no-snapshot -memory 4096 -gpu swiftshader >"$build_dir/emulator.log" 2>&1 &
 emulator_pid=$!
 cleanup() {
   if [[ $? != 0 ]]; then
@@ -43,6 +43,7 @@ timeout 15 adb shell getprop ro.build.version.sdk | tr -d '\r' | grep -Fx 29
 timeout 15 adb shell getprop ro.product.cpu.abi | tr -d '\r' | grep -Fx x86_64
 timeout 15 adb shell wm size 720x1440
 timeout 15 adb shell wm density 288
+timeout 20 adb shell am start -a android.intent.action.MAIN -c android.intent.category.HOME
 for apk in "$@"; do
   timeout 120 adb install "$apk"
 done
