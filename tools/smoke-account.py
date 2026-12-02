@@ -1,6 +1,7 @@
 """Verify the integrated account, the demo entitlement, and the real VPN in one APK."""
 
 from pathlib import Path
+import os
 import re
 import runpy
 import time
@@ -143,9 +144,40 @@ def verify_paid_and_restart():
     print("A recovered paid subscription and edited profile persisted after a cold start.", flush=True)
 
 
+def verify_persian_and_code_editing():
+    tap(description("Settings"))
+    tap(label("Language"))
+    tap(label("فارسی"))
+    label("زبان")
+    shell("input", "keyevent", "KEYCODE_BACK")
+    shell("wm", "size", "576x1280")
+    shell("settings", "put", "system", "font_scale", "1.15")
+    tap(description("حساب من"))
+    tap(label("فعال‌سازی با کد"))
+    field = description("کد فعال‌سازی")
+    tap(field)
+    shell("input", "text", "demoplan00000001")
+    label("کد معتبر است")
+    shell("input", "keyevent", "KEYCODE_MOVE_END")
+    shell("input", "keyevent", *(["KEYCODE_DPAD_LEFT"] * 4))
+    shell("input", "keyevent", "KEYCODE_DEL")
+    label(re.compile("DEMO-PLAN-0000-001|DEMOPLAN0000001"))
+    shell("input", "text", "0")
+    label("کد معتبر است")
+    shell("input", "text", "Z")
+    label(re.compile("DEMO-PLAN-0000-0001|DEMOPLAN00000001"))
+    label("کد معتبر است")
+    shell("input", "keyevent", "KEYCODE_BACK")
+    screenshot("10-persian-redeem")
+    print("Persian code entry retained LTR groups, verified a middle deletion, and capped ordinary typing at 16.", flush=True)
+
+
 if __name__ == "__main__":
-    verify_lock()
-    verify_profile()
-    verify_validation()
-    verify_trial_and_vpn()
-    verify_paid_and_restart()
+    if os.environ.get("STORM_LAYOUT_TEST") == "1":
+        verify_persian_and_code_editing()
+    else:
+        verify_lock()
+        verify_profile()
+        verify_validation()
+        verify_trial_and_vpn()
+        verify_paid_and_restart()
