@@ -15,7 +15,7 @@ jobs:
     timeout-minutes: 18
     env:
       RELEASE_ID: '468366140'
-      RELEASE_TAG: v2.4.3-ligh7ning.11-personal-test
+      RELEASE_TAG: untagged-2287bc523ea1f825af64
       BASE_REVISION: be947582fbbd464cc889887eae06da6cc32710f1
       PATCH_SHA: 57233653f82b797a71eb0695dd4c6b2ce7b16701d0b6408accc8b2efa46b07cb
       APK_PATH: V2rayNG/app/build/outputs/apk/playstore/debug/LIGH7NING_2.4.3-ligh7ning.11-personal-test_universal.apk
