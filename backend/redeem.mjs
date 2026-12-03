@@ -4,6 +4,7 @@ import {
 } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
+import { createManualShop } from './manual-shop.mjs';
 
 const MINUTE = 60_000;
 const SESSION_TTL = 24 * 60 * MINUTE;
@@ -79,8 +80,11 @@ function openDatabase(path) {
     const { user_version: version } = db.prepare('PRAGMA user_version').get();
     if (version === 0) {
       db.exec(readFileSync(new URL('./migrations/001_initial.sql', import.meta.url), 'utf-8'));
-      db.exec('PRAGMA user_version=1');
-    } else if (version !== 1) throw new Error('Unsupported database version');
+    } else if (version !== 1 && version !== 2) throw new Error('Unsupported database version');
+    if (version < 2) {
+      db.exec(readFileSync(new URL('./migrations/002_manual_shop.sql', import.meta.url), 'utf-8'));
+      db.exec('PRAGMA user_version=2');
+    }
     db.exec('COMMIT');
   } catch (error) {
     db.exec('ROLLBACK');
@@ -235,7 +239,11 @@ export function createEntitlements({ database, config, clock = Date.now }) {
         if (!query('SELECT id FROM redeem_codes WHERE id=?', body.code_id)) throw new ApiError(404, 'CODE_NOT_FOUND');
         if (!previous) {
           const changed = run('UPDATE redeem_codes SET revoked_at=? WHERE id=? AND revoked_at IS NULL', now, body.code_id);
-          if (changed.changes) run('INSERT INTO audit(recorded_at,actor,operation,code_id) VALUES (?,?,?,?)', now, actor, operation, body.code_id);
+          if (changed.changes) {
+            run('INSERT INTO audit(recorded_at,actor,operation,code_id) VALUES (?,?,?,?)', now, actor, operation, body.code_id);
+            run(`UPDATE manual_shop_orders SET state='revoked',encrypted_code=NULL,delivery_after=NULL
+              WHERE code_id=?`, body.code_id);
+          }
           run('INSERT INTO idempotency(actor,operation,key,request_digest,code_id) VALUES(?,?,?,?,?)',
             actor, operation, request.requestKey, requestDigest, body.code_id);
         }
@@ -255,28 +263,32 @@ export function createEntitlements({ database, config, clock = Date.now }) {
           (order === null && actor === 'bot-issuer')) throw new ApiError(422, 'INVALID_ORDER_REFERENCE');
       if (order && query('SELECT id FROM redeem_codes WHERE order_ref=?', order)) throw new ApiError(409, 'ORDER_ALREADY_REGISTERED');
 
-      let code = normalizeCode(body.code);
-      if (operation === 'register') {
-        if (!code) throw new ApiError(422, 'INVALID_CODE');
-        if (findCode(code)) throw new ApiError(409, 'ALREADY_REGISTERED');
-      } else {
-        do {
-          code = Array.from({ length: 16 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('');
-        } while (findCode(code));
-      }
-
-      const id = randomUUID();
-      const pepper = config.peppers.get(config.activePepper);
-      run(`INSERT INTO redeem_codes(id,pepper_version,digest,plan_id,duration_seconds,capacity,trial,redeem_until,order_ref,created_at)
-        VALUES (?,?,?,?,?,?,?,?,?,?)`,
-      id, config.activePepper, keyedDigest(pepper, 'code', code), plan.id, plan.durationSeconds, plan.maxDevices, Number(plan.trial), until, order, now);
-      const generated = operation === 'issue' ? present(code) : null;
+      const supplied = operation === 'register' ? normalizeCode(body.code) : null;
+      if (operation === 'register' && !supplied) throw new ApiError(422, 'INVALID_CODE');
+      if (supplied && findCode(supplied)) throw new ApiError(409, 'ALREADY_REGISTERED');
+      const { id, code } = insertCode(plan, supplied, until, order, now);
+      const generated = operation === 'issue' ? code : null;
       run(`INSERT INTO idempotency(actor,operation,key,request_digest,code_id,encrypted_reply,replay_until)
         VALUES(?,?,?,?,?,?,?)`, actor, operation, request.requestKey, requestDigest, id,
         generated ? encryptCode(generated, actor, request.requestKey) : null, generated ? now + 5 * MINUTE : null);
       run('INSERT INTO audit(recorded_at,actor,operation,code_id) VALUES (?,?,?,?)', now, actor, operation, id);
       return issueReply(query('SELECT * FROM redeem_codes WHERE id=?', id), generated, 201);
     });
+  }
+
+  function insertCode(plan, supplied, until, order, now) {
+    let code = supplied;
+    if (code === null) {
+      do {
+        code = Array.from({ length: 16 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('');
+      } while (findCode(code));
+    }
+    const id = randomUUID();
+    const pepper = config.peppers.get(config.activePepper);
+    run(`INSERT INTO redeem_codes(id,pepper_version,digest,plan_id,duration_seconds,capacity,trial,redeem_until,order_ref,created_at)
+      VALUES (?,?,?,?,?,?,?,?,?,?)`,
+    id, config.activePepper, keyedDigest(pepper, 'code', code), plan.id, plan.durationSeconds, plan.maxDevices, Number(plan.trial), until, order, now);
+    return { id, code: present(code) };
   }
 
   function issueReply(row, code, http) {
@@ -441,5 +453,20 @@ export function createEntitlements({ database, config, clock = Date.now }) {
       throw error;
     }
   }
-  return { handle, close: () => db.close() };
+  return {
+    handle, close: () => db.close(),
+    openManualShop({ prices, reviewer }) {
+      // Only the local bot process gets this interface. The HTTP API gains no issue route.
+      return createManualShop({
+        query, all, run, transaction, clock, prices, reviewer, paidPlans,
+        issue(plan, orderId, actor, now) {
+          const issued = insertCode(plan, null, null, 'telegram-shop:' + orderId, now);
+          run('INSERT INTO audit(recorded_at,actor,operation,code_id) VALUES (?,?,?,?)',
+            now, 'telegram-reviewer:' + actor, 'issue', issued.id);
+          return { id: issued.id, encrypted: encryptCode(issued.code, 'manual-shop', orderId) };
+        },
+        readCode: (encrypted, orderId) => decryptCode(encrypted, 'manual-shop', orderId),
+      });
+    },
+  };
 }

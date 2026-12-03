@@ -26,6 +26,7 @@ const env = {
   LIGH7NING_ADMIN_REVOKER_TOKEN: revoker,
   LIGH7NING_BOT_ISSUER_TOKEN: bot,
 };
+let currentEnv = env;
 let now = Date.now();
 let server;
 let service;
@@ -33,6 +34,7 @@ let cert;
 let port;
 
 async function start(instanceEnv = env) {
+  currentEnv = instanceEnv;
   service = createEntitlements({ database, config: configFromEnv(instanceEnv), clock: () => now });
   server = createApiServer({
     tls: { key: readFileSync(keyPath), cert }, service,
@@ -251,4 +253,128 @@ test('rate limits requests and migration/restart retains entitlements and rotate
   assert.equal((await state(device)).status, 'ACTIVE_SUBSCRIPTION');
   const newCode = (await issue(planId(2))).code;
   assert.equal((await redeem(device, 'validate', newCode)).status, 'VALID');
+});
+
+test('the manual Telegram checkout requires reviewer approval and delivers one real code after retry', async () => {
+  const { createTelegramShop } = await import('./telegram-shop.mjs');
+  const reviewer = 3051;
+  const buyer = 3052;
+  const shopConfig = { prices: { [planId(2)]: 310_000 }, reviewer };
+  let shop = service.openManualShop(shopConfig);
+  const calls = [];
+  let failDelivery = true;
+  const isCodeDelivery = (data) => data.chat_id === buyer && data.text?.startsWith('واریز تأیید شد.');
+  const makeBot = () => createTelegramShop({
+    shop, card: '۰۰۰۰-۰۰۰۰-۰۰۰۰-۰۰۰۰', cardholder: 'Test only',
+    api: async (method, data) => {
+      calls.push({ method, data });
+      if (failDelivery && isCodeDelivery(data)) {
+        failDelivery = false;
+        throw new Error('simulated connection interruption');
+      }
+    },
+  });
+  let bot = makeBot();
+  const click = (actor, data, type = 'private') => bot.handleUpdate({
+    callback_query: { id: 'test-callback', from: { id: actor }, message: { chat: { id: actor, type } }, data },
+  });
+  const photo = { file_id: 'telegram-fixture', file_unique_id: randomUUID(), file_size: 2010 };
+  const sendReceipt = (actor, blob, type = 'private') => bot.handleUpdate({
+    message: { from: { id: actor }, chat: { id: actor, type }, photo: [blob] },
+  });
+
+  await click(buyer, 'plan:' + planId(2), 'group');
+  assert.equal(shop.latest(buyer), undefined);
+  await click(buyer, 'plan:' + planId(2));
+  const order = shop.latest(buyer);
+  assert.equal(order.toman, 310_000);
+  assert.equal(calls.at(-1).data.chat_id, buyer);
+  assert.match(calls.at(-1).data.text, /0000-0000-0000-0000/);
+  await sendReceipt(buyer, photo, 'group');
+  assert.equal(shop.latest(buyer).state, 'awaiting');
+  await sendReceipt(buyer, photo);
+  assert.equal(shop.latest(buyer).state, 'review');
+  assert.deepEqual(shop.deliveries(), []);
+
+  await bot.flush();
+  const reviewMessage = calls.find(({ method }) => method === 'sendPhoto').data;
+  assert.equal(reviewMessage.chat_id, reviewer);
+  const [[approve]] = reviewMessage.reply_markup.inline_keyboard;
+  await click(buyer, approve.callback_data);
+  assert.equal(shop.latest(buyer).state, 'review');
+
+  await click(reviewer, approve.callback_data);
+  await click(reviewer, approve.callback_data);
+  assert.equal(shop.latest(buyer).state, 'approved');
+  const db = new DatabaseSync(database, { readOnly: true });
+  try {
+    const findOrderCode = () => db.prepare('SELECT id FROM redeem_codes WHERE order_ref=?').all('telegram-shop:' + order.id);
+    assert.equal(findOrderCode().length, 1);
+    await bot.flush();
+    assert.equal(shop.latest(buyer).state, 'approved');
+    assert.deepEqual(shop.deliveries(), []);
+    await stop();
+    await start(currentEnv);
+    shop = service.openManualShop(shopConfig);
+    bot = makeBot();
+    now += 61_000;
+    await bot.flush();
+    assert.equal(shop.latest(buyer).state, 'delivered');
+    const deliveries = calls.filter(({ data }) => isCodeDelivery(data));
+    assert.equal(deliveries.length, 2);
+    const code = deliveries[1].data.reply_markup.inline_keyboard[0][0].copy_text.text;
+    assert.ok(code === deliveries[0].data.reply_markup.inline_keyboard[0][0].copy_text.text, 'Retry changed the issued code');
+    assert.ok(normalizeCode(code));
+    const stored = db.prepare('SELECT encrypted_code FROM manual_shop_orders WHERE id=?').get(order.id);
+    assert.equal(stored.encrypted_code, null);
+    const owner = await enroll();
+    assert.equal((await redeem(owner, 'validate', code)).status, 'VALID');
+    const activated = await redeem(owner, 'activate', code);
+    assert.equal(activated.status, 'ACTIVATED');
+    assert.equal(activated.grant.plan.maxDevices, 2);
+    assert.equal(activated.grant.expiresAt - activated.grant.activatedAt, 2_592_000_000);
+    const revoked = await admin('revoke', { code_id: findOrderCode()[0].id, reason: 'test' }, { actor: revoker });
+    assert.equal(revoked.status, 'REVOKED');
+    assert.equal(shop.latest(buyer).state, 'revoked');
+  } finally {
+    db.close();
+  }
+});
+
+test('a rejected receipt cannot approve a replacement or be reused on another order', () => {
+  const reviewer = 98_001;
+  const shop = service.openManualShop({ prices: { [planId(1)]: 100 }, reviewer });
+  const first = shop.selectPlan(98_002, planId(1));
+  const second = shop.selectPlan(98_003, planId(1));
+  assert.notEqual(first.id, second.id);
+  const receipt = { media: 'photo', fileId: 'sample', uniqueId: randomUUID() };
+  assert.equal(shop.attachReceipt(98_002, receipt), 'submitted');
+  const original = shop.receipts().find(({ orderId }) => orderId === first.id);
+  assert.equal(shop.review(reviewer, original.id, 'reject'), 'rejected');
+  assert.equal(shop.receipts().find(({ id }) => id === original.id).decision, 'reject');
+  assert.equal(shop.attachReceipt(98_003, receipt), 'duplicate');
+  assert.equal(shop.attachReceipt(98_002, { ...receipt, uniqueId: randomUUID() }), 'submitted');
+  assert.equal(shop.review(reviewer, original.id, 'approve'), 'closed');
+  assert.equal(shop.latest(98_002).state, 'review');
+});
+
+
+test('upgrading a version-one database preserves its existing redeem records', () => {
+  const legacy = join(folder, 'legacy.db');
+  const old = new DatabaseSync(legacy);
+  old.exec(readFileSync(new URL('./migrations/001_initial.sql', import.meta.url), 'utf-8'));
+  old.exec('PRAGMA user_version=1');
+  old.prepare(`INSERT INTO redeem_codes(id,pepper_version,digest,plan_id,duration_seconds,capacity,trial,created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run('version-one-record', 'v1', 'test-digest', planId(1), 2_592_000, 1, 0, now);
+  old.close();
+  const upgraded = createEntitlements({ database: legacy, config: configFromEnv(env) });
+  const reader = new DatabaseSync(legacy, { readOnly: true });
+  try {
+    assert.equal(reader.prepare('PRAGMA user_version').get().user_version, 2);
+    assert.equal(reader.prepare('SELECT id FROM redeem_codes').get().id, 'version-one-record');
+    assert.deepEqual(upgraded.openManualShop({ prices: { [planId(1)]: 100 }, reviewer: 1 }).deliveries(), []);
+  } finally {
+    reader.close();
+    upgraded.close();
+  }
 });

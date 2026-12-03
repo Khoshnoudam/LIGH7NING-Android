@@ -2,7 +2,7 @@ name: LIGH7NING Redeem API
 
 on:
   push:
-    branches: [feat/signature-v7]
+    branches: [feat/signature-v7, feat/manual-telegram-shop]
     paths:
       - 'backend/**'
       - tools/issue_redeem.py
