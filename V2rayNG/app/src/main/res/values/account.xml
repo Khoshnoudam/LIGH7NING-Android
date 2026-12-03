@@ -3,7 +3,7 @@
     <string name="account_title">My Account</string>
     <string name="account_profile">Personal profile</string>
     <string name="account_edit_profile">Edit profile</string>
-    <string name="account_default_name">Ligh7ning User %1$04d</string>
+    <string name="account_default_name">Lightning User %1$04d</string>
     <string name="account_display_name">Display name</string>
     <string name="account_username">Username</string>
     <string name="account_invalid_name">Enter a display name of 1 to 48 characters.</string>

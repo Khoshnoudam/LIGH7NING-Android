@@ -84,7 +84,7 @@ internal class AccountStore(private val context: Context) {
     fun profile(defaultName: (Int) -> String): AccountProfile = MmkvManager.withAccountStorage { storage ->
         storage.decodeString("profile")?.let { JsonUtil.fromJson(it, AccountProfile::class.java) } ?: run {
             val number = 100_000 + SecureRandom().nextInt(900_000)
-            AccountProfile(defaultName(number % 10_000), "ligh7ning_$number").also {
+            AccountProfile(defaultName(number % 10_000), "lightning_$number").also {
                 check(storage.encode("profile", JsonUtil.toJson(it)))
             }
         }
