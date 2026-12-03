@@ -12,8 +12,13 @@ sdkmanager emulator "$image"
 avdmanager create avd --force --name "$name" --package "$image" \
   --device pixel_2 --path "$ANDROID_AVD_HOME/$name.avd" <<< no
 sudo chmod a+rw /dev/kvm
+renderer="${STORM_ANDROID_GPU:-swiftshader}"
+render_flags=(-gpu "$renderer")
+# API 35's SwiftShader Vulkan run crashed the host emulator in CI. A guest OpenGL
+# retry can be selected without changing the common software-rendering benchmark.
+if [[ "$renderer" != swiftshader ]]; then render_flags+=(-feature -Vulkan); fi
 "$ANDROID_HOME/emulator/emulator" -avd "$name" -no-window -no-audio -no-boot-anim \
-  -no-snapshot -memory 4096 -gpu swiftshader >"$build_dir/emulator.log" 2>&1 &
+  -no-snapshot -memory 4096 "${render_flags[@]}" >"$build_dir/emulator.log" 2>&1 &
 emulator_pid=$!
 cleanup() {
   if [[ $? != 0 ]]; then

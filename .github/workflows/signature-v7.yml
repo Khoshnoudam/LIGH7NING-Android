@@ -25,6 +25,14 @@ on:
         description: Capture visual states before testing onboarding
         type: boolean
         default: false
+      android_apis:
+        description: JSON list of Android emulator API levels
+        type: string
+        default: '[29,35]'
+      android_gpu:
+        description: Emulator software renderer
+        type: string
+        default: swiftshader
       apk_run_id:
         description: Run Android visuals against a published Signature V7 APK from this workflow
         type: string
@@ -117,7 +125,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [29, 35]
+        api: ${{ fromJSON(inputs.android_apis || '[29,35]') }}
     steps:
       - uses: actions/checkout@v7
       - uses: android-actions/setup-android@v4
@@ -142,6 +150,7 @@ jobs:
           STORM_V7_TEST: '1'
           STORM_V7_GALLERY_ONLY: ${{ inputs.gallery_only && '1' || '0' }}
           STORM_ANDROID_API: ${{ matrix.api }}
+          STORM_ANDROID_GPU: ${{ inputs.android_gpu || 'swiftshader' }}
           STORM_V5_MODERN: ${{ matrix.api == 35 && '1' || '0' }}
           LIGH7NING_BASELINE_APK: baseline/LIGH7NING_2.4.3-ligh7ning.10_universal.apk
           LIGH7NING_HAS_ACCOUNT_API: ${{ vars.LIGH7NING_ACCOUNT_API != '' && '1' || '0' }}
