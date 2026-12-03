@@ -1,0 +1,220 @@
+name: LIGH7NING Signature V7
+
+on:
+  push:
+    branches: [feat/signature-v7]
+    paths-ignore:
+      - 'docs/**'
+      - 'backend/**'
+      - tools/issue_redeem.py
+      - tools/stage-redeem-qa.sh
+      - tools/smoke-signature-v7.py
+      - tools/smoke-v7-redeem.py
+      - .github/workflows/signature-v7.yml
+      - .github/workflows/redeem-backend.yml
+      - tools/smoke-pattng.sh
+      - .github/workflows/build.yml
+      - .github/workflows/signature-v5.yml
+  workflow_dispatch:
+    inputs:
+      staging_only:
+        description: Run only the disposable staging APK and HTTPS checks
+        type: boolean
+        default: false
+      trial_only:
+        description: Verify a short-lived trial in the installed Android app
+        type: boolean
+        default: false
+      gallery_only:
+        description: Capture visual states before testing onboarding
+        type: boolean
+        default: false
+      android_apis:
+        description: JSON list of Android emulator API levels
+        type: string
+        default: '[29,35]'
+      android_gpu:
+        description: Override the software renderer selected for the Android API
+        type: string
+        required: false
+      apk_run_id:
+        description: Run Android visuals against a published Signature V7 APK from this workflow
+        type: string
+        required: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  build:
+    if: ${{ !inputs.staging_only && !inputs.apk_run_id }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      ORG_GRADLE_PROJECT_LIGH7NING_ACCOUNT_API: ${{ vars.LIGH7NING_ACCOUNT_API }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v4
+        with:
+          log-accepted-android-sdk-licenses: false
+          cmdline-tools-version: '14742923'
+          packages: 'platforms;android-37.1 build-tools;37.0.0 platform-tools'
+      - name: Stage the pinned native engines and public catalog
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          bash tools/stage-reference-libraries.sh
+          scratch="$(mktemp -d)"
+          trap 'rm -rf "$scratch"' EXIT
+          file=LIGH7NING_2.4.3-ligh7ning.4_universal.apk
+          gh release download v2.4.3-ligh7ning.4 --repo "$GITHUB_REPOSITORY" --pattern "$file" --dir "$scratch"
+          printf '%s  %s\n' b571a9a8baba3d5b7e16b65ad1753480249090802758f062992a84f70f06eb3f "$scratch/$file" | sha256sum -c
+          unzip -p "$scratch/$file" assets/ligh7ning-locations.txt > V2rayNG/app/src/main/assets/ligh7ning-locations.txt
+          test "$(grep -c '^aether://' V2rayNG/app/src/main/assets/ligh7ning-locations.txt)" -eq 27
+      - name: Verify translations and authorization configuration
+        run: python3 tools/verify-signature-v5.py
+      - name: Build the test APK and run unit tests
+        working-directory: V2rayNG
+        run: ./gradlew :app:testPlaystoreDebugUnitTest :app:testFdroidDebugUnitTest :app:assemblePlaystoreDebug --no-daemon
+      - name: Verify and prepare the universal APK
+        env:
+          LIGH7NING_APK_VERSION: 2.4.3-ligh7ning.11
+          LIGH7NING_APK_FLAVORS: playstore
+        run: |
+          bash tools/verify-pattng-apk.sh
+          python3 tools/verify-signature-v5.py dist/*.apk > dist/native-audit.txt
+          python3 tools/verify-signature-v7.py dist/*.apk > dist/signature-v7-assets.txt
+          sha256sum dist/*.apk | sed 's@  dist/@  @' > dist/SHA256SUMS
+      - uses: actions/upload-artifact@v7
+        with:
+          name: LIGH7NING-Signature-V7-APK
+          path: |
+            dist/*.apk
+            dist/SHA256SUMS
+            dist/native-audit.txt
+            dist/signature-v7-assets.txt
+          if-no-files-found: error
+          retention-days: 30
+      - name: Measure release package sizes and scan for test entitlement data
+        working-directory: V2rayNG
+        run: |
+          ./gradlew :app:assemblePlaystoreRelease :app:bundlePlaystoreRelease --no-daemon
+          python3 ../tools/verify-signature-v5.py app/build/outputs/apk/playstore/release/*.apk app/build/outputs/bundle/playstoreRelease/*.aab > ../dist/release-package-audit.txt
+      - name: Run both lint variants
+        if: always()
+        working-directory: V2rayNG
+        run: ./gradlew :app:lintPlaystoreDebug :app:lintFdroidDebug --continue --no-daemon
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: LIGH7NING-Signature-V7-build-reports
+          path: |
+            dist/release-package-audit.txt
+            V2rayNG/app/build/reports/lint-results-*.html
+            V2rayNG/app/build/test-results/*/TEST-*.xml
+          if-no-files-found: ignore
+          retention-days: 30
+
+  android:
+    needs: build
+    if: ${{ always() && !inputs.staging_only }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        api: ${{ fromJSON(inputs.android_apis || '[29,35]') }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: android-actions/setup-android@v4
+        with:
+          log-accepted-android-sdk-licenses: false
+          cmdline-tools-version: '14742923'
+          packages: 'platform-tools build-tools;37.0.0'
+      - uses: actions/download-artifact@v8
+        with:
+          name: LIGH7NING-Signature-V7-APK
+          run-id: ${{ inputs.apk_run_id || github.run_id }}
+          github-token: ${{ github.token }}
+          path: dist
+      - uses: actions/download-artifact@v8
+        with:
+          name: LIGH7NING-Signature-V5-APK
+          run-id: 46982741093
+          github-token: ${{ github.token }}
+          path: baseline
+      - name: Verify the real APK and measure both versions on the same emulator
+        env:
+          STORM_V7_TEST: '1'
+          STORM_V7_GALLERY_ONLY: ${{ inputs.gallery_only && '1' || '0' }}
+          STORM_ANDROID_API: ${{ matrix.api }}
+          STORM_ANDROID_GPU: ${{ inputs.android_gpu || (matrix.api == 35 && 'swangle' || 'swiftshader') }}
+          STORM_V5_MODERN: ${{ matrix.api == 35 && '1' || '0' }}
+          LIGH7NING_BASELINE_APK: baseline/LIGH7NING_2.4.3-ligh7ning.10_universal.apk
+          LIGH7NING_HAS_ACCOUNT_API: ${{ vars.LIGH7NING_ACCOUNT_API != '' && '1' || '0' }}
+        run: bash tools/smoke-pattng.sh dist/LIGH7NING_*_universal.apk
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: LIGH7NING-Signature-V7-emulator-${{ matrix.api }}
+          path: |
+            storm-screenshots/*.png
+            storm-screenshots/measurements.json
+          if-no-files-found: ignore
+          retention-days: 30
+
+  staging:
+    if: ${{ !inputs.apk_run_id }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    env:
+      ORG_GRADLE_PROJECT_LIGH7NING_ACCOUNT_API: https://10.0.2.2:9443
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v4
+        with:
+          log-accepted-android-sdk-licenses: false
+          cmdline-tools-version: '14742923'
+          packages: 'platforms;android-37.1 build-tools;37.0.0 platform-tools'
+      - name: Stage the pinned native engines and public catalog
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          bash tools/stage-reference-libraries.sh
+          scratch="$(mktemp -d)"
+          trap 'rm -rf "$scratch"' EXIT
+          file=LIGH7NING_2.4.3-ligh7ning.4_universal.apk
+          gh release download v2.4.3-ligh7ning.4 --repo "$GITHUB_REPOSITORY" --pattern "$file" --dir "$scratch"
+          printf '%s  %s\n' b571a9a8baba3d5b7e16b65ad1753480249090802758f062992a84f70f06eb3f "$scratch/$file" | sha256sum -c
+          unzip -p "$scratch/$file" assets/ligh7ning-locations.txt > V2rayNG/app/src/main/assets/ligh7ning-locations.txt
+          test "$(grep -c '^aether://' V2rayNG/app/src/main/assets/ligh7ning-locations.txt)" -eq 27
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Build a private emulator client for the disposable HTTPS service
+        working-directory: V2rayNG
+        run: ./gradlew :app:assemblePlaystoreDebug -PABI_FILTERS=x86_64 --no-daemon
+      - name: Install first, then issue and revoke a fresh code over HTTPS
+        env:
+          STORM_V7_TRIAL_ONLY: ${{ inputs.trial_only && '1' || '0' }}
+        run: bash tools/stage-redeem-qa.sh V2rayNG/app/build/outputs/apk/playstore/debug/LIGH7NING_*_x86_64.apk
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: LIGH7NING-Signature-V7-staging-evidence
+          path: |
+            storm-screenshots/*.png
+            storm-screenshots/tunnel-measurements.json
+          if-no-files-found: ignore
+          retention-days: 30

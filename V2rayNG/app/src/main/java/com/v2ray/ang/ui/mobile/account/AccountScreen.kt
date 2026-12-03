@@ -303,7 +303,7 @@ private fun SubscriptionCard(entitlement: Entitlement, details: Boolean = false,
             Text(stringResource(badge), color = tone, style = MaterialTheme.typography.labelLarge)
         }
         grant.plan?.let { plan ->
-            DataLine(R.string.account_current_plan, plan.name)
+            DataLine(R.string.account_current_plan, stringResource(if (plan.trial) R.string.account_free_trial else R.string.account_subscription))
             if (details && grant.activatedAt > 0) DataLine(R.string.account_activated_at, calendarDate(grant.activatedAt))
             if (grant.expiresAt > 0) DataLine(R.string.account_expiry, calendarDate(grant.expiresAt))
             if (entitlement.allowed) {
@@ -370,7 +370,8 @@ private fun RedeemPage(model: AccountViewModel) {
     form.result.plan?.takeIf { status == CodeStatus.VALID }?.let { plan ->
         Column(Modifier.fillMaxWidth().midnightGlass(accent = signatureAppearance.success).padding(11.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(plan.name, color = signatureAppearance.text, style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(if (plan.trial) R.string.account_free_trial else R.string.account_subscription),
+                color = signatureAppearance.text, style = MaterialTheme.typography.titleMedium)
             SupportingText(duration(plan.durationSeconds))
             DataLine(R.string.account_device_limit, plan.maxDevices.toString())
         }

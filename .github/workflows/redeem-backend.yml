@@ -1,0 +1,25 @@
+name: LIGH7NING Redeem API
+
+on:
+  push:
+    branches: [feat/signature-v7]
+    paths:
+      - 'backend/**'
+      - tools/issue_redeem.py
+      - .github/workflows/redeem-backend.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  https-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: node --test backend/*.test.mjs
+      - run: python3 tools/issue_redeem.py --help

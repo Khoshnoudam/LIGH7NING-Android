@@ -12,8 +12,13 @@ sdkmanager emulator "$image"
 avdmanager create avd --force --name "$name" --package "$image" \
   --device pixel_2 --path "$ANDROID_AVD_HOME/$name.avd" <<< no
 sudo chmod a+rw /dev/kvm
+renderer="${STORM_ANDROID_GPU:-swiftshader}"
+render_flags=(-gpu "$renderer")
+# API 35's SwiftShader Vulkan run crashed the host emulator in CI. A guest OpenGL
+# retry can be selected without changing the common software-rendering benchmark.
+if [[ "$renderer" != swiftshader ]]; then render_flags+=(-feature -Vulkan); fi
 "$ANDROID_HOME/emulator/emulator" -avd "$name" -no-window -no-audio -no-boot-anim \
-  -no-snapshot -memory 4096 -gpu swiftshader >"$build_dir/emulator.log" 2>&1 &
+  -no-snapshot -memory 4096 "${render_flags[@]}" >"$build_dir/emulator.log" 2>&1 &
 emulator_pid=$!
 cleanup() {
   if [[ $? != 0 ]]; then
@@ -58,6 +63,16 @@ if [[ "${STORM_SIGNATURE_NOTIFICATION_ONLY:-0}" == 1 ]]; then
   timeout 15 adb shell cmd uimode night
   timeout 15 adb shell am get-config
 fi
+if [[ "${STORM_V7_REDEEM_TEST:-0}" == 1 ]]; then
+  # Mount a trust store containing the ephemeral staging CA in this disposable API 29 VM.
+  timeout 15 adb root
+  timeout 30 adb wait-for-device
+  timeout 15 adb shell 'mkdir -p /data/local/tmp/ligh7ning-ca && cp /system/etc/security/cacerts/* /data/local/tmp/ligh7ning-ca/'
+  timeout 25 adb push "$LIGH7NING_STAGE_CA_FILE" /data/local/tmp/ligh7ning-ca/
+  timeout 15 adb shell 'chown root:root /data/local/tmp/ligh7ning-ca/* && chmod 755 /data/local/tmp/ligh7ning-ca && chmod 644 /data/local/tmp/ligh7ning-ca/* && chcon -R u:object_r:system_file:s0 /data/local/tmp/ligh7ning-ca'
+  timeout 15 adb shell 'nsenter -t 1 -m -- mount -o bind /data/local/tmp/ligh7ning-ca /system/etc/security/cacerts'
+  timeout 15 adb shell "ls /system/etc/security/cacerts/$(basename "$LIGH7NING_STAGE_CA_FILE")"
+fi
 timeout 15 adb shell wm size 720x1440
 timeout 15 adb shell wm density 288
 timeout 20 adb shell am start -a android.intent.action.MAIN -c android.intent.category.HOME
@@ -75,6 +90,19 @@ package_path="$(timeout 15 adb shell pm path "$app" | tr -d '\r')"
 native_dir="${package_path#package:}"
 native_dir="${native_dir%/*}/lib/x86_64"
 timeout 15 adb shell run-as "$app" /system/bin/toybox setsid "$native_dir/libaether.so" --version | grep -i '^aether '
+
+if [[ "${STORM_V7_REDEEM_TEST:-0}" == 1 ]]; then
+  aapt="$ANDROID_HOME/build-tools/37.0.0/aapt2"
+  STORM_SIGNATURE_ICON="$("$aapt" dump resources "$1" | awk '$1 == "resource" && $3 == "drawable/ic_stat_ligh7ning" {print $2}')"
+  export STORM_SIGNATURE_ICON
+  timeout 400 python3 tools/smoke-v7-redeem.py
+  exit
+fi
+
+if [[ "${STORM_V7_TEST:-0}" == 1 ]]; then
+  timeout 740 python3 tools/smoke-signature-v7.py "$1"
+  exit
+fi
 
 if [[ "${STORM_V5_TEST:-0}" == 1 ]]; then
   timeout 740 python3 tools/smoke-signature-v5.py "$1"

@@ -42,7 +42,7 @@
     <string name="account_redeem_title">Активировать код подписки</string>
     <string name="account_redeem_label">Код</string>
     <string name="account_redeem">Активировать</string>
-    <string name="account_redeem_hint">••••-••••-••••-••••</string>
+    <string name="account_redeem_hint">XXXX-XXXX-XXXX-XXXX</string>
     <string name="account_redeem_intro">Введите полученный 16-символьный код.</string>
     <string name="account_redeem_format">Введите код из 16 латинских букв или цифр.</string>
     <string name="account_redeem_checking">Проверяем код…</string>

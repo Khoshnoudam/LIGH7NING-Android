@@ -2,9 +2,8 @@ package com.v2ray.ang.ui.mobile.main.component
 
 import android.os.SystemClock
 import androidx.annotation.StringRes
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,6 +19,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.WindowInsets
@@ -41,7 +40,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
@@ -65,7 +63,6 @@ import com.v2ray.ang.extension.toSpeedString
 import com.v2ray.ang.dto.DashboardTraffic
 import com.v2ray.ang.ui.designsystem.FlagBadge
 import com.v2ray.ang.ui.designsystem.StormAsset
-import com.v2ray.ang.ui.designsystem.StormColors
 import com.v2ray.ang.ui.designsystem.StormDimensions
 import com.v2ray.ang.ui.designsystem.StormGlassIconButton
 import com.v2ray.ang.ui.designsystem.StormGlassState
@@ -76,7 +73,6 @@ import com.v2ray.ang.ui.designsystem.stormGlass
 import com.v2ray.ang.ui.designsystem.signatureAppearance
 import com.v2ray.ang.ui.mobile.account.midnightGlass
 import kotlinx.coroutines.delay
-import java.util.Locale
 
 
 @Composable
@@ -96,10 +92,9 @@ internal fun StormDashboard(
     locked: Boolean = false,
     insightsSelected: Boolean = false,
 ) {
-    val bolt = rememberStormBolt(phase)
-    val clock = stormClock()
+    val texture = rememberStormTexture(phase)
+    val clock = rememberStormClock(signatureAppearance.isOriginal || phase == StormPhase.CONNECTING)
     val connected = phase == StormPhase.CONNECTED
-    val warmth = animateFloatAsState(if (connected) 1f else 0f, tween(570), label = "Ring temperature")
     val configuration = LocalConfiguration.current
     val density = LocalDensity.current
     val safeTop = with(density) { WindowInsets.safeDrawing.getTop(this).toDp() }
@@ -107,25 +102,22 @@ internal fun StormDashboard(
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val fullHeight = maxHeight
         val pageFloor = 570.dp * configuration.fontScale.coerceIn(1f, 1.45f)
-        val pageHeight = (fullHeight - safeTop - with(density) { WindowInsets.safeDrawing.getBottom(this).toDp() })
-            .coerceAtLeast(pageFloor)
-        val rimDiameter = (maxWidth * REFERENCE_RIM_RATIO).coerceIn(126.dp, 244.dp)
-        val dialSize = rimDiameter / STORM_RIM_FRACTION
-        val heroCenter = (pageHeight + safeTop) * .525f - safeTop
-        StormWeather(phase, clock, safeTop + heroCenter, rimDiameter, safeTop + pageHeight * .855f, scroll, Modifier.fillMaxSize())
+        val safeBottom = with(density) { WindowInsets.safeDrawing.getBottom(this).toDp() }
+        val pageHeight = (fullHeight - safeTop - safeBottom).coerceAtLeast(pageFloor)
+        val rimDiameter = (maxWidth * REFERENCE_RIM_RATIO).coerceAtMost((pageHeight * .42f).coerceAtMost(244.dp))
+        val heroCenter = (pageHeight + safeTop + safeBottom) * .5f - safeTop
+        StormWeather(phase, clock, safeTop + heroCenter, rimDiameter, scroll, Modifier.fillMaxSize())
         BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
             val inset = if (maxWidth < 350.dp) 14.dp else 21.dp
-            val trafficTop = pageHeight * (if (connected) .17f else .111f)
-            val serverTop = pageHeight * .751f
+            val trafficTop = pageHeight * .172f
+            val serverTop = pageHeight * .746f
             Box(Modifier.fillMaxSize().verticalScroll(scroll), contentAlignment = Alignment.TopCenter) {
                 Box(Modifier.widthIn(max = 440.dp).fillMaxWidth().height(pageHeight).padding(horizontal = inset)) {
                     StormHeader(
                         phase, onSettings, onSubscription, Modifier
                             .fillMaxWidth().offset(y = 9.dp)
                     )
-                    if (connected) {
-                        StormTimer(connectedAt, Modifier.align(Alignment.TopCenter).offset(y = pageHeight * .092f))
-                    }
+                    StormTimer(phase, connectedAt, Modifier.align(Alignment.TopCenter).offset(y = pageHeight * .086f))
                     TrafficCards(
                         if (connected) traffic else DashboardTraffic(),
                         Modifier.align(Alignment.TopCenter).widthIn(max = 349.dp).fillMaxWidth(.93f)
@@ -133,8 +125,8 @@ internal fun StormDashboard(
                     )
 
                     StormConnectionHero(
-                        phase, isRunning, bolt, clock, warmth, dialSize, rimDiameter, onToggle,
-                        Modifier.align(Alignment.TopCenter).offset(y = heroCenter - dialSize / 2),
+                        phase, isRunning, texture, clock, rimDiameter, onToggle,
+                        Modifier.align(Alignment.TopCenter).offset(y = heroCenter - rimDiameter / 2),
                     )
 
                     StormServerCard(
@@ -161,10 +153,8 @@ internal fun StormDashboard(
 private fun StormConnectionHero(
     phase: StormPhase,
     isRunning: Boolean,
-    bolt: ImageBitmap?,
+    texture: ImageBitmap?,
     clock: State<Float>,
-    warmth: State<Float>,
-    dialSize: Dp,
     rimDiameter: Dp,
     onToggle: () -> Unit,
     modifier: Modifier,
@@ -177,34 +167,31 @@ private fun StormConnectionHero(
     })
     val buttonDescription = stringResource(if (isRunning) R.string.acc_stop else R.string.acc_start)
     val actionState = stringResource(stormStatus(phase))
-    Box(modifier.size(dialSize), contentAlignment = Alignment.Center) {
-        StormDialArt(clock, warmth, phase, Modifier.fillMaxSize())
+    val appearance = signatureAppearance
+    Box(modifier.size(rimDiameter), contentAlignment = Alignment.Center) {
+        if (appearance.isOriginal && texture != null) {
+            Image(texture, contentDescription = null, modifier = Modifier.requiredSize(rimDiameter * TEXTURE_OVERSCAN),
+                contentScale = ContentScale.Fit)
+        } else {
+            val edge = if (phase == StormPhase.CONNECTED) appearance.text else appearance.border
+            Box(Modifier.fillMaxSize().background(appearance.surface, CircleShape)
+                .border(1.dp, edge, CircleShape))
+            StormAsset(if (appearance.isLight) R.drawable.bolt_flat_light else R.drawable.bolt_flat_dark,
+                Modifier.size(rimDiameter * .60f))
+        }
+        if (phase == StormPhase.CONNECTING) StormConnectingArc(clock, Modifier.fillMaxSize())
         Box(
-            modifier = Modifier.size(dialSize * .83f).clip(CircleShape)
+            modifier = Modifier.fillMaxSize().clip(CircleShape)
                 .clickable(role = Role.Button, onClick = onToggle)
                 .semantics {
                     contentDescription = buttonDescription
                     stateDescription = actionState
                 },
-            contentAlignment = Alignment.Center,
-        ) {
-            val boltSize = rimDiameter * .50f
-            bolt?.let { image ->
-                // The exports all place the visible bolt 9.5 px right and 3.5 px below the 512 px canvas center.
-                Image(
-                    image,
-                    contentDescription = null,
-                    modifier = Modifier.size(boltSize)
-                        .absoluteOffset(x = boltSize * (-9.5f / 512f), y = boltSize * (-3.5f / 512f)),
-                    contentScale = ContentScale.Fit,
-                    colorFilter = if (signatureAppearance.isOriginal) null else ColorFilter.tint(signatureAppearance.text),
-                )
-            }
-        }
+        )
         Text(
             buttonLabel,
             modifier = Modifier.align(Alignment.TopCenter)
-                .offset(y = (dialSize + rimDiameter) / 2 + 9.dp),
+                .offset(y = rimDiameter + 10.dp),
             color = signatureAppearance.text,
             fontSize = 12.sp,
             lineHeight = 16.sp,
@@ -251,17 +238,25 @@ private fun StormHeader(
 }
 
 @Composable
-private fun StormTimer(connectedAt: Long?, modifier: Modifier) {
-    val seconds by produceState(0L, connectedAt) {
-        if (connectedAt != null) {
+private fun StormTimer(phase: StormPhase, connectedAt: Long?, modifier: Modifier) {
+    val since = when (phase) {
+        StormPhase.CONNECTING -> remember { SystemClock.elapsedRealtime() }
+        StormPhase.CONNECTED -> connectedAt
+        StormPhase.OFF, StormPhase.DISCONNECTING -> null
+    }
+    val seconds by produceState(0L, since) {
+        value = 0L
+        if (since != null) {
             while (true) {
-                value = ((SystemClock.elapsedRealtime() - connectedAt) / 1000).coerceAtLeast(0)
-                delay(500)
+                val elapsed = (SystemClock.elapsedRealtime() - since).coerceAtLeast(0)
+                value = elapsed / 1000
+                delay(1000 - elapsed % 1000)
             }
         }
     }
     val time = String.format(LocalConfiguration.current.locales[0], "%02d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
-    Text(time, color = signatureAppearance.secondary, fontSize = 32.sp, letterSpacing = 1.sp, fontWeight = FontWeight.SemiBold, fontFamily = StormNumerals,
+    val tint = if (since == null && phase != StormPhase.CONNECTED) signatureAppearance.text else signatureAppearance.secondary
+    Text(time, color = tint, fontSize = 32.sp, letterSpacing = 1.sp, fontWeight = FontWeight.SemiBold, fontFamily = StormNumerals,
         modifier = modifier)
 }
 
