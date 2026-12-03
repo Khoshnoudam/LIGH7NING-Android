@@ -29,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -63,9 +64,16 @@ class StormGlassGalleryActivity : ComponentActivity() {
         val systemBars = SystemBarStyle.dark(StormColors.Background.toArgb())
         enableEdgeToEdge(statusBarStyle = systemBars, navigationBarStyle = systemBars)
         val previewPhase = StormPhase.entries.firstOrNull { it.name == intent.getStringExtra("design-preview-phase") }
+        val previewTheme = SignatureAppearance.entries.firstOrNull {
+            it.name == intent.getStringExtra("design-preview-theme")
+        } ?: SignatureAppearance.ORIGINAL
         setContent {
             if (previewPhase == null) GalleryTheme { StormGallery() }
-            else AppTheme { ConnectionDesignPreview(previewPhase) }
+            else AppTheme(darkTheme = !previewTheme.isLight) {
+                CompositionLocalProvider(LocalSignatureAppearance provides previewTheme) {
+                    ConnectionDesignPreview(previewPhase)
+                }
+            }
         }
     }
 }

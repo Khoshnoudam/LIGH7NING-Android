@@ -42,7 +42,7 @@
     <string name="account_redeem_title">Canjear código del plan</string>
     <string name="account_redeem_label">Código</string>
     <string name="account_redeem">Canjear</string>
-    <string name="account_redeem_hint">••••-••••-••••-••••</string>
+    <string name="account_redeem_hint">XXXX-XXXX-XXXX-XXXX</string>
     <string name="account_redeem_intro">Introduce el código de 16 caracteres que recibiste.</string>
     <string name="account_redeem_format">Introduce un código de 16 letras inglesas o dígitos.</string>
     <string name="account_redeem_checking">Comprobando el código…</string>

@@ -152,15 +152,19 @@ def verify_settings():
     description("Start service")
 
 
-def design_previews():
+def design_previews(theme="ORIGINAL"):
     labels = {"OFF": "Not connected", "CONNECTING": "Connecting…", "CONNECTED": "Connected"}
     for phase, label in labels.items():
-        shell("am", "start", "-n", gallery, "--es", "design-preview-phase", phase)
+        shell("am", "start", "-n", gallery, "--es", "design-preview-phase", phase,
+              "--es", "design-preview-theme", theme)
         text("Design preview · VPN inactive")
         text(label)
         time.sleep(1.1)
-        screenshot("20-design-" + phase.lower(), minimum_bytes=100_000)
-        if phase == "OFF":
+        if theme == "ORIGINAL":
+            screenshot("20-design-" + phase.lower(), minimum_bytes=100_000)
+        else:
+            screenshot("22-design-" + theme.lower() + "-" + phase.lower(), minimum_bytes=10_000)
+        if phase == "OFF" and theme == "ORIGINAL":
             time.sleep(.9)
             screenshot("21-rain-motion", minimum_bytes=100_000)
         # Back releases the current preview without repeatedly killing the process or its renderer.
@@ -249,6 +253,8 @@ def main_test():
     if modern:
         shell("am", "get-config")
         design_previews()
+        design_previews("MINIMAL_DARK")
+        design_previews("MINIMAL_LIGHT")
         try:
             signature_checks["capture_launcher"]("10-android35-native-launcher")
         except RuntimeError:

@@ -93,7 +93,7 @@ internal fun StormDashboard(
     insightsSelected: Boolean = false,
 ) {
     val texture = rememberStormTexture(phase)
-    val clock = rememberStormClock()
+    val clock = rememberStormClock(signatureAppearance.isOriginal || phase == StormPhase.CONNECTING)
     val connected = phase == StormPhase.CONNECTED
     val configuration = LocalConfiguration.current
     val density = LocalDensity.current
@@ -117,7 +117,7 @@ internal fun StormDashboard(
                         phase, onSettings, onSubscription, Modifier
                             .fillMaxWidth().offset(y = 9.dp)
                     )
-                    StormTimer(connectedAt, Modifier.align(Alignment.TopCenter).offset(y = pageHeight * .086f))
+                    StormTimer(phase, connectedAt, Modifier.align(Alignment.TopCenter).offset(y = pageHeight * .086f))
                     TrafficCards(
                         if (connected) traffic else DashboardTraffic(),
                         Modifier.align(Alignment.TopCenter).widthIn(max = 349.dp).fillMaxWidth(.93f)
@@ -238,17 +238,25 @@ private fun StormHeader(
 }
 
 @Composable
-private fun StormTimer(connectedAt: Long?, modifier: Modifier) {
-    val seconds by produceState(0L, connectedAt) {
-        if (connectedAt != null) {
+private fun StormTimer(phase: StormPhase, connectedAt: Long?, modifier: Modifier) {
+    val since = when (phase) {
+        StormPhase.CONNECTING -> remember { SystemClock.elapsedRealtime() }
+        StormPhase.CONNECTED -> connectedAt
+        StormPhase.OFF, StormPhase.DISCONNECTING -> null
+    }
+    val seconds by produceState(0L, since) {
+        value = 0L
+        if (since != null) {
             while (true) {
-                value = ((SystemClock.elapsedRealtime() - connectedAt) / 1000).coerceAtLeast(0)
-                delay(500)
+                val elapsed = (SystemClock.elapsedRealtime() - since).coerceAtLeast(0)
+                value = elapsed / 1000
+                delay(1000 - elapsed % 1000)
             }
         }
     }
     val time = String.format(LocalConfiguration.current.locales[0], "%02d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
-    Text(time, color = signatureAppearance.secondary, fontSize = 32.sp, letterSpacing = 1.sp, fontWeight = FontWeight.SemiBold, fontFamily = StormNumerals,
+    val tint = if (since == null && phase != StormPhase.CONNECTED) signatureAppearance.text else signatureAppearance.secondary
+    Text(time, color = tint, fontSize = 32.sp, letterSpacing = 1.sp, fontWeight = FontWeight.SemiBold, fontFamily = StormNumerals,
         modifier = modifier)
 }
 

@@ -50,9 +50,12 @@ def admin(operation, body, role):
 def enter_sensitive(code):
     assert re.fullmatch(r"[A-Z0-9]{4}(?:-[A-Z0-9]{4}){3}", code) is not None
     tap(wait_ui("content-desc", "Code"))
-    result = subprocess.run(
-        ["adb", "shell", "input", "text", code], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=12,
-    )
+    try:
+        result = subprocess.run(
+            ["adb", "shell", "input", "text", code], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=12,
+        )
+    except subprocess.TimeoutExpired:
+        raise RuntimeError("Entering the private staging value timed out") from None
     if result.returncode != 0:
         raise RuntimeError("Could not enter the private staging value")
     shell("input", "keyevent", "KEYCODE_BACK")
@@ -89,4 +92,10 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    finally:
+        try:
+            shell("rm", "-f", "/sdcard/ligh7ning-private-staging.xml")
+        except subprocess.SubprocessError:
+            pass

@@ -93,8 +93,8 @@ private fun Resources.loadStormBitmap(@DrawableRes id: Int, sample: Int): ImageB
 }
 
 @Composable
-internal fun rememberStormClock(): State<Float> {
-    if (LocalInspectionMode.current) return remember { mutableStateOf(.12f) }
+internal fun rememberStormClock(animated: Boolean): State<Float> {
+    if (!animated || LocalInspectionMode.current) return remember { mutableStateOf(.12f) }
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val state by lifecycle.currentStateFlow.collectAsState()
