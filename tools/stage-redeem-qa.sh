@@ -33,7 +33,24 @@ LIGH7NING_ISSUE_REPLAY_KEY="$(openssl rand -base64 32)"
 LIGH7NING_ADMIN_ISSUER_TOKEN="$(node -p 'require("crypto").randomBytes(32).toString("base64url")')"
 LIGH7NING_ADMIN_REVOKER_TOKEN="$(node -p 'require("crypto").randomBytes(32).toString("base64url")')"
 export LIGH7NING_CODE_PEPPERS LIGH7NING_ISSUE_REPLAY_KEY LIGH7NING_ADMIN_ISSUER_TOKEN LIGH7NING_ADMIN_REVOKER_TOKEN
-node backend/server.mjs &
+node --input-type=module <<'NODE' &
+import { readFileSync } from 'node:fs';
+import { configFromEnv, createEntitlements } from './backend/redeem.mjs';
+import { createApiServer } from './backend/server.mjs';
+
+const env = process.env;
+const backend = createEntitlements({ database: env.LIGH7NING_DB_PATH, config: configFromEnv(env) });
+const tls = { key: readFileSync(env.LIGH7NING_TLS_KEY_FILE), cert: readFileSync(env.LIGH7NING_TLS_CERT_FILE) };
+const service = {
+  handle(request) {
+    const result = backend.handle(request);
+    // The disposable runner logs only the fixed API route and coarse result.
+    console.log(request.method, request.path, result.http, result.body.status);
+    return result;
+  },
+};
+createApiServer({ tls, service }).listen(9443, '127.0.0.1', () => console.log('LIGH7NING v1 HTTPS service ready'));
+NODE
 server_pid=$!
 bundle="$(openssl x509 -in "$LIGH7NING_STAGE_CA" -subject_hash_old -noout).0"
 cp "$LIGH7NING_STAGE_CA" "$staging/$bundle"

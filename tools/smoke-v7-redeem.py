@@ -17,7 +17,7 @@ package = helpers["PACKAGE"]
 activity = package + "/com.v2ray.ang.ui.mobile.main.MainActivity"
 
 
-def wait_ui(key, value, seconds=30):
+def wait_ui(key, value, seconds=30, must_be_enabled=False):
     deadline = time.monotonic() + seconds
     while time.monotonic() < deadline:
         try:
@@ -25,7 +25,7 @@ def wait_ui(key, value, seconds=30):
             shell("uiautomator", "dump", path)
             root = ET.fromstring(shell("cat", path))
             for node in root.iter("node"):
-                if node.get(key) == value:
+                if node.get(key) == value and (not must_be_enabled or node.get("enabled") == "true"):
                     return node
         except (subprocess.SubprocessError, ET.ParseError):
             continue
@@ -102,7 +102,9 @@ def main():
     issued = admin("issue", {"plan_id": "monthly_2_devices"}, "ISSUER")
     enter_sensitive(issued["code"])
     wait_ui("text", "Valid code · Ready to activate")
-    tap(wait_ui("text", "Redeem"))
+    redeem_action = wait_ui("text", "Redeem", must_be_enabled=True)
+    print("Redeem UI bounds and flags:", *(redeem_action.get(key) for key in ("bounds", "enabled", "clickable")), flush=True)
+    tap(redeem_action)
     try:
         wait_ui("text", "Access activated")
         tap(wait_ui("text", "OK"))
@@ -112,6 +114,16 @@ def main():
         with connect("file:" + os.environ["LIGH7NING_DB_PATH"] + "?mode=ro", uri=True) as db:
             count = db.execute("SELECT count(*) FROM registered_devices WHERE code_id=?", (issued["code_id"],)).fetchone()[0]
         print(f"Authorized device records after tap: {count}", flush=True)
+        try:
+            path = "/sdcard/ligh7ning-private-staging.xml"
+            shell("uiautomator", "dump", path)
+            root = ET.fromstring(shell("cat", path))
+            safe = {"Redeem", "Activating…", "Valid code · Ready to activate", "Could not verify the code. Check your internet connection.",
+                    "Unlock Global Access", "Access activated", "Subscription required", "Select location", "Free Trial",
+                    "The subscription service is currently unavailable.", "This code is for a different plan or trial."}
+            print("Recognized safe labels after tap:", sorted({n.get("text") for n in root.iter("node") if n.get("text") in safe}), flush=True)
+        except (subprocess.SubprocessError, ET.ParseError):
+            pass
         if count != 1:
             print("\n".join(line for line in shell("logcat", "-d", "-t", "600").splitlines()
                             if "Account: " in line), flush=True)
