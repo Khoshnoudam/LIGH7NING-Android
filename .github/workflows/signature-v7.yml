@@ -8,7 +8,6 @@ on:
       - 'backend/**'
       - tools/issue_redeem.py
       - .github/workflows/redeem-backend.yml
-      - 'tools/smoke-*.py'
       - tools/smoke-pattng.sh
       - .github/workflows/build.yml
       - .github/workflows/signature-v5.yml
@@ -60,6 +59,7 @@ jobs:
         run: |
           bash tools/verify-pattng-apk.sh
           python3 tools/verify-signature-v5.py dist/*.apk > dist/native-audit.txt
+          python3 tools/verify-signature-v7.py dist/*.apk > dist/signature-v7-assets.txt
           sha256sum dist/*.apk | sed 's@  dist/@  @' > dist/SHA256SUMS
       - uses: actions/upload-artifact@v7
         with:
@@ -68,6 +68,7 @@ jobs:
             dist/*.apk
             dist/SHA256SUMS
             dist/native-audit.txt
+            dist/signature-v7-assets.txt
           if-no-files-found: error
           retention-days: 30
       - name: Measure release package sizes and scan for test entitlement data
@@ -131,5 +132,50 @@ jobs:
           path: |
             storm-screenshots/*.png
             storm-screenshots/measurements.json
+          if-no-files-found: ignore
+          retention-days: 30
+
+  staging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    env:
+      ORG_GRADLE_PROJECT_LIGH7NING_ACCOUNT_API: https://10.0.2.2:9443
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v4
+        with:
+          log-accepted-android-sdk-licenses: false
+          cmdline-tools-version: '14742923'
+          packages: 'platforms;android-37.1 build-tools;37.0.0 platform-tools'
+      - name: Stage the pinned native engines and public catalog
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          bash tools/stage-reference-libraries.sh
+          scratch="$(mktemp -d)"
+          trap 'rm -rf "$scratch"' EXIT
+          file=LIGH7NING_2.4.3-ligh7ning.4_universal.apk
+          gh release download v2.4.3-ligh7ning.4 --repo "$GITHUB_REPOSITORY" --pattern "$file" --dir "$scratch"
+          printf '%s  %s\n' b571a9a8baba3d5b7e16b65ad1753480249090802758f062992a84f70f06eb3f "$scratch/$file" | sha256sum -c
+          unzip -p "$scratch/$file" assets/ligh7ning-locations.txt > V2rayNG/app/src/main/assets/ligh7ning-locations.txt
+          test "$(grep -c '^aether://' V2rayNG/app/src/main/assets/ligh7ning-locations.txt)" -eq 27
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Build a private emulator client for the disposable HTTPS service
+        working-directory: V2rayNG
+        run: ./gradlew :app:assemblePlaystoreDebug -PABI_FILTERS=x86_64 --no-daemon
+      - name: Install first, then issue and revoke a fresh code over HTTPS
+        run: bash tools/stage-redeem-qa.sh V2rayNG/app/build/outputs/apk/playstore/debug/LIGH7NING_*_x86_64.apk
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: LIGH7NING-Signature-V7-staging-evidence
+          path: storm-screenshots/*.png
           if-no-files-found: ignore
           retention-days: 30

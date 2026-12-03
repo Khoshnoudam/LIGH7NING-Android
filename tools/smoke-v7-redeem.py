@@ -1,0 +1,92 @@
+"""Exercise a preinstalled Android client against protected, disposable HTTPS staging."""
+import json
+import os
+from pathlib import Path
+import re
+import runpy
+import ssl
+import subprocess
+import time
+import urllib.request
+import uuid
+import xml.etree.ElementTree as ET
+
+helpers = runpy.run_path(str(Path(__file__).with_name("smoke-pattng-connection.py")))
+shell, tap, capture = (helpers[k] for k in ("shell", "tap", "screenshot"))
+package = helpers["PACKAGE"]
+activity = package + "/com.v2ray.ang.ui.mobile.main.MainActivity"
+
+
+def wait_ui(key, value, seconds=30):
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        try:
+            path = "/sdcard/ligh7ning-private-staging.xml"
+            shell("uiautomator", "dump", path)
+            root = ET.fromstring(shell("cat", path))
+            for node in root.iter("node"):
+                if node.get(key) == value:
+                    return node
+        except (subprocess.SubprocessError, ET.ParseError):
+            continue
+    raise RuntimeError(f"Missing expected UI element: {value}")
+
+
+def admin(operation, body, role):
+    request = urllib.request.Request(
+        "https://127.0.0.1:9443/v1/admin/redeem/" + operation,
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + os.environ[f"LIGH7NING_ADMIN_{role}_TOKEN"],
+            "Idempotency-Key": str(uuid.uuid4()),
+        },
+        data=json.dumps(body).encode(),
+    )
+    context = ssl.create_default_context(cafile=os.environ["LIGH7NING_STAGE_CA"])
+    with urllib.request.urlopen(request, timeout=8, context=context) as result:
+        return json.load(result)
+
+
+def enter_sensitive(code):
+    assert re.fullmatch(r"[A-Z0-9]{4}(?:-[A-Z0-9]{4}){3}", code) is not None
+    tap(wait_ui("content-desc", "Code"))
+    result = subprocess.run(
+        ["adb", "shell", "input", "text", code], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=12,
+    )
+    if result.returncode != 0:
+        raise RuntimeError("Could not enter the private staging value")
+    shell("input", "keyevent", "KEYCODE_BACK")
+
+
+def main():
+    tap(wait_ui("text", "English"))
+    wait_ui("content-desc", "Start service")
+    tap(wait_ui("content-desc", "Subscription Status"))
+    wait_ui("text", "No active subscription")
+    tap(wait_ui("text", "Redeem Plan Code"))
+
+    # The chosen client is already installed, enrolled and displaying its code form.
+    issued = admin("issue", {"plan_id": "monthly_2_devices"}, "ISSUER")
+    enter_sensitive(issued["code"])
+    wait_ui("text", "Valid code · Ready to activate")
+    tap(wait_ui("text", "Redeem"))
+    wait_ui("text", "Access activated")
+    tap(wait_ui("text", "OK"))
+    wait_ui("content-desc", "Start service")
+    tap(wait_ui("content-desc", "Select location"))
+    wait_ui("text", "All (27)")
+    capture("staging-locations-authorized")
+    print("A newly issued two-device code authorized a client installed before issuance.", flush=True)
+
+    admin("revoke", {"code_id": issued["code_id"], "reason": "staging verification"}, "REVOKER")
+    shell("am", "force-stop", package)
+    shell("am", "start", "-n", activity)
+    wait_ui("text", "Subscription required")
+    tap(wait_ui("content-desc", "Select location"))
+    wait_ui("text", "Unlock Global Access")
+    capture("staging-access-revoked")
+    print("Server revocation locked the location picker on the same installation.", flush=True)
+
+
+if __name__ == "__main__":
+    main()
