@@ -76,6 +76,11 @@ native_dir="${package_path#package:}"
 native_dir="${native_dir%/*}/lib/x86_64"
 timeout 15 adb shell run-as "$app" /system/bin/toybox setsid "$native_dir/libaether.so" --version | grep -i '^aether '
 
+if [[ "${STORM_V7_TEST:-0}" == 1 ]]; then
+  timeout 740 python3 tools/smoke-signature-v7.py "$1"
+  exit
+fi
+
 if [[ "${STORM_V5_TEST:-0}" == 1 ]]; then
   timeout 740 python3 tools/smoke-signature-v5.py "$1"
   exit

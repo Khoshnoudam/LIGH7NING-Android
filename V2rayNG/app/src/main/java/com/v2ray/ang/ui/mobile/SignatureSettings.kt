@@ -140,7 +140,7 @@ internal fun SignatureFirstLanguage(select: (Language) -> Unit) {
         Column(Modifier.safeDrawingPadding().widthIn(max = 420.dp).fillMaxWidth()
             .verticalScroll(rememberScrollState()).padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(15.dp)) {
-            StormAsset(R.drawable.signature_mark_gold, Modifier.size(70.dp))
+            StormAsset(R.drawable.bolt_language_intro, Modifier.size(70.dp))
             Text(stringResource(R.string.app_name), color = appearance.text, style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.SemiBold)
             Text(stringResource(R.string.signature_first_language), color = appearance.muted, style = MaterialTheme.typography.bodyLarge)
