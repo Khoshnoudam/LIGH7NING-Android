@@ -33,6 +33,14 @@ internal class HubAccountBackend(url: String, publicKeys: String, private val st
 
     override suspend fun status(): TimedGrant = proof("GET", "/v1/subscription/status", "status").grant()
 
+    suspend fun refresh(subscriptionId: String, trustedTime: Long): TimedGrant {
+        val body = JsonUtil.toJson(mapOf("subscriptionId" to subscriptionId))
+        val endpoint = "/v1/entitlement/refresh"
+        val reply = signedRequest("POST", endpoint, body, trustedTime.toString())
+        if (reply.error?.code in setOf("AUTH_REQUIRED", "CLOCK_REVALIDATION_REQUIRED", "REFRESH_REPLAY")) return status()
+        return reply.grant()
+    }
+
     override suspend fun validate(code: String, kind: RedemptionKind, planId: String?): ValidateReply {
         val reply = proof("POST", "/v1/redeem/validate", "validate", redeemBody(code, kind, planId))
         val data = reply.data
@@ -79,12 +87,17 @@ internal class HubAccountBackend(url: String, publicKeys: String, private val st
         val challenge = send("POST", "/v1/device/challenge", JsonUtil.toJson(mapOf(
             "installationId" to installation, "action" to action,
         ))).data?.nonce ?: throw IOException("Device challenge unavailable")
+        return signedRequest(method, path, body, challenge, requestId)
+    }
+
+    private suspend fun signedRequest(method: String, path: String, body: String, nonce: String, requestId: String? = null): Envelope {
+        val installation = store.installationId()
         val hash = MessageDigest.getInstance("SHA-256").digest(body.toByteArray()).hubBase64()
-        val proof = listOf(method, path, installation, challenge, hash, requestId.orEmpty()).joinToString("\n")
+        val proof = listOf(method, path, installation, nonce, hash, requestId.orEmpty()).joinToString("\n")
         val signed = HubLeaseVerifier.rawSignature(Base64.decode(store.sign(proof.toByteArray()), Base64.NO_WRAP))
         return send(method, path, body) {
             header("X-Installation-Id", installation)
-            header("X-Device-Nonce", challenge)
+            header("X-Device-Nonce", nonce)
             header("X-Device-Signature", signed.hubBase64())
             requestId?.let { header("Idempotency-Key", it) }
         }

@@ -36,7 +36,7 @@ internal object AccountRuntime {
         }
     }
 
-    suspend fun refresh(): Entitlement = withContext(Dispatchers.IO) {
+    suspend fun refresh(scheduled: Boolean = false): Entitlement = withContext(Dispatchers.IO) {
         refreshLock.withLock {
             if (!backend.configured) {
                 val unavailable = Entitlement(status = AccessStatus.VALIDATION_ERROR)
@@ -56,7 +56,14 @@ internal object AccountRuntime {
                 }
                 val started = elapsedNow()
                 val epoch = store.releaseEpoch()
-                val access = accept(backend.status(), started, epoch)
+                val client = backend as? HubAccountBackend
+                val subscription = cached.grant.subscriptionId
+                val response = if (scheduled && client != null && cached.allowed && subscription != null) {
+                    client.refresh(subscription, cached.trustedNow)
+                } else {
+                    backend.status()
+                }
+                val access = accept(response, started, epoch)
                 syncCatalog(access)
                 access
             } catch (e: CancellationException) {
@@ -70,6 +77,12 @@ internal object AccountRuntime {
             mutableState.update { it.copy(entitlement = result, networkError = networkError) }
             result
         }
+    }
+
+    fun nextRefreshDelay(access: Entitlement): Long = if (backend is HubAccountBackend) {
+        hubRefreshDelay(access)
+    } else {
+        60_000L
     }
 
     suspend fun validate(code: String, kind: RedemptionKind, plan: String?): ValidateReply = withContext(Dispatchers.IO) {
