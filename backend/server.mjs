@@ -17,10 +17,12 @@ function send(res, http, body) {
   res.end(payload);
 }
 
-export function createApiServer({ tls, service, onFailure = () => console.error('Request failed internally') }) {
+export function createApiServer({
+  tls, service, keepAliveTimeout = 30_000, onFailure = () => console.error('Request failed internally'),
+}) {
   return createServer({
     ...tls, minVersion: 'TLSv1.2', maxHeaderSize: 8192, headersTimeout: 5000,
-    requestTimeout: 10_000, keepAliveTimeout: 3000, connectionsCheckingInterval: 1000,
+    requestTimeout: 10_000, keepAliveTimeout, connectionsCheckingInterval: 1000,
   }, async (req, res) => {
     res.on('error', () => {});
     try {

@@ -24,7 +24,10 @@ internal class HttpsAccountBackend(url: String, private val store: AccountStore)
     private val client by lazy {
         OkHttpClient.Builder().proxy(Proxy.NO_PROXY)
             .callTimeout(12, TimeUnit.SECONDS).connectTimeout(5, TimeUnit.SECONDS).readTimeout(7, TimeUnit.SECONDS)
-            .followRedirects(false).followSslRedirects(false).retryOnConnectionFailure(false).build()
+            .followRedirects(false).followSslRedirects(false)
+            // Recover when a server or proxy has already closed an idle pooled connection.
+            // Activation carries a stable idempotency key, so transport recovery cannot add a slot.
+            .retryOnConnectionFailure(true).build()
     }
 
     override suspend fun status(): TimedGrant {

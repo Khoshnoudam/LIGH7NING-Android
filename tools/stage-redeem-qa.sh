@@ -49,7 +49,8 @@ const service = {
     return result;
   },
 };
-createApiServer({ tls, service }).listen(9443, '127.0.0.1', () => console.log('LIGH7NING v1 HTTPS service ready'));
+// The short idle timeout lets staging exercise the client’s stale-socket recovery.
+createApiServer({ tls, service, keepAliveTimeout: 3000 }).listen(9443, '127.0.0.1', () => console.log('LIGH7NING v1 HTTPS service ready'));
 NODE
 server_pid=$!
 bundle="$(openssl x509 -in "$LIGH7NING_STAGE_CA" -subject_hash_old -noout).0"

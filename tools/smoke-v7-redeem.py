@@ -102,6 +102,7 @@ def main():
     issued = admin("issue", {"plan_id": "monthly_2_devices"}, "ISSUER")
     enter_sensitive(issued["code"])
     wait_ui("text", "Valid code · Ready to activate")
+    time.sleep(3.2)  # Let the staging server close the idle validation connection.
     redeem_action = wait_ui("text", "Redeem", must_be_enabled=True)
     print("Redeem UI bounds and flags:", *(redeem_action.get(key) for key in ("bounds", "enabled", "clickable")), flush=True)
     tap(redeem_action)
