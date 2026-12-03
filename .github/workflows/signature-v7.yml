@@ -20,6 +20,10 @@ on:
         description: Run only the disposable staging APK and HTTPS checks
         type: boolean
         default: false
+      apk_run_id:
+        description: Run Android visuals against a published Signature V7 APK from this workflow
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -27,7 +31,7 @@ permissions:
 
 jobs:
   build:
-    if: ${{ !inputs.staging_only }}
+    if: ${{ !inputs.staging_only && !inputs.apk_run_id }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
@@ -119,6 +123,8 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: LIGH7NING-Signature-V7-APK
+          run-id: ${{ inputs.apk_run_id || github.run_id }}
+          github-token: ${{ github.token }}
           path: dist
       - uses: actions/download-artifact@v8
         with:
@@ -145,6 +151,7 @@ jobs:
           retention-days: 30
 
   staging:
+    if: ${{ !inputs.apk_run_id }}
     runs-on: ubuntu-latest
     timeout-minutes: 24
     env:
