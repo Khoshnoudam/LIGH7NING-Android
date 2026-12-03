@@ -1,7 +1,7 @@
 name: Lightning Business Hub Android
 on:
   push:
-    branches: [feature/lightning-business-hub-v1]
+    branches: [feature/lightning-business-hub-v1, fix/android-apk-installation]
   workflow_dispatch:
 permissions:
   contents: read
@@ -58,6 +58,7 @@ jobs:
                           assert not re.search(forbidden, apk.read(entry)), f'Private material in {entry}'
           PY
       - uses: actions/upload-artifact@v7
+        if: github.ref_name != 'fix/android-apk-installation'
         with:
           name: lightning-android-test-apk
           path: V2rayNG/app/build/outputs/apk/playstore/debug/*universal.apk
