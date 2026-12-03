@@ -50,8 +50,10 @@ def main():
                 alignments = list(load_alignments(elf, abi))
             if not alignments or any(align < 4096 or (offset - address) % 4096 for align, offset, address in alignments):
                 raise SystemExit(f"Incompatible load segments in {item.filename}")
-            supports_16k = all(align >= 16384 and (offset - address) % 16384 for align, offset, address in alignments)
+            supports_16k = all(align >= 16384 and (offset - address) % 16384 == 0 for align, offset, address in alignments)
             print(f"{abi}/{name}: {'4/16 KiB' if supports_16k else '4 KiB only'}")
+            if abi == "arm64-v8a" and not supports_16k:
+                raise SystemExit(f"{item.filename} cannot run natively on 16 KiB ARM64")
     for abi, found in libraries.items():
         required = BASE_LIBRARIES - {"libaether.so"} if abi == "x86" else BASE_LIBRARIES
         if abi != "x86":
