@@ -7,11 +7,19 @@ on:
       - 'docs/**'
       - 'backend/**'
       - tools/issue_redeem.py
+      - tools/stage-redeem-qa.sh
+      - tools/smoke-v7-redeem.py
+      - .github/workflows/signature-v7.yml
       - .github/workflows/redeem-backend.yml
       - tools/smoke-pattng.sh
       - .github/workflows/build.yml
       - .github/workflows/signature-v5.yml
   workflow_dispatch:
+    inputs:
+      staging_only:
+        description: Run only the disposable staging APK and HTTPS checks
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -19,6 +27,7 @@ permissions:
 
 jobs:
   build:
+    if: ${{ !inputs.staging_only }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
@@ -93,7 +102,7 @@ jobs:
 
   android:
     needs: build
-    if: always()
+    if: ${{ always() && !inputs.staging_only }}
     runs-on: ubuntu-latest
     timeout-minutes: 18
     strategy:
@@ -176,6 +185,8 @@ jobs:
         if: always()
         with:
           name: LIGH7NING-Signature-V7-staging-evidence
-          path: storm-screenshots/*.png
+          path: |
+            storm-screenshots/*.png
+            storm-screenshots/tunnel-measurements.json
           if-no-files-found: ignore
           retention-days: 30

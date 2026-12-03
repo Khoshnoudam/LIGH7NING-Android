@@ -61,6 +61,35 @@ def enter_sensitive(code):
     shell("input", "keyevent", "KEYCODE_BACK")
 
 
+def probe_tunnel():
+    output = Path(os.environ.get("STORM_SCREENSHOTS", "storm-screenshots"))
+    metrics = {"environment": "Android 10 x86_64 emulator; New Jersey Aether profile"}
+    try:
+        tap(wait_ui("text", "United States"))
+        tap(wait_ui("text", "New Jersey"))
+        tap(wait_ui("content-desc", "Start service"))
+        consent = wait_ui("resource-id", "android:id/button1", 20)
+        start = time.monotonic()
+        tap(consent)
+        deadline = start + 24
+        while time.monotonic() < deadline:
+            if "CoreVpnService" in shell("dumpsys", "activity", "services", package):
+                metrics["service_visible_ms"] = round((time.monotonic() - start) * 1000)
+                break
+            time.sleep(.25)
+        else:
+            raise RuntimeError("VPN service did not start")
+        helpers["check_traffic"]()
+        metrics["usable_https_ms"] = round((time.monotonic() - start) * 1000)
+        wait_ui("text", "Disconnect", 20)
+        capture("staging-real-vpn-connected")
+    except (RuntimeError, subprocess.SubprocessError) as error:
+        metrics["limitation"] = str(error) if isinstance(error, RuntimeError) else "ADB command failed"
+    finally:
+        print(json.dumps(metrics), flush=True)
+        (output / "tunnel-measurements.json").write_text(json.dumps(metrics, indent=2) + "\n")
+
+
 def main():
     tap(wait_ui("text", "English"))
     wait_ui("content-desc", "Start service")
@@ -80,6 +109,7 @@ def main():
     wait_ui("text", "All (27)")
     capture("staging-locations-authorized")
     print("A newly issued two-device code authorized a client installed before issuance.", flush=True)
+    probe_tunnel()
 
     admin("revoke", {"code_id": issued["code_id"], "reason": "staging verification"}, "REVOKER")
     shell("am", "force-stop", package)

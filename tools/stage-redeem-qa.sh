@@ -8,15 +8,21 @@ cleanup() {
 }
 trap cleanup EXIT
 openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=LIGH7NING ephemeral test CA' \
-  -keyout "$staging/ca.key" -out "$staging/ca.pem" >/dev/null 2>&1
+  -addext 'basicConstraints=critical,CA:TRUE,pathlen:0' -addext 'keyUsage=critical,keyCertSign,cRLSign' \
+  -addext 'subjectKeyIdentifier=hash' -keyout "$staging/ca.key" -out "$staging/ca.pem" >/dev/null 2>&1
 openssl req -new -newkey rsa:2048 -nodes -subj '/CN=10.0.2.2' \
   -keyout "$staging/server.key" -out "$staging/server.csr" >/dev/null 2>&1
 cat > "$staging/server.ext" <<'CERT'
 subjectAltName=IP:10.0.2.2,IP:127.0.0.1
+basicConstraints=critical,CA:FALSE
+keyUsage=critical,digitalSignature,keyEncipherment
 extendedKeyUsage=serverAuth
+subjectKeyIdentifier=hash
+authorityKeyIdentifier=keyid,issuer
 CERT
 openssl x509 -req -days 1 -in "$staging/server.csr" -CA "$staging/ca.pem" -CAkey "$staging/ca.key" \
   -CAcreateserial -extfile "$staging/server.ext" -out "$staging/server.pem" >/dev/null 2>&1
+openssl verify -x509_strict -purpose sslserver -verify_ip 10.0.2.2 -CAfile "$staging/ca.pem" "$staging/server.pem" >/dev/null
 export LIGH7NING_STAGE_CA="$staging/ca.pem"
 export LIGH7NING_TLS_CERT_FILE="$staging/server.pem"
 export LIGH7NING_TLS_KEY_FILE="$staging/server.key"
