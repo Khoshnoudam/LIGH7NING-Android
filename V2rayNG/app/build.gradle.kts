@@ -1,8 +1,15 @@
+import com.android.build.api.variant.ResValue
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     id("com.jaredsburrows.license")
+}
+
+androidComponents.onVariants { variant ->
+    val shortcutPackage = variant.makeResValueKey("string", "lightning_shortcut_package")
+    variant.resValues.put(shortcutPackage, variant.applicationId.map { ResValue(it) })
 }
 
 val installationQa = providers.gradleProperty("LIGHTNING_INSTALL_QA").orNull == "true"
