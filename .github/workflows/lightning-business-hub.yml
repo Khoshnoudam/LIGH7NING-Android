@@ -24,9 +24,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash tools/stage-reference-libraries.sh
+      - name: Resolve the pinned Gradle plugins
+        working-directory: V2rayNG
+        run: |
+          for attempt in 1 2 3; do
+            if ./gradlew help --no-daemon; then exit 0; fi
+            if [[ "$attempt" -lt 3 ]]; then sleep "$((attempt * 15))"; fi
+          done
+          exit 1
       - name: Build and run JVM tests
         working-directory: V2rayNG
-        run: ./gradlew :app:testPlaystoreDebugUnitTest :app:testFdroidDebugUnitTest :app:assemblePlaystoreDebug --no-daemon
+        run: ./gradlew :app:compilePlaystoreDebugKotlin :app:testPlaystoreDebugUnitTest :app:testFdroidDebugUnitTest :app:assemblePlaystoreDebug --no-daemon
       - name: Verify test APK
         run: |
           python3 tools/verify-signature-v7.py V2rayNG/app/build/outputs/apk/playstore/debug/*universal.apk

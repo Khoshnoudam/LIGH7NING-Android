@@ -20,10 +20,12 @@
     <string name="storm_ping_unknown">— ms</string>
     <plurals name="locations_count">
         <item quantity="one">%d ubicación</item>
+        <item quantity="many">%d ubicaciones</item>
         <item quantity="other">%d ubicaciones</item>
     </plurals>
     <plurals name="locations_server_count">
         <item quantity="one">%d servidor</item>
+        <item quantity="many">%d servidores</item>
         <item quantity="other">%d servidores</item>
     </plurals>
 </resources>

@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.R
 import com.v2ray.ang.extension.toast
@@ -30,14 +31,15 @@ fun EditorOutcomeEffect(
     val outcome by viewModel.outcome.collectAsStateWithLifecycle()
     BackHandler(enabled = busy || outcome.closesScreen) {}
     val context = LocalContext.current
+    val refusal = (outcome as? EditorOutcome.Refused)?.let {
+        if (it.args.isEmpty()) stringResource(it.message)
+        else stringResource(it.message, *it.args.toTypedArray())
+    }
     LaunchedEffect(outcome) {
         val result = outcome ?: return@LaunchedEffect
         viewModel.onOutcomeHandled(result)
         when (result) {
-            is EditorOutcome.Refused -> context.toast(
-                if (result.args.isEmpty()) context.getString(result.message)
-                else context.getString(result.message, *result.args.toTypedArray())
-            )
+            is EditorOutcome.Refused -> refusal?.let { context.toast(it) }
 
             is EditorOutcome.Saved -> {
                 context.toastSuccess(R.string.toast_success)
