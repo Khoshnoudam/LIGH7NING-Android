@@ -88,7 +88,7 @@ jobs:
             else
               python3 tools/verify-lightning-native.py "$signed" "$abi"
             fi
-            python3 tools/verify-signature-v7.py "$signed"
+            python3 tools/verify-signature-v7.py --aapt2 "$sdk/aapt2" "$signed"
           done
           # These two emulator fixtures are never included in the download.
           bash tools/sign-lightning-apk.sh "$release/LIGH7NING_2.4.3-ligh7ning.12_x86_64.apk" \
