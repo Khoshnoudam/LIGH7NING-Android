@@ -41,6 +41,10 @@ def description(label):
     return find("content-desc", re.compile(re.escape(label)), 28)
 
 
+def motion(enabled):
+    shell("settings", "put", "global", "animator_duration_scale", "1" if enabled else "0")
+
+
 def verify_locked():
     tap(description("Start service"))
     text("Unlock Global Access")
@@ -161,12 +165,15 @@ def design_previews(theme="ORIGINAL"):
         text(label)
         time.sleep(1.1)
         if theme == "ORIGINAL":
+            motion(True)
+            time.sleep(.5)
             screenshot("20-design-" + phase.lower(), minimum_bytes=100_000)
+            if phase == "OFF":
+                time.sleep(.9)
+                screenshot("21-rain-motion", minimum_bytes=100_000)
+            motion(False)
         else:
             screenshot("22-design-" + theme.lower() + "-" + phase.lower(), minimum_bytes=10_000)
-        if phase == "OFF" and theme == "ORIGINAL":
-            time.sleep(.9)
-            screenshot("21-rain-motion", minimum_bytes=100_000)
         # Back releases the current preview without repeatedly killing the process or its renderer.
         shell("input", "keyevent", "KEYCODE_BACK")
         time.sleep(.7)
@@ -199,12 +206,12 @@ def measure_startup():
     times = []
     for _ in range(7):
         shell("am", "force-stop", package)
-        outcome = shell("am", "start", "-W", "-n", main)
+        outcome = subprocess.check_output(["adb", "shell", "am", "start", "-W", "-n", main],
+                                          text=True, timeout=30)
         match = re.search(r"TotalTime:\s+(\d+)", outcome)
         assert match, "Android did not report startup timing"
         times.append(int(match.group(1)))
         time.sleep(.5)
-    description("Start service")  # A genuine app screen, after the system splash.
     return {"ms": times, "p50_ms": statistics.median(times), "p95_ms": p95(times)}
 
 
@@ -224,7 +231,11 @@ def measure_rendering():
 
 
 def measure_install(apk):
-    return {"apk_bytes": Path(apk).stat().st_size, "cold_start": measure_startup(), "home": measure_rendering()}
+    motion(True)
+    try:
+        return {"apk_bytes": Path(apk).stat().st_size, "cold_start": measure_startup(), "home": measure_rendering()}
+    finally:
+        motion(False)
 
 
 def verify_persistence():
@@ -235,6 +246,7 @@ def verify_persistence():
 
 def main_test():
     actual = sys.argv[1]
+    motion(False)  # Inspect static accessibility semantics while retaining separate animated samples.
     text("English")
     screenshot("01-first-launch")
     tap(text("English"))

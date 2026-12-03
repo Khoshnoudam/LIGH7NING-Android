@@ -8,6 +8,7 @@ on:
       - 'backend/**'
       - tools/issue_redeem.py
       - tools/stage-redeem-qa.sh
+      - tools/smoke-signature-v7.py
       - tools/smoke-v7-redeem.py
       - .github/workflows/signature-v7.yml
       - .github/workflows/redeem-backend.yml
