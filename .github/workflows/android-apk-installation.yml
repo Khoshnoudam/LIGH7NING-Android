@@ -107,15 +107,6 @@ jobs:
           build="$RUNNER_TEMP/lightning-apks"
           bash tools/smoke-pattng.sh "$build/"*ligh7ning.4_universal.apk "$build/"*personal-test_universal.apk \
             "$GITHUB_WORKSPACE/dist/"*install-qa_universal.apk "$build/upgrade-old.apk" "$build/upgrade-new.apk"
-      - name: Verify install, startup and upgrade on Android 10
-        env:
-          STORM_ANDROID_API: '29'
-          STORM_ANDROID_GPU: swiftshader
-          STORM_INSTALL_AUDIT: '1'
-        run: |
-          build="$RUNNER_TEMP/lightning-apks"
-          bash tools/smoke-pattng.sh "$build/"*ligh7ning.4_universal.apk "$build/"*personal-test_universal.apk \
-            "$GITHUB_WORKSPACE/dist/"*install-qa_universal.apk "$build/upgrade-old.apk" "$build/upgrade-new.apk"
       - name: Deliver only the verified QA packages to the private draft
         if: github.ref == 'refs/heads/fix/android-apk-installation'
         run: |
@@ -124,3 +115,12 @@ jobs:
           tag=untagged-9b3df2f8bdc443b4d379
           test "$(gh api "$draft" --jq 'select(.draft == true) | .tag_name')" = "$tag"
           gh release upload "$tag" dist/Lightning_*.apk dist/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY"
+      - name: Verify clean install and startup on Android 10
+        env:
+          STORM_ANDROID_API: '29'
+          STORM_ANDROID_GPU: swiftshader
+          STORM_INSTALL_AUDIT: '1'
+        run: |
+          build="$RUNNER_TEMP/lightning-apks"
+          bash tools/smoke-pattng.sh "$build/"*ligh7ning.4_universal.apk "$build/"*personal-test_universal.apk \
+            "$GITHUB_WORKSPACE/dist/"*install-qa_universal.apk "$build/upgrade-old.apk" "$build/upgrade-new.apk"

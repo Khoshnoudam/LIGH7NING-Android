@@ -22,6 +22,13 @@ launch() {
   fi
 }
 
+if [[ "${STORM_ANDROID_API:-}" == 29 ]]; then
+  echo 'Clean install of the non-debug QA APK on Android 10:'
+  timeout --kill-after=10 180 adb install --no-streaming "$qa"
+  launch "$qa_app"
+  exit
+fi
+
 echo 'Historical public APK, unchanged:'
 timeout 120 adb install "$previous"
 launch "$app"
