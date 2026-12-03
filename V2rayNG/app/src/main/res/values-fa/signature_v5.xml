@@ -14,6 +14,6 @@
     <string name="signature_battery_open">باز کردن تنظیمات باتری</string>
     <string name="signature_battery_unrestricted">این برنامه از بهینه‌سازی معمول باتری اندروید معاف است.</string>
     <string name="signature_battery_optimized">بهینه‌سازی معمول باتری اندروید برای این برنامه فعال است.</string>
-    <string name="signature_battery_fallback">در تنظیمات اندروید به «برنامه‌ها» برو، LIGH7NING را پیدا کن و بخش مصرف باتری را باز کن. گزینه‌ها به مدل دستگاه بستگی دارند.</string>
+    <string name="signature_battery_fallback">در تنظیمات اندروید به «برنامه‌ها» برو، Lightning را پیدا کن و بخش مصرف باتری را باز کن. گزینه‌ها به مدل دستگاه بستگی دارند.</string>
     <string name="signature_design_preview">پیش‌نمایش رابط · VPN خاموش است</string>
 </resources>

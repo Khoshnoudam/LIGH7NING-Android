@@ -14,6 +14,6 @@
     <string name="signature_battery_open">Открыть настройки батареи</string>
     <string name="signature_battery_unrestricted">Для этого приложения отключена стандартная оптимизация батареи Android.</string>
     <string name="signature_battery_optimized">Для этого приложения включена стандартная оптимизация батареи Android.</string>
-    <string name="signature_battery_fallback">В настройках Android откройте раздел «Приложения», выберите LIGH7NING и найдите параметры расхода батареи. Набор действий зависит от устройства.</string>
+    <string name="signature_battery_fallback">В настройках Android откройте раздел «Приложения», выберите Lightning и найдите параметры расхода батареи. Набор действий зависит от устройства.</string>
     <string name="signature_design_preview">Предпросмотр интерфейса · VPN отключён</string>
 </resources>

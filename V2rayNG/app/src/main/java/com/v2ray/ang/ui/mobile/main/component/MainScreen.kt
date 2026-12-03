@@ -33,8 +33,6 @@ import com.v2ray.ang.ui.mobile.main.MainAction
 import com.v2ray.ang.ui.mobile.main.MainStatus
 import com.v2ray.ang.vm.MainViewModel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 
 @Composable
 fun MainScreen(
@@ -46,8 +44,8 @@ fun MainScreen(
     val traffic by mainViewModel.dashboardTraffic.collectAsStateWithLifecycle()
     val catalog by mainViewModel.locations.state.collectAsStateWithLifecycle()
     val accountModel: AccountViewModel = viewModel()
-    val accessFlow = remember { AccountRuntime.state.map { it.entitlement.status }.distinctUntilChanged() }
-    val accessStatus by accessFlow.collectAsStateWithLifecycle(AccountRuntime.state.value.entitlement.status)
+    val account by AccountRuntime.state.collectAsStateWithLifecycle()
+    val accessStatus = account.entitlement.status
     val permitted = accessStatus == AccessStatus.ACTIVE_SUBSCRIPTION || accessStatus == AccessStatus.ACTIVE_FREE_TRIAL
     var accountPage by rememberSaveable { mutableStateOf<AccountPage?>(null) }
     var redemptionBack by rememberSaveable { mutableStateOf(AccountPage.OVERVIEW) }

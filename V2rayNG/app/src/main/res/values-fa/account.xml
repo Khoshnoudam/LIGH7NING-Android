@@ -89,4 +89,7 @@
     <string name="account_unavailable">تأیید دسترسی ممکن نشد</string>
     <string name="account_no_backend">سرویس اشتراک در حال حاضر در دسترس نیست.</string>
     <string name="account_refresh">تازه‌سازی اشتراک</string>
+    <string name="account_logout_slot">خروج و آزادسازی ظرفیت این دستگاه</string>
+    <string name="account_logout_confirm">اتصال وی‌پی‌ان متوقف و دسترسی محلی پاک می‌شود. ظرفیت پس از تأیید سرور آزاد می‌شود.</string>
+    <string name="account_logout_pending">آزادسازی ظرفیت در انتظار تأیید است. پس از اتصال دوباره تازه‌سازی کنید.</string>
 </resources>

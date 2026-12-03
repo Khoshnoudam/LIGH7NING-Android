@@ -3,7 +3,7 @@
     <string name="account_title">Мой аккаунт</string>
     <string name="account_profile">Личный профиль</string>
     <string name="account_edit_profile">Редактировать профиль</string>
-    <string name="account_default_name">Пользователь LIGH7NING %1$04d</string>
+    <string name="account_default_name">Пользователь Lightning %1$04d</string>
     <string name="account_display_name">Отображаемое имя</string>
     <string name="account_username">Имя пользователя</string>
     <string name="account_invalid_name">Введите имя длиной от 1 до 48 символов.</string>
@@ -89,4 +89,7 @@
     <string name="account_unavailable">Не удалось проверить доступ</string>
     <string name="account_no_backend">Сервис подписки сейчас недоступен.</string>
     <string name="account_refresh">Обновить статус подписки</string>
+    <string name="account_logout_slot">Выйти и освободить место устройства</string>
+    <string name="account_logout_confirm">Lightning отключит VPN и удалит локальный доступ. Место освободится после подтверждения сервера.</string>
+    <string name="account_logout_pending">Освобождение места ожидает подтверждения. Обновите при подключении.</string>
 </resources>

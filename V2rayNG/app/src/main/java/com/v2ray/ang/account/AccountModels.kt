@@ -54,6 +54,8 @@ internal data class AccessGrant(
     val leaseUntil: Long = 0,
     val deviceAuthorized: Boolean = false,
     val devices: List<RegisteredDevice> = emptyList(),
+    val subscriptionId: String? = null,
+    val usedDevices: Int? = null,
 ) {
     val active: Boolean
         get() = status == AccessStatus.ACTIVE_SUBSCRIPTION || status == AccessStatus.ACTIVE_FREE_TRIAL
@@ -68,6 +70,13 @@ internal data class Entitlement(
     val allowed: Boolean
         get() = status == AccessStatus.ACTIVE_SUBSCRIPTION || status == AccessStatus.ACTIVE_FREE_TRIAL
     val remainingMillis: Long get() = (grant.expiresAt - trustedNow).coerceAtLeast(0)
+}
+
+internal fun hubRefreshDelay(access: Entitlement): Long {
+    if (!access.allowed) return 300_000L
+    if (access.grant.leaseUntil == access.grant.expiresAt) return (access.remainingMillis - 60_000L).coerceAtLeast(60_000L)
+    val offset = Math.floorMod(access.grant.subscriptionId.hashCode(), 300_000)
+    return (access.grant.leaseUntil - access.trustedNow - 3_600_000L + offset).coerceAtLeast(60_000L)
 }
 
 internal data class VerifiedLease(
@@ -105,6 +114,7 @@ internal data class AccountProfile(
 internal data class AccountState(
     val entitlement: Entitlement = Entitlement(),
     val networkError: Boolean = false,
+    val releasePending: Boolean = false,
 )
 
 internal data class ValidateReply(

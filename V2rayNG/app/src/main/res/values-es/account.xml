@@ -3,7 +3,7 @@
     <string name="account_title">Mi cuenta</string>
     <string name="account_profile">Perfil personal</string>
     <string name="account_edit_profile">Editar perfil</string>
-    <string name="account_default_name">Usuario de LIGH7NING %1$04d</string>
+    <string name="account_default_name">Usuario de Lightning %1$04d</string>
     <string name="account_display_name">Nombre visible</string>
     <string name="account_username">Nombre de usuario</string>
     <string name="account_invalid_name">Introduce un nombre de entre 1 y 48 caracteres.</string>
@@ -89,4 +89,7 @@
     <string name="account_unavailable">No se pudo verificar el acceso</string>
     <string name="account_no_backend">El servicio de suscripción no está disponible.</string>
     <string name="account_refresh">Actualizar estado de la suscripción</string>
+    <string name="account_logout_slot">Cerrar sesión y liberar este dispositivo</string>
+    <string name="account_logout_confirm">Lightning desconectará la VPN y borrará el acceso local. La plaza se libera cuando el servidor lo confirma.</string>
+    <string name="account_logout_pending">Liberación pendiente. Actualiza cuando tengas conexión.</string>
 </resources>

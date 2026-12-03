@@ -24,9 +24,9 @@ v2rayNG fork for Iranians
 
 @patterniha
 
-## LIGH7NING Android fork
+## Lightning Android fork
 
-LIGH7NING uses PattNG source revision [`8d1e399`](https://github.com/patterniha/PattNG/commit/8d1e39937c1dfae843277ce0feca7bf96faf702a). Both apps can be installed together. LIGH7NING has the Android application ID `com.ligh7ning.pattngbase` (the F-Droid flavor adds `.fdroid`). The original PattNG and v2rayNG credits and the [GPL-3.0 license](LICENSE) apply to this fork.
+Lightning uses PattNG source revision [`8d1e399`](https://github.com/patterniha/PattNG/commit/8d1e39937c1dfae843277ce0feca7bf96faf702a). Both apps can be installed together. Lightning has the Android application ID `com.ligh7ning.pattngbase` (the F-Droid flavor adds `.fdroid`). The original PattNG and v2rayNG credits and the [GPL-3.0 license](LICENSE) apply to this fork.
 
 For the APK, [GitHub Actions](.github/workflows/build.yml) builds the Android project from this branch and packages the native binaries from the signed [PattNG 2.4.1-P76 release](https://github.com/patterniha/PattNG/releases/tag/2.4.1-P76) with the [matching libv2ray AAR](https://github.com/patterniha/AndroidLibXrayLite/releases/tag/v26.11.24). The release and this source revision pin the same Aether, HEV, and AndroidLibXrayLite commits and use the same native build scripts. The staged APKs are test builds. The complete native source and build recipes are available through the branch's pinned submodules, `compile-*.sh`, and the AndroidLibXrayLite revision above.
 

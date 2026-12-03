@@ -56,6 +56,18 @@ class AccountPolicyTest {
     }
 
     @Test
+    fun `hub refresh waits about two hours and honors shorter leases`() {
+        val grant = AccessGrant(AccessStatus.ACTIVE_SUBSCRIPTION, expiresAt = 200_000_000L,
+            leaseUntil = 11_800_000L, subscriptionId = "subscription")
+        val fullLease = Entitlement(grant, trustedNow = 1_000_000L)
+        assertTrue(hubRefreshDelay(fullLease) in 7_200_000L..7_499_999L)
+        assertEquals(60_000L, hubRefreshDelay(fullLease.copy(trustedNow = 11_790_000L)))
+        val trial = grant.copy(status = AccessStatus.ACTIVE_FREE_TRIAL, expiresAt = 4_600_000L, leaseUntil = 4_600_000L)
+        assertEquals(3_540_000L, hubRefreshDelay(Entitlement(trial, trustedNow = 1_000_000L)))
+        assertEquals(300_000L, hubRefreshDelay(Entitlement()))
+    }
+
+    @Test
     fun `inactive and suspended states never permit starts`() {
         AccessStatus.entries.filterNot { it in setOf(AccessStatus.ACTIVE_SUBSCRIPTION, AccessStatus.ACTIVE_FREE_TRIAL) }
             .forEach { assertFalse(Entitlement(status = it).allowed, it.name) }

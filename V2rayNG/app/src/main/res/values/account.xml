@@ -3,7 +3,7 @@
     <string name="account_title">My Account</string>
     <string name="account_profile">Personal profile</string>
     <string name="account_edit_profile">Edit profile</string>
-    <string name="account_default_name">Ligh7ning User %1$04d</string>
+    <string name="account_default_name">Lightning User %1$04d</string>
     <string name="account_display_name">Display name</string>
     <string name="account_username">Username</string>
     <string name="account_invalid_name">Enter a display name of 1 to 48 characters.</string>
@@ -89,4 +89,7 @@
     <string name="account_unavailable">Access could not be verified</string>
     <string name="account_no_backend">Subscription service is currently unavailable.</string>
     <string name="account_refresh">Refresh subscription</string>
+    <string name="account_logout_slot">Log out and free this device slot</string>
+    <string name="account_logout_confirm">Lightning will stop the VPN connection and clear local access. The slot becomes available once the server confirms.</string>
+    <string name="account_logout_pending">Device slot release is pending. Refresh when you are online.</string>
 </resources>

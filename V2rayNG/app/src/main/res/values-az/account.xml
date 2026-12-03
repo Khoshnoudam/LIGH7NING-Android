@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_logout_slot">Çıxış et və bu cihazın yerini boşalt</string>
+    <string name="account_logout_confirm">Lightning VPN bağlantısını dayandıracaq və yerli girişi siləcək. Yer server təsdiqindən sonra boşalır.</string>
+    <string name="account_logout_pending">Cihaz yerinin boşalması gözlənilir. İnternet olduqda yeniləyin.</string>
+    <string name="account_title">Hesabım</string>
+    <string name="account_default_name">Lightning istifadəçisi %1$04d</string>
+    <string name="account_subscription">Abunəlik</string>
+    <string name="account_overview">Abunəliyin vəziyyəti</string>
+    <string name="account_current_plan">Cari plan</string>
+    <string name="account_expiry">Bitmə tarixi</string>
+    <string name="account_activated_at">Aktivləşmə tarixi</string>
+    <string name="account_remaining">Qalan vaxt</string>
+    <string name="account_devices">Cihazların idarə edilməsi</string>
+    <string name="account_active_devices">İcazəli cihazlar</string>
+    <string name="account_device_total">%1$d / %2$d</string>
+    <string name="account_no_devices">Göstəriləcək icazəli cihaz yoxdur.</string>
+    <string name="account_redeem_title">Abunəlik kodunu aktivləşdir</string>
+    <string name="account_redeem">Kodu aktivləşdir</string>
+    <string name="account_redeem_valid">Kod aktivləşdirməyə hazırdır</string>
+    <string name="account_redeem_invalid">Aktivləşdirmə kodu yanlışdır</string>
+    <string name="account_redeem_expired">Aktivləşdirmə kodunun vaxtı bitib</string>
+    <string name="account_redeem_limit">Bütün cihaz yerləri doludur.</string>
+    <string name="account_redeem_revoked">Bu kod ləğv edilib.</string>
+    <string name="account_redeem_trial_used">Bu quraşdırmada pulsuz sınaq artıq istifadə edilib.</string>
+    <string name="account_redeem_network">Kodu yoxlamaq mümkün olmadı. İnternet bağlantınızı yoxlayın.</string>
+    <string name="account_free_trial">Pulsuz sınaq</string>
+    <string name="account_required">Abunəlik tələb olunur</string>
+    <string name="account_access_ended">VPN girişiniz bitdi. Bərpa etmək üçün hesabınızı yoxlayın.</string>
+    <string name="account_limit">Cihaz limitinə çatılıb</string>
+    <string name="account_revoked">Cihazın giriş icazəsi ləğv edilib</string>
+    <string name="account_no_backend">Abunəlik xidməti hazırda əlçatan deyil.</string>
+    <string name="account_refresh">Abunəliyi yenilə</string>
+</resources>

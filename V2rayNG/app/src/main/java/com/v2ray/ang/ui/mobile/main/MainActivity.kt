@@ -113,9 +113,13 @@ open class MainActivity : HelperBaseComponentActivity() {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 coroutineScope {
                     launch {
+                        var access = AccountRuntime.refresh()
                         while (true) {
-                            AccountRuntime.refresh()
-                            delay(60_000)
+                            delay(AccountRuntime.nextRefreshDelay(access))
+                            access = AccountRuntime.readPersisted()
+                            if (!access.allowed || AccountRuntime.nextRefreshDelay(access) <= 60_000L) {
+                                access = AccountRuntime.refresh(scheduled = true)
+                            }
                         }
                     }
                     while (true) {

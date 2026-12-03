@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_logout_slot">লগ আউট করে এই ডিভাইসের স্থান খালি করুন</string>
+    <string name="account_logout_confirm">Lightning VPN সংযোগ বন্ধ করবে এবং স্থানীয় অ্যাক্সেস মুছবে। সার্ভারের নিশ্চিতকরণের পরে স্থান খালি হবে।</string>
+    <string name="account_logout_pending">ডিভাইসের স্থান খালি করার অপেক্ষায় আছে। অনলাইনে আবার দেখুন।</string>
+    <string name="account_title">আমার অ্যাকাউন্ট</string>
+    <string name="account_default_name">Lightning ব্যবহারকারী %1$04d</string>
+    <string name="account_subscription">সাবস্ক্রিপশন</string>
+    <string name="account_overview">সাবস্ক্রিপশনের অবস্থা</string>
+    <string name="account_current_plan">বর্তমান প্ল্যান</string>
+    <string name="account_expiry">মেয়াদ শেষের তারিখ</string>
+    <string name="account_activated_at">সক্রিয় করার তারিখ</string>
+    <string name="account_remaining">অবশিষ্ট সময়</string>
+    <string name="account_devices">ডিভাইস পরিচালনা</string>
+    <string name="account_active_devices">অনুমোদিত ডিভাইস</string>
+    <string name="account_device_total">%1$d / %2$d</string>
+    <string name="account_no_devices">দেখানোর মতো কোনো অনুমোদিত ডিভাইস নেই।</string>
+    <string name="account_redeem_title">সাবস্ক্রিপশন কোড সক্রিয় করুন</string>
+    <string name="account_redeem">কোড সক্রিয় করুন</string>
+    <string name="account_redeem_valid">কোডটি বৈধ এবং সক্রিয় করার জন্য প্রস্তুত</string>
+    <string name="account_redeem_invalid">কোডটি সঠিক নয়</string>
+    <string name="account_redeem_expired">কোডের মেয়াদ শেষ হয়েছে</string>
+    <string name="account_redeem_limit">সব ডিভাইস স্লট ব্যবহৃত হচ্ছে।</string>
+    <string name="account_redeem_revoked">কোডটি বাতিল করা হয়েছে।</string>
+    <string name="account_redeem_trial_used">এই ইনস্টলেশনে বিনামূল্যের ট্রায়াল আগে ব্যবহার করা হয়েছে।</string>
+    <string name="account_redeem_network">কোড যাচাই করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করুন।</string>
+    <string name="account_free_trial">বিনামূল্যের ট্রায়াল</string>
+    <string name="account_required">সাবস্ক্রিপশন প্রয়োজন</string>
+    <string name="account_access_ended">আপনার VPN ব্যবহারের মেয়াদ শেষ হয়েছে। আবার ব্যবহার করতে অ্যাকাউন্ট দেখুন।</string>
+    <string name="account_limit">ডিভাইসের সীমা পূর্ণ হয়েছে</string>
+    <string name="account_revoked">ডিভাইসের অনুমতি বাতিল করা হয়েছে</string>
+    <string name="account_no_backend">সাবস্ক্রিপশন সেবা এখন পাওয়া যাচ্ছে না।</string>
+    <string name="account_refresh">সাবস্ক্রিপশনের অবস্থা হালনাগাদ করুন</string>
+</resources>

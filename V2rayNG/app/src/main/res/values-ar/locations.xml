@@ -18,11 +18,19 @@
     <string name="locations_no_results">لا توجد بلدان مطابقة</string>
     <plurals name="locations_count">
         <item quantity="one">موقع واحد (%d)</item>
+        <item quantity="zero">لا مواقع (%d)</item>
+        <item quantity="two">موقعان (%d)</item>
+        <item quantity="few">%d مواقع</item>
+        <item quantity="many">%d موقعًا</item>
         <item quantity="other">%d مواقع</item>
     </plurals>
     <string name="locations_select_city">اختيار %1$s</string>
     <plurals name="locations_server_count">
         <item quantity="one">خادم واحد (%d)</item>
+        <item quantity="zero">لا خوادم (%d)</item>
+        <item quantity="two">خادمان (%d)</item>
+        <item quantity="few">%d خوادم</item>
+        <item quantity="many">%d خادمًا</item>
         <item quantity="other">%d خوادم</item>
     </plurals>
     <string name="storm_ping_unknown">— مللي ثانية</string>

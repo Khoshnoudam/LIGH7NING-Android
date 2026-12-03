@@ -291,6 +291,7 @@ object MmkvManager {
         if (guid.isBlank()) {
             return null
         }
+        if (LocationCatalog.managed(guid)) return LocationCatalog.managedProfile(guid)
         val json = profileFullStorage.decodeString(guid)
         if (json.isNullOrBlank()) {
             return null
@@ -298,6 +299,13 @@ object MmkvManager {
         return JsonUtil.fromJsonSafe(json, ProfileItem::class.java)
     }
 
+
+    internal fun purgeLegacyCatalog(ids: List<String>) = withProfileIndexLock {
+        ids.forEach {
+            profileFullStorage.removeValueForKey(it)
+            serverRawStorage.removeValueForKey(it)
+        }
+    }
 
     /**
      * Encodes the server configuration.

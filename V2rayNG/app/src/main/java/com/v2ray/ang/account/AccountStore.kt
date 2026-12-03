@@ -24,7 +24,12 @@ import javax.crypto.spec.GCMParameterSpec
 internal class AccountStore(private val context: Context) {
     // Keep the established HTTPS scope for upgrades; old demonstration leases were isolated.
     private val scope = MessageDigest.getInstance("SHA-256").digest(BuildConfig.ACCOUNT_API.toByteArray()).base64()
-    private val leaseKey = "$scope:lease"
+    private val storageScope = if (BuildConfig.LIGHTNING_ENTITLEMENT_KEYS.isBlank()) scope else "$scope:hub-v1"
+    private val catalogKey = "$storageScope:catalog"
+    private val locationsKey = "$storageScope:location-ids"
+    private val releaseEpochKey = "$storageScope:release-epoch"
+    private val releaseKey = "$storageScope:pending-release"
+    private val leaseKey = "$storageScope:lease"
     private val sessionKey = "$scope:session"
     val boot: Int get() = Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, -1)
 
@@ -32,10 +37,41 @@ internal class AccountStore(private val context: Context) {
         storage.secret(leaseKey)?.let { JsonUtil.fromJson(it, VerifiedLease::class.java) }
     }
 
-    fun save(access: TimedGrant, elapsed: Long): VerifiedLease? {
+    fun cacheCatalog(value: String, ids: List<String>) = MmkvManager.withAccountStorage { storage ->
+        check(storage.encode(locationsKey, ids.toSet()))
+        storage.putSecret(catalogKey, value)
+    }
+
+    fun managedLocation(id: String): Boolean = MmkvManager.withAccountStorage {
+        it.decodeStringSet(locationsKey).orEmpty().contains(id)
+    }
+
+    fun catalog(): String? = MmkvManager.withAccountStorage { storage ->
+        val lease = storage.secret(leaseKey)?.let { JsonUtil.fromJson(it, VerifiedLease::class.java) }
+        if (lease?.read(elapsedNow(), boot)?.allowed == true) storage.secret(catalogKey) else null
+    }
+
+    fun clearCatalog() = MmkvManager.withAccountStorage { it.removeValueForKey(catalogKey) }
+
+    fun beginLogout(subscription: String) = MmkvManager.withAccountStorage {
+        it.putSecret(releaseKey, subscription)
+        check(it.encode(releaseEpochKey, UUID.randomUUID().toString()))
+        it.removeValueForKey(catalogKey)
+        it.removeValueForKey(leaseKey)
+        it.removeValueForKey(sessionKey)
+    }
+
+    fun pendingLogout(): String? = MmkvManager.withAccountStorage { it.secret(releaseKey) }
+
+    fun acknowledgeLogout() = MmkvManager.withAccountStorage { it.removeValueForKey(releaseKey) }
+
+    fun releaseEpoch(): String? = MmkvManager.withAccountStorage { it.decodeString(releaseEpochKey) }
+
+    fun save(access: TimedGrant, elapsed: Long, releaseEpoch: String?): VerifiedLease? {
         val bootCount = boot.takeIf { it >= 0 } ?: return null
         val incoming = VerifiedLease(access.grant, access.serverTime, elapsed, bootCount)
         return MmkvManager.withAccountStorage { storage ->
+            if (storage.decodeString(releaseEpochKey) != releaseEpoch || storage.containsKey(releaseKey)) return@withAccountStorage null
             val old = storage.secret(leaseKey)?.let { JsonUtil.fromJson(it, VerifiedLease::class.java) }
             // A slower, older HTTP response must not restore access after revocation.
             if (old != null && old.serverTime > incoming.serverTime) old else {
@@ -48,7 +84,7 @@ internal class AccountStore(private val context: Context) {
     fun profile(defaultName: (Int) -> String): AccountProfile = MmkvManager.withAccountStorage { storage ->
         storage.decodeString("profile")?.let { JsonUtil.fromJson(it, AccountProfile::class.java) } ?: run {
             val number = 100_000 + SecureRandom().nextInt(900_000)
-            AccountProfile(defaultName(number % 10_000), "ligh7ning_$number").also {
+            AccountProfile(defaultName(number % 10_000), "lightning_$number").also {
                 check(storage.encode("profile", JsonUtil.toJson(it)))
             }
         }

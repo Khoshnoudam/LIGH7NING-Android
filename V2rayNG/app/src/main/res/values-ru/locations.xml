@@ -18,11 +18,15 @@
     <string name="locations_no_results">Страны не найдены</string>
     <plurals name="locations_count">
         <item quantity="one">%d локация</item>
+        <item quantity="few">%d локации</item>
+        <item quantity="many">%d локаций</item>
         <item quantity="other">%d локаций</item>
     </plurals>
     <string name="locations_select_city">Выбрать %1$s</string>
     <plurals name="locations_server_count">
         <item quantity="one">%d сервер</item>
+        <item quantity="few">%d сервера</item>
+        <item quantity="many">%d серверов</item>
         <item quantity="other">Серверов: %d</item>
     </plurals>
     <string name="storm_ping_unknown">— мс</string>

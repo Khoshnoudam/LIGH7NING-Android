@@ -138,15 +138,19 @@ object CoreServiceManager {
             }
             if (!start()) return@launch
 
-            var refreshAt = elapsedNow() + ACCESS_REFRESH_INTERVAL
+            var refreshAt = elapsedNow() + AccountRuntime.nextRefreshDelay(access)
             var renewal: Job? = null
             while (isActive) {
-                delay(access.remainingMillis.coerceIn(1L, 5_000L))
+                val accessDeadline = minOf(access.remainingMillis, access.grant.leaseUntil - access.trustedNow)
+                delay(accessDeadline.coerceIn(1L, 5_000L))
                 access = AccountRuntime.readPersisted()
                 if (access.allowed && elapsedNow() >= refreshAt && renewal?.isActive != true) {
                     // A slow request must not delay expiry or a revocation written by the UI process.
-                    renewal = launch { AccountRuntime.refresh() }
-                    refreshAt = elapsedNow() + ACCESS_REFRESH_INTERVAL
+                    refreshAt = elapsedNow() + 60_000L
+                    renewal = launch {
+                        val updated = AccountRuntime.refresh(scheduled = true)
+                        refreshAt = elapsedNow() + AccountRuntime.nextRefreshDelay(updated)
+                    }
                 }
                 if (!access.allowed) {
                     MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_START_FAILURE, service.getString(R.string.account_access_ended))
@@ -946,5 +950,4 @@ object CoreServiceManager {
         }
     }
 
-    private const val ACCESS_REFRESH_INTERVAL = 60_000L
 }

@@ -23,6 +23,10 @@ android {
         require(accountApi.none { it == '"' || it == '\\' || it.isISOControl() }) { "Invalid account API origin" }
         buildConfigField("String", "ACCOUNT_API", "\"$accountApi\"")
 
+        val entitlementKeys = providers.gradleProperty("LIGHTNING_ENTITLEMENT_KEYS").orElse("").get().trim()
+        require(entitlementKeys.matches(Regex("[A-Za-z0-9_=:,;-]*"))) { "Invalid Lightning public keys" }
+        buildConfigField("String", "LIGHTNING_ENTITLEMENT_KEYS", "\"$entitlementKeys\"")
+
         val abiFilterList = (properties["ABI_FILTERS"] as? String)?.split(';')
         splits {
             abi {

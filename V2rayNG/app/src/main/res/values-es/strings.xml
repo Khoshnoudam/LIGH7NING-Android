@@ -43,7 +43,7 @@
     <string name="config_main_outbound_missing">No se pudo preparar el perfil seleccionado. Revisa la configuración antes de conectar para evitar una salida directa sin VPN.</string>
     <string name="config_routing_target_unbuilt">No se pudo preparar el perfil «%1$s». Corrige el perfil o desactiva las reglas que lo usan.</string>
     <string name="connection_running_task_left">Pruebas en curso: %s</string>
-    <string name="notification_channel_service">Servicio LIGH7NING</string>
+    <string name="notification_channel_service">Servicio Lightning</string>
     <string name="server_lab_ech_outbound">JSON de echOutbound. Formato: { OutboundObject }</string>
     <string name="subscription_update_progress">Probando %2$s: %1$s</string>
     <string name="subscription_update_updating">Actualizando la suscripción %1$s</string>

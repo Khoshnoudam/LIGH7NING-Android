@@ -1,6 +1,9 @@
 package com.v2ray.ang.handler
 
 import android.content.Context
+import com.v2ray.ang.BuildConfig
+import com.v2ray.ang.account.AccountRuntime
+import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.fmt.AetherFmt
 import java.io.FileNotFoundException
 import java.io.IOException
@@ -51,19 +54,33 @@ internal object LocationCatalog {
 
     /** Parse the complete catalog before publishing anything to the existing profile store. */
     fun load(context: Context): List<CatalogLocation> {
-        val contents = readCatalog(context) ?: return emptyList()
-        val values = parse(contents).map { source ->
-            val profile = requireNotNull(AetherFmt.parse(source.link))
-            require(profile.server.isNullOrBlank() || (profile.serverPort?.toIntOrNull() ?: 0) in 1..65535)
-            profile.remarks = "${source.location.country} · ${source.location.city}"
-            source.location to profile
+        if (BuildConfig.LIGHTNING_ENTITLEMENT_KEYS.isNotBlank()) {
+            val protectedCatalog = AccountRuntime.store.catalog() ?: return emptyList()
+            return parse(protectedCatalog).map(Source::location)
         }
+        val contents = readCatalog(context) ?: return emptyList()
+        val values = parse(contents).map { source -> source.location to decode(source) }
         return values.map { (location, profile) ->
             if (MmkvManager.decodeServerConfig(location.id) != profile) {
                 MmkvManager.encodeServerConfig(location.id, profile)
             }
             location
         }
+    }
+
+    fun managed(id: String): Boolean =
+        BuildConfig.LIGHTNING_ENTITLEMENT_KEYS.isNotBlank() && AccountRuntime.store.managedLocation(id)
+
+    fun managedProfile(id: String): ProfileItem? {
+        val catalog = AccountRuntime.store.catalog() ?: return null
+        return parse(catalog).firstOrNull { it.location.id == id }?.let(::decode)
+    }
+
+    private fun decode(source: Source): ProfileItem {
+        val profile = requireNotNull(AetherFmt.parse(source.link))
+        require(profile.server.isNullOrBlank() || (profile.serverPort?.toIntOrNull() ?: 0) in 1..65535)
+        profile.remarks = "${source.location.country} · ${source.location.city}"
+        return profile
     }
 
     private fun readCatalog(context: Context): String? {
