@@ -1,0 +1,118 @@
+name: Owner-only Android APK delivery
+
+on:
+  push:
+    branches: [feat/ci-private-personal-build]
+    paths: [.github/workflows/private-apk-delivery.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  owner-draft:
+    if: github.repository == 'Khoshnoudam/LIGH7NING-Android'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      RELEASE_ID: '468366140'
+      RELEASE_TAG: v2.4.3-ligh7ning.11-personal-test
+      BASE_REVISION: be947582fbbd464cc889887eae06da6cc32710f1
+      PATCH_SHA: 57233653f82b797a71eb0695dd4c6b2ce7b16701d0b6408accc8b2efa46b07cb
+      APK_PATH: V2rayNG/app/build/outputs/apk/playstore/debug/LIGH7NING_2.4.3-ligh7ning.11-personal-test_universal.apk
+    steps:
+      - uses: actions/checkout@v7
+      - name: Apply the private build inputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          input_dir="$(mktemp -d)"
+          trap 'rm -rf "$input_dir"' EXIT
+          gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" > "$input_dir/release.json"
+          python3 - "$input_dir" <<'PY'
+          from pathlib import Path
+          import base64, hashlib, json, os, re, sys
+          root = Path(sys.argv[1])
+          data = json.loads((root / "release.json").read_text())
+          assert data["draft"] and data["tag_name"] == os.environ["RELEASE_TAG"]
+          assert data["target_commitish"] == os.environ["BASE_REVISION"]
+          marker = re.search(r"<!-- ligh7ning-private-build\n([a-zA-Z0-9+/=]+)\n-->", data["body"])
+          assert marker, "Private build inputs unavailable"
+          patch = base64.b64decode(marker.group(1), validate=True)
+          assert hashlib.sha256(patch).hexdigest() == os.environ["PATCH_SHA"], "Private patch digest mismatch"
+          (root / "changes.patch").write_bytes(patch)
+          PY
+          git apply --check "$input_dir/changes.patch"
+          git apply "$input_dir/changes.patch"
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v4
+        with:
+          log-accepted-android-sdk-licenses: false
+          cmdline-tools-version: '14742923'
+          packages: 'platforms;android-37.1 build-tools;37.0.0 platform-tools'
+      - name: Stage the pinned native libraries and location catalog
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          bash tools/stage-reference-libraries.sh
+          scratch="$(mktemp -d)"
+          trap 'rm -rf "$scratch"' EXIT
+          file=LIGH7NING_2.4.3-ligh7ning.4_universal.apk
+          gh release download v2.4.3-ligh7ning.4 --repo "$GITHUB_REPOSITORY" --pattern "$file" --dir "$scratch"
+          printf '%s  %s\n' b571a9a8baba3d5b7e16b65ad1753480249090802758f062992a84f70f06eb3f "$scratch/$file" | sha256sum -c
+          unzip -p "$scratch/$file" assets/ligh7ning-locations.txt > V2rayNG/app/src/main/assets/ligh7ning-locations.txt
+          test "$(grep -c '^aether://' V2rayNG/app/src/main/assets/ligh7ning-locations.txt)" -eq 27
+      - name: Build and verify the owner APK
+        working-directory: V2rayNG
+        run: ./gradlew --no-daemon -PLIGH7NING_PERSONAL_TEST=true :app:assemblePlaystoreDebug :app:testPlaystoreDebugUnitTest :app:generatePlaystoreReleaseBuildConfig
+      - name: Attach the signed APK to the unpublished draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sdk="$ANDROID_HOME/build-tools/37.0.0"
+          "$sdk/apksigner" verify "$APK_PATH"
+          "$sdk/zipalign" -c -P 16 4 "$APK_PATH"
+          "$sdk/aapt" dump badging "$APK_PATH" | sed -n '1,2p' | grep -F "package: name='com.ligh7ning.pattngbase.personaltest'"
+          grep -F 'PERSONAL_TEST = false' V2rayNG/app/build/generated/source/buildConfig/playstore/release/com/v2ray/ang/BuildConfig.java
+          python3 tools/verify-signature-v7.py "$APK_PATH"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" --jq .draft)" = true
+          gh release upload "$RELEASE_TAG" "$APK_PATH" --repo "$GITHUB_REPOSITORY"
+          sha256sum "$APK_PATH"
+      - name: Verify the owner app opens locations and starts the tunnel
+        env:
+          STORM_PROFILE_NAME: New Jersey
+          STORM_ANDROID_GPU: swangle
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("tools/smoke-pattng.sh")
+          text = path.read_text().replace("app='com.ligh7ning.pattngbase'", "app='com.ligh7ning.pattngbase.personaltest'")
+          text = text[:text.index("# Network availability is external")] + "timeout 245 python3 tools/smoke-owner-build.py\n"
+          path.write_text(text)
+          PY
+          cat > tools/smoke-owner-build.py <<'PY'
+          import runpy
+          from pathlib import Path
+
+          helpers = runpy.run_path(str(Path(__file__).with_name("smoke-pattng-connection.py")))
+          shell, find, tap = (helpers[name] for name in ("shell", "find", "tap"))
+          shell("settings", "put", "global", "animator_duration_scale", "0")
+          tap(find("text", "English", 50))
+          tap(find("content-desc", "Select location", 40))
+          find("text", "All (27)", 30)
+          print("The 27 locations opened on a fresh install without a code.", flush=True)
+          tap(find("text", "United States", 25))
+          tap(find("text", "New Jersey", 25))
+          tap(find("content-desc", "Start service", 30))
+          tap(find("resource-id", "android:id/button1", 25))
+          helpers["check_traffic"]()
+          find("text", "Disconnect", 25)
+          print("Aether accepted real HTTPS traffic without a subscription code.", flush=True)
+          PY
+          bash tools/smoke-pattng.sh "$APK_PATH"
