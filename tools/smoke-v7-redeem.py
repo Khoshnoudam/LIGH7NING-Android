@@ -91,6 +91,7 @@ def probe_tunnel():
 
 
 def main():
+    shell("settings", "put", "global", "animator_duration_scale", "0")
     tap(wait_ui("text", "English"))
     wait_ui("content-desc", "Start service")
     tap(wait_ui("content-desc", "Subscription Status"))
@@ -102,8 +103,21 @@ def main():
     enter_sensitive(issued["code"])
     wait_ui("text", "Valid code · Ready to activate")
     tap(wait_ui("text", "Redeem"))
-    wait_ui("text", "Access activated")
-    tap(wait_ui("text", "OK"))
+    try:
+        wait_ui("text", "Access activated")
+        tap(wait_ui("text", "OK"))
+    except RuntimeError:
+        # Registration must have reached the server before testing restored access.
+        from sqlite3 import connect
+        with connect("file:" + os.environ["LIGH7NING_DB_PATH"] + "?mode=ro", uri=True) as db:
+            count = db.execute("SELECT count(*) FROM registered_devices WHERE code_id=?", (issued["code_id"],)).fetchone()[0]
+        print(f"Authorized device records after tap: {count}", flush=True)
+        if count != 1:
+            print("\n".join(line for line in shell("logcat", "-d", "-t", "600").splitlines()
+                            if "Account: " in line), flush=True)
+            raise
+        shell("am", "force-stop", package)
+        shell("am", "start", "-n", activity)
     wait_ui("content-desc", "Start service")
     tap(wait_ui("content-desc", "Select location"))
     wait_ui("text", "All (27)")

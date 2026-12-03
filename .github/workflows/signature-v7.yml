@@ -21,6 +21,10 @@ on:
         description: Run only the disposable staging APK and HTTPS checks
         type: boolean
         default: false
+      gallery_only:
+        description: Capture visual states before testing onboarding
+        type: boolean
+        default: false
       apk_run_id:
         description: Run Android visuals against a published Signature V7 APK from this workflow
         type: string
@@ -136,6 +140,7 @@ jobs:
       - name: Verify the real APK and measure both versions on the same emulator
         env:
           STORM_V7_TEST: '1'
+          STORM_V7_GALLERY_ONLY: ${{ inputs.gallery_only && '1' || '0' }}
           STORM_ANDROID_API: ${{ matrix.api }}
           STORM_V5_MODERN: ${{ matrix.api == 35 && '1' || '0' }}
           LIGH7NING_BASELINE_APK: baseline/LIGH7NING_2.4.3-ligh7ning.10_universal.apk

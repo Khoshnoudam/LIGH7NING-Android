@@ -180,6 +180,29 @@ def design_previews(theme="ORIGINAL"):
     shell("am", "start", "-n", main)
 
 
+def capture_gallery_directly():
+    for theme in ("ORIGINAL", "MINIMAL_DARK", "MINIMAL_LIGHT"):
+        for phase in ("OFF", "CONNECTING", "CONNECTED"):
+            motion(theme == "ORIGINAL")
+            shell("am", "start", "-f", "0x10008000", "-n", gallery,
+                  "--es", "design-preview-phase", phase, "--es", "design-preview-theme", theme)
+            deadline = time.monotonic() + 15
+            while time.monotonic() < deadline:
+                activities = shell("dumpsys", "activity", "activities")
+                if any("ResumedActivity" in line and "StormGlassGalleryActivity" in line for line in activities.splitlines()):
+                    break
+                time.sleep(.4)
+            else:
+                raise RuntimeError("The design gallery did not resume")
+            time.sleep(2)
+            name = "20-design-" if theme == "ORIGINAL" else "22-design-" + theme.lower() + "-"
+            screenshot(name + phase.lower(), minimum_bytes=100_000 if theme == "ORIGINAL" else 10_000)
+            if theme == "ORIGINAL" and phase == "OFF":
+                time.sleep(.9)
+                screenshot("21-rain-motion", minimum_bytes=100_000)
+    motion(False)
+
+
 def large_text_layouts():
     original_scale = shell("settings", "get", "system", "font_scale").strip()
     try:
@@ -246,6 +269,9 @@ def verify_persistence():
 
 def main_test():
     actual = sys.argv[1]
+    if os.environ.get("STORM_V7_GALLERY_ONLY") == "1":
+        capture_gallery_directly()
+        return
     motion(False)  # Inspect static accessibility semantics while retaining separate animated samples.
     text("English")
     screenshot("01-first-launch")
