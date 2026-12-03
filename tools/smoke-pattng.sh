@@ -92,7 +92,10 @@ native_dir="${native_dir%/*}/lib/x86_64"
 timeout 15 adb shell run-as "$app" /system/bin/toybox setsid "$native_dir/libaether.so" --version | grep -i '^aether '
 
 if [[ "${STORM_V7_REDEEM_TEST:-0}" == 1 ]]; then
-  timeout 260 python3 tools/smoke-v7-redeem.py
+  aapt="$ANDROID_HOME/build-tools/37.0.0/aapt2"
+  STORM_SIGNATURE_ICON="$("$aapt" dump resources "$1" | awk '$1 == "resource" && $3 == "drawable/ic_stat_ligh7ning" {print $2}')"
+  export STORM_SIGNATURE_ICON
+  timeout 400 python3 tools/smoke-v7-redeem.py
   exit
 fi
 

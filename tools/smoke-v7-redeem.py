@@ -83,11 +83,41 @@ def probe_tunnel():
         metrics["usable_https_ms"] = round((time.monotonic() - start) * 1000)
         wait_ui("text", "Disconnect", 20)
         capture("staging-real-vpn-connected")
+        try:
+            os.environ["STORM_PROFILE_NAME"] = "New Jersey"
+            signature = runpy.run_path(str(Path(__file__).with_name("smoke-signature.py")))
+            signature["verify_signature_notification"](reconnect=False)
+            metrics["notification_verified_in_light_and_dark"] = True
+        except (AssertionError, RuntimeError, subprocess.SubprocessError) as error:
+            metrics["notification_limitation"] = str(error) if isinstance(error, (AssertionError, RuntimeError)) else "ADB command failed"
     except (RuntimeError, subprocess.SubprocessError) as error:
         metrics["limitation"] = str(error) if isinstance(error, RuntimeError) else "ADB command failed"
     finally:
         print(json.dumps(metrics), flush=True)
         (output / "tunnel-measurements.json").write_text(json.dumps(metrics, indent=2) + "\n")
+    return "usable_https_ms" in metrics and "limitation" not in metrics
+
+
+def verify_revocation(code_id, service_verified):
+    if service_verified:
+        wait_ui("text", "Disconnect")
+    tap(wait_ui("content-desc", "Subscription Status"))
+    admin("revoke", {"code_id": code_id, "reason": "staging verification"}, "REVOKER")
+    tap(wait_ui("content-desc", "Refresh subscription"))
+    wait_ui("text", "Device access revoked", 55)
+    capture("staging-account-revoked")
+    if service_verified:
+        end = time.monotonic() + 28
+        while time.monotonic() < end and "CoreVpnService" in shell("dumpsys", "activity", "services", package):
+            time.sleep(.5)
+        assert "CoreVpnService" not in shell("dumpsys", "activity", "services", package), "The VPN service did not stop after revocation"
+        print("The running VPN service stopped after the server revoked its authorization.", flush=True)
+    tap(wait_ui("content-desc", "Back"))
+    tap(wait_ui("content-desc", "Back"))
+    tap(wait_ui("content-desc", "Select location"))
+    wait_ui("text", "Unlock Global Access")
+    capture("staging-access-revoked")
+    print("Server revocation locked the location picker on the same installation.", flush=True)
 
 
 def main():
@@ -144,16 +174,7 @@ def main():
         return
     capture("staging-locations-authorized")
     print("A newly issued two-device code authorized a client installed before issuance.", flush=True)
-    probe_tunnel()
-
-    admin("revoke", {"code_id": issued["code_id"], "reason": "staging verification"}, "REVOKER")
-    shell("am", "force-stop", package)
-    shell("am", "start", "-n", activity)
-    wait_ui("text", "Subscription required")
-    tap(wait_ui("content-desc", "Select location"))
-    wait_ui("text", "Unlock Global Access")
-    capture("staging-access-revoked")
-    print("Server revocation locked the location picker on the same installation.", flush=True)
+    verify_revocation(issued["code_id"], probe_tunnel())
 
 
 if __name__ == "__main__":
