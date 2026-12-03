@@ -429,9 +429,11 @@ private fun DevicesPage(entitlement: Entitlement) {
     val devices = grant.devices.sortedByDescending { it.current }
     grant.plan?.let {
         DataLine(R.string.account_active_devices,
-            stringResource(R.string.account_device_total, devices.count { device -> device.authorized }, it.maxDevices))
+            stringResource(R.string.account_device_total, grant.usedDevices ?: devices.count { device -> device.authorized }, it.maxDevices))
     }
-    if (devices.isEmpty()) SupportingText(stringResource(R.string.account_no_devices))
+    if (devices.isEmpty() && grant.usedDevices in setOf(null, 0)) {
+        SupportingText(stringResource(R.string.account_no_devices))
+    }
     devices.forEach { DeviceCard(it) }
 }
 

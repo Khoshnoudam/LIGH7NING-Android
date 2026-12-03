@@ -9,6 +9,9 @@ jobs:
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    env:
+      ORG_GRADLE_PROJECT_LIGH7NING_ACCOUNT_API: ${{ vars.LIGHTNING_STAGING_API_ORIGIN }}
+      ORG_GRADLE_PROJECT_LIGHTNING_ENTITLEMENT_KEYS: ${{ vars.LIGHTNING_STAGING_PUBLIC_KEYS }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -41,10 +44,18 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           from zipfile import ZipFile
+          import re
+
           for path in Path('V2rayNG/app/build/outputs/apk/playstore/debug').glob('*universal.apk'):
               with ZipFile(path) as apk:
                   assert 'assets/ligh7ning-locations.txt' not in apk.namelist(), 'Bundled legacy profile catalog'
-                  assert 'lib/arm64-v8a/libgojni.so' in apk.namelist(), 'Missing native VPN core'
+                  for abi in ('arm64-v8a', 'armeabi-v7a', 'x86_64', 'x86'):
+                      for library in ('libgojni.so', 'libhev-socks5-tunnel.so', 'libhevsockstun.so'):
+                          assert f'lib/{abi}/{library}' in apk.namelist(), f'Missing {library} for {abi}'
+                  forbidden = rb'(?:api\.telegram\.org/bot[0-9]+:|-----BEGIN (?:EC |RSA )?PRIVATE KEY-----)'
+                  for entry in apk.namelist():
+                      if entry.endswith('.dex') or entry.startswith('assets/'):
+                          assert not re.search(forbidden, apk.read(entry)), f'Private material in {entry}'
           PY
       - uses: actions/upload-artifact@v7
         with:
