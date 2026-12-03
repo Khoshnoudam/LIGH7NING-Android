@@ -21,6 +21,10 @@ on:
         description: Run only the disposable staging APK and HTTPS checks
         type: boolean
         default: false
+      trial_only:
+        description: Verify a short-lived trial in the installed Android app
+        type: boolean
+        default: false
       gallery_only:
         description: Capture visual states before testing onboarding
         type: boolean
@@ -202,6 +206,8 @@ jobs:
         working-directory: V2rayNG
         run: ./gradlew :app:assemblePlaystoreDebug -PABI_FILTERS=x86_64 --no-daemon
       - name: Install first, then issue and revoke a fresh code over HTTPS
+        env:
+          STORM_V7_TRIAL_ONLY: ${{ inputs.trial_only && '1' || '0' }}
         run: bash tools/stage-redeem-qa.sh V2rayNG/app/build/outputs/apk/playstore/debug/LIGH7NING_*_x86_64.apk
       - uses: actions/upload-artifact@v7
         if: always()

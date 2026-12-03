@@ -91,15 +91,17 @@ def probe_tunnel():
 
 
 def main():
+    trial_only = os.environ.get("STORM_V7_TRIAL_ONLY") == "1"
     shell("settings", "put", "global", "animator_duration_scale", "0")
     tap(wait_ui("text", "English"))
     wait_ui("content-desc", "Start service")
     tap(wait_ui("content-desc", "Subscription Status"))
     wait_ui("text", "No active subscription")
-    tap(wait_ui("text", "Redeem Plan Code"))
+    tap(wait_ui("text", "Free Trial" if trial_only else "Redeem Plan Code"))
 
     # The chosen client is already installed, enrolled and displaying its code form.
-    issued = admin("issue", {"plan_id": "monthly_2_devices"}, "ISSUER")
+    plan_id = "free_trial" if trial_only else "monthly_2_devices"
+    issued = admin("issue", {"plan_id": plan_id}, "ISSUER")
     enter_sensitive(issued["code"])
     wait_ui("text", "Valid code · Ready to activate")
     time.sleep(3.2)  # Let the staging server close the idle validation connection.
@@ -134,6 +136,12 @@ def main():
     wait_ui("content-desc", "Start service")
     tap(wait_ui("content-desc", "Select location"))
     wait_ui("text", "All (27)")
+    if trial_only:
+        capture("staging-trial-location-access")
+        wait_ui("text", "Your access has expired", 95)
+        capture("staging-trial-expired")
+        print("The installed app unlocked for a newly issued trial and locked again when it expired.", flush=True)
+        return
     capture("staging-locations-authorized")
     print("A newly issued two-device code authorized a client installed before issuance.", flush=True)
     probe_tunnel()

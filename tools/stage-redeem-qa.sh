@@ -28,6 +28,7 @@ export LIGH7NING_TLS_CERT_FILE="$staging/server.pem"
 export LIGH7NING_TLS_KEY_FILE="$staging/server.key"
 export LIGH7NING_DB_PATH="$staging/entitlements.db"
 export LIGH7NING_ACTIVE_PEPPER=stage
+if [[ "${STORM_V7_TRIAL_ONLY:-0}" == 1 ]]; then export LIGH7NING_TRIAL_SECONDS=60; fi
 LIGH7NING_CODE_PEPPERS="$(node -p 'JSON.stringify({stage:require("crypto").randomBytes(32).toString("base64")})')"
 LIGH7NING_ISSUE_REPLAY_KEY="$(openssl rand -base64 32)"
 LIGH7NING_ADMIN_ISSUER_TOKEN="$(node -p 'require("crypto").randomBytes(32).toString("base64url")')"
