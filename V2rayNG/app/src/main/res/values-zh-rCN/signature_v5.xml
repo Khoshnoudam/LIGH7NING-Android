@@ -14,6 +14,6 @@
     <string name="signature_battery_open">打开电池设置</string>
     <string name="signature_battery_unrestricted">此应用不受 Android 标准电池优化限制。</string>
     <string name="signature_battery_optimized">此应用已启用 Android 标准电池优化。</string>
-    <string name="signature_battery_fallback">在 Android 设置中打开「应用」，选择 LIGH7NING，再查看电池用量。可用选项因设备而异。</string>
+    <string name="signature_battery_fallback">在 Android 设置中打开「应用」，选择 Lightning，再查看电池用量。可用选项因设备而异。</string>
     <string name="signature_design_preview">界面预览 · VPN 未运行</string>
 </resources>

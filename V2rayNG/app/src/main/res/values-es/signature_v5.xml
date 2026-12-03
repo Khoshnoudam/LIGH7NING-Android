@@ -14,6 +14,6 @@
     <string name="signature_battery_open">Abrir ajustes de batería</string>
     <string name="signature_battery_unrestricted">Esta aplicación está exenta de la optimización estándar de batería de Android.</string>
     <string name="signature_battery_optimized">La optimización estándar de batería de Android está activa para esta aplicación.</string>
-    <string name="signature_battery_fallback">En los ajustes de Android, abre Aplicaciones, elige LIGH7NING y busca Uso de batería. Las opciones dependen del dispositivo.</string>
+    <string name="signature_battery_fallback">En los ajustes de Android, abre Aplicaciones, elige Lightning y busca Uso de batería. Las opciones dependen del dispositivo.</string>
     <string name="signature_design_preview">Vista previa del diseño · VPN inactiva</string>
 </resources>

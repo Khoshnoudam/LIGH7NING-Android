@@ -54,6 +54,8 @@ internal data class AccessGrant(
     val leaseUntil: Long = 0,
     val deviceAuthorized: Boolean = false,
     val devices: List<RegisteredDevice> = emptyList(),
+    val subscriptionId: String? = null,
+    val usedDevices: Int? = null,
 ) {
     val active: Boolean
         get() = status == AccessStatus.ACTIVE_SUBSCRIPTION || status == AccessStatus.ACTIVE_FREE_TRIAL

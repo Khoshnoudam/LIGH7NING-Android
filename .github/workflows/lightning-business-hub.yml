@@ -1,0 +1,72 @@
+name: Lightning Business Hub Android
+on:
+  push:
+    branches: [feature/lightning-business-hub-v1]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v4
+        with:
+          log-accepted-android-sdk-licenses: false
+          cmdline-tools-version: '14742923'
+          packages: 'platforms;android-37.1 build-tools;37.0.0 platform-tools'
+      - name: Stage pinned native libraries
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/stage-reference-libraries.sh
+      - name: Build and run JVM tests
+        working-directory: V2rayNG
+        run: ./gradlew :app:testPlaystoreDebugUnitTest :app:testFdroidDebugUnitTest :app:assemblePlaystoreDebug --no-daemon
+      - name: Verify test APK
+        run: |
+          python3 tools/verify-signature-v7.py V2rayNG/app/build/outputs/apk/playstore/debug/*universal.apk
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          for path in Path('V2rayNG/app/build/outputs/apk/playstore/debug').glob('*universal.apk'):
+              with ZipFile(path) as apk:
+                  assert 'assets/ligh7ning-locations.txt' not in apk.namelist(), 'Bundled legacy profile catalog'
+                  assert 'lib/arm64-v8a/libgojni.so' in apk.namelist(), 'Missing native VPN core'
+          PY
+      - uses: actions/upload-artifact@v7
+        with:
+          name: lightning-android-test-apk
+          path: V2rayNG/app/build/outputs/apk/playstore/debug/*universal.apk
+          if-no-files-found: error
+          retention-days: 7
+      - name: Run both lint variants
+        if: always()
+        working-directory: V2rayNG
+        run: ./gradlew :app:lintPlaystoreDebug :app:lintFdroidDebug --continue --no-daemon
+      - name: Classify lint findings
+        if: always()
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          from collections import Counter
+          from pathlib import Path
+          from xml.etree import ElementTree
+          for path in sorted(Path('V2rayNG/app/build/reports').glob('lint-results-*.xml')):
+              print('\n###', path.name)
+              issues = Counter((x.get('severity'), x.get('id')) for x in ElementTree.parse(path).getroot().findall('issue'))
+              for (severity, category), count in issues.most_common():
+                  print(f'- {severity}: `{category}` × {count}')
+          PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: lightning-android-validation
+          path: |
+            V2rayNG/app/build/reports/lint-results-*
+            V2rayNG/app/build/test-results/*/TEST-*.xml
+          if-no-files-found: ignore
+          retention-days: 7

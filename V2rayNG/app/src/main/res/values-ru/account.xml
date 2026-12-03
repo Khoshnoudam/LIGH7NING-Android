@@ -3,7 +3,7 @@
     <string name="account_title">Мой аккаунт</string>
     <string name="account_profile">Личный профиль</string>
     <string name="account_edit_profile">Редактировать профиль</string>
-    <string name="account_default_name">Пользователь LIGH7NING %1$04d</string>
+    <string name="account_default_name">Пользователь Lightning %1$04d</string>
     <string name="account_display_name">Отображаемое имя</string>
     <string name="account_username">Имя пользователя</string>
     <string name="account_invalid_name">Введите имя длиной от 1 до 48 символов.</string>

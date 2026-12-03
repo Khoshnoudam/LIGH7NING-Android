@@ -16,7 +16,13 @@ import kotlinx.coroutines.withContext
 /** The UI and daemon read the same authenticated, boot-bound lease through MMKV. */
 internal object AccountRuntime {
     val store by lazy { AccountStore(AngApplication.application) }
-    val backend by lazy { HttpsAccountBackend(BuildConfig.ACCOUNT_API, store) }
+    val backend: AccountBackend by lazy {
+        if (BuildConfig.LIGHTNING_ENTITLEMENT_KEYS.isNotBlank()) {
+            HubAccountBackend(BuildConfig.ACCOUNT_API, BuildConfig.LIGHTNING_ENTITLEMENT_KEYS, store)
+        } else {
+            HttpsAccountBackend(BuildConfig.ACCOUNT_API, store)
+        }
+    }
     private val refreshLock = Mutex()
     private val mutableState = MutableStateFlow(AccountState())
     val state = mutableState.asStateFlow()
