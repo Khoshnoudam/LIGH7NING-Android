@@ -89,4 +89,7 @@
     <string name="account_unavailable">无法验证访问权限</string>
     <string name="account_no_backend">订阅服务暂不可用。</string>
     <string name="account_refresh">刷新订阅状态</string>
+    <string name="account_logout_slot">退出并释放此设备名额</string>
+    <string name="account_logout_confirm">Lightning 将断开 VPN 并清除本地访问权限。服务器确认后，名额才会释放。</string>
+    <string name="account_logout_pending">设备名额等待释放。联网后请刷新。</string>
 </resources>

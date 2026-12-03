@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_logout_slot">লগ আউট করে এই ডিভাইসের স্থান খালি করুন</string>
+    <string name="account_logout_confirm">Lightning VPN সংযোগ বন্ধ করবে এবং স্থানীয় অ্যাক্সেস মুছবে। সার্ভারের নিশ্চিতকরণের পরে স্থান খালি হবে।</string>
+    <string name="account_logout_pending">ডিভাইসের স্থান খালি করার অপেক্ষায় আছে। অনলাইনে আবার দেখুন।</string>
+</resources>

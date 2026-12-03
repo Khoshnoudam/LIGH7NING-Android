@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_logout_slot">Çıxış et və bu cihazın yerini boşalt</string>
+    <string name="account_logout_confirm">Lightning VPN bağlantısını dayandıracaq və yerli girişi siləcək. Yer server təsdiqindən sonra boşalır.</string>
+    <string name="account_logout_pending">Cihaz yerinin boşalması gözlənilir. İnternet olduqda yeniləyin.</string>
+</resources>

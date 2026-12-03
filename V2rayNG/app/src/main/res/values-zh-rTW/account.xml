@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_logout_slot">登出並釋放此裝置名額</string>
+    <string name="account_logout_confirm">Lightning 將中斷 VPN 並清除本機存取權限。伺服器確認後，名額才會釋放。</string>
+    <string name="account_logout_pending">裝置名額等待釋放。請連線後重新整理。</string>
+</resources>

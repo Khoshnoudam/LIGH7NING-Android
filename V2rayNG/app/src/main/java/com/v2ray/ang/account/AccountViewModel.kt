@@ -57,6 +57,10 @@ internal class AccountViewModel(private val application: Application) : AndroidV
         viewModelScope.launch { AccountRuntime.refresh() }
     }
 
+    fun logout() {
+        viewModelScope.launch { AccountRuntime.logout() }
+    }
+
     fun begin(kind: RedemptionKind, planId: String? = null) {
         if (form.value.result.status == CodeStatus.ACTIVATING) return
         verification?.cancel()
@@ -111,7 +115,10 @@ internal class AccountViewModel(private val application: Application) : AndroidV
         when {
             display == null -> mutableProfileError.value = R.string.account_invalid_name
             !username.matches(Regex("[a-z0-9_]{3,24}")) -> mutableProfileError.value = R.string.account_invalid_username
-            else -> updateProfile(onSaved) { it.copy(displayName = display, username = username) }
+            else -> updateProfile({
+                viewModelScope.launch { AccountRuntime.syncAlias(username) }
+                onSaved()
+            }) { it.copy(displayName = display, username = username) }
         }
     }
 

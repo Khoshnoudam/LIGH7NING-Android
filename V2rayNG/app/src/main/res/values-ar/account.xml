@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_logout_slot">تسجيل الخروج وتحرير مكان هذا الجهاز</string>
+    <string name="account_logout_confirm">سيوقف Lightning اتصال VPN ويمحو الوصول المحلي. يتاح المكان بعد تأكيد الخادم.</string>
+    <string name="account_logout_pending">تحرير المكان قيد الانتظار. حدّث الحالة عند الاتصال.</string>
+</resources>

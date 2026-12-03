@@ -89,4 +89,7 @@
     <string name="account_unavailable">No se pudo verificar el acceso</string>
     <string name="account_no_backend">El servicio de suscripción no está disponible.</string>
     <string name="account_refresh">Actualizar estado de la suscripción</string>
+    <string name="account_logout_slot">Cerrar sesión y liberar este dispositivo</string>
+    <string name="account_logout_confirm">Lightning desconectará la VPN y borrará el acceso local. La plaza se libera cuando el servidor lo confirma.</string>
+    <string name="account_logout_pending">Liberación pendiente. Actualiza cuando tengas conexión.</string>
 </resources>

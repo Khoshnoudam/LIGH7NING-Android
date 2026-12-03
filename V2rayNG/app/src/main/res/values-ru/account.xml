@@ -89,4 +89,7 @@
     <string name="account_unavailable">Не удалось проверить доступ</string>
     <string name="account_no_backend">Сервис подписки сейчас недоступен.</string>
     <string name="account_refresh">Обновить статус подписки</string>
+    <string name="account_logout_slot">Выйти и освободить место устройства</string>
+    <string name="account_logout_confirm">Lightning отключит VPN и удалит локальный доступ. Место освободится после подтверждения сервера.</string>
+    <string name="account_logout_pending">Освобождение места ожидает подтверждения. Обновите при подключении.</string>
 </resources>

@@ -1,12 +1,12 @@
 package com.v2ray.ang.account
 
-import android.util.Base64
 import com.v2ray.ang.util.JsonUtil
 import java.math.BigInteger
 import java.security.KeyFactory
 import java.security.MessageDigest
 import java.security.Signature
 import java.security.spec.X509EncodedKeySpec
+import java.util.Base64
 
 internal class HubLeaseVerifier(encoded: String) {
     private val keys = encoded.split(';').mapNotNull { item ->
@@ -69,6 +69,6 @@ internal class HubLeaseVerifier(encoded: String) {
 }
 
 internal fun ByteArray.hubBase64(): String =
-    Base64.encodeToString(this, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
+    Base64.getUrlEncoder().withoutPadding().encodeToString(this)
 
-private fun hubDecode(value: String): ByteArray = Base64.decode(value, Base64.URL_SAFE or Base64.NO_WRAP)
+private fun hubDecode(value: String): ByteArray = Base64.getUrlDecoder().decode(value)

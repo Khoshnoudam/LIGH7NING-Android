@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_logout_slot">Đăng xuất và giải phóng chỗ cho thiết bị</string>
+    <string name="account_logout_confirm">Lightning sẽ ngắt VPN và xóa quyền truy cập cục bộ. Chỗ được giải phóng sau khi máy chủ xác nhận.</string>
+    <string name="account_logout_pending">Đang chờ giải phóng chỗ. Làm mới khi có kết nối.</string>
+</resources>

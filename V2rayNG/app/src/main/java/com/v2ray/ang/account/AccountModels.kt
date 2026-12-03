@@ -107,6 +107,7 @@ internal data class AccountProfile(
 internal data class AccountState(
     val entitlement: Entitlement = Entitlement(),
     val networkError: Boolean = false,
+    val releasePending: Boolean = false,
 )
 
 internal data class ValidateReply(

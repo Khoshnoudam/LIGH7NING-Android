@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_logout_slot">بیرون رفتن و آزاد کردن جای ای دستگاه</string>
+    <string name="account_logout_confirm">پیوند وی‌پی‌ان بند میاد و دسترسی دستگاه پاک می‌بو. جای دستگاه بعد تأیید سرور آزاد می‌بو.</string>
+    <string name="account_logout_pending">آزاد کردن جای دستگاه چشم‌به‌راه تأییده. وقتی اینترنت هس تازه‌سازی کن.</string>
+</resources>
