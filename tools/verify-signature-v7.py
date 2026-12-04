@@ -1,7 +1,9 @@
 """Verify the six approved lossless artworks in the actual Android package."""
+import argparse
 from hashlib import sha256
 from pathlib import PurePosixPath
-import sys
+import re
+import subprocess
 from zipfile import ZipFile
 
 APPROVED = {
@@ -19,14 +21,38 @@ FORBIDDEN = {
     "bolt_connecting_3d.webp", "bolt_disconnected_3d.webp",
 }
 
-for path in sys.argv[1:]:
+
+def compiled_drawables(aapt2, apk):
+    result = subprocess.check_output([aapt2, "dump", "resources", apk], text=True)
+    paths = {}
+    drawable = None
+    for line in result.splitlines():
+        resource = re.match(r"\s*resource\s+0x[0-9a-f]+\s+(\S+)", line)
+        if resource:
+            name = resource[1].removeprefix("drawable/") + ".webp"
+            drawable = name if name in APPROVED else None
+        if drawable and (file := re.search(r"\(file\)\s+(\S+)", line)):
+            if drawable in paths:
+                raise SystemExit(f"Duplicate compiled drawable {drawable}")
+            paths[drawable] = file[1]
+    return paths
+
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--aapt2", help="Resolve optimized resource paths using the APK resource table")
+parser.add_argument("apk", nargs="+")
+args = parser.parse_args()
+for path in args.apk:
     with ZipFile(path) as archive:
-        actual = {}
+        actual = {
+            name: sha256(archive.read(location)).hexdigest()
+            for name, location in compiled_drawables(args.aapt2, path).items()
+        } if args.aapt2 else {}
         for location in archive.namelist():
             filename = PurePosixPath(location).name
             if filename in FORBIDDEN:
                 raise SystemExit(f"Unexpected reference material in package: {filename}")
-            if filename in APPROVED and location.startswith(("res/", "base/res/")):
+            if not args.aapt2 and filename in APPROVED and location.startswith(("res/", "base/res/")):
                 if filename in actual:
                     raise SystemExit(f"Duplicate drawable {filename}")
                 actual[filename] = sha256(archive.read(location)).hexdigest()

@@ -1,0 +1,148 @@
+name: Lightning APK installation
+on:
+  push:
+    branches: [fix/android-apk-installation]
+    paths:
+      - .github/workflows/android-apk-installation.yml
+      - V2rayNG/**
+      - tools/**
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  signed-installation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ORG_GRADLE_PROJECT_LIGH7NING_ACCOUNT_API: ${{ vars.LIGHTNING_STAGING_API_ORIGIN }}
+      ORG_GRADLE_PROJECT_LIGHTNING_ENTITLEMENT_KEYS: ${{ vars.LIGHTNING_STAGING_PUBLIC_KEYS }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Verify the destination is the private installation draft
+        if: github.ref == 'refs/heads/fix/android-apk-installation'
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases/468402199" --jq '{id, draft, tag_name}'
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/468402199" --jq .draft)" = true
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v4
+        with:
+          cmdline-tools-version: '14742923'
+          log-accepted-android-sdk-licenses: false
+          packages: 'platforms;android-37.1 build-tools;37.0.0 platform-tools'
+      - name: Fetch pinned native libraries and historical downloads
+        run: |
+          set -euo pipefail
+          bash tools/stage-reference-libraries.sh
+          mkdir -p "$RUNNER_TEMP/lightning-apks" dist
+          cd "$RUNNER_TEMP/lightning-apks"
+          old=LIGH7NING_2.4.3-ligh7ning.4_universal.apk
+          personal=LIGH7NING_2.4.3-ligh7ning.11-personal-test_universal.apk
+          gh release download v2.4.3-ligh7ning.4 --repo "$GITHUB_REPOSITORY" --pattern "$old"
+          gh release download untagged-2287bc523ea1f825af64 --repo "$GITHUB_REPOSITORY" --pattern "$personal"
+          sha256sum --check <<EOF
+          b571a9a8baba3d5b7e16b65ad1753480249090802758f062992a84f70f06eb3f  $old
+          84b57e9cecbfde43b5493860f69f0a5c3be44c0b00190e11e2668b35a7e221be  $personal
+          EOF
+      - name: Build and verify the non-debug APKs
+        run: |
+          set -euo pipefail
+          build="$RUNNER_TEMP/lightning-apks"
+          sdk="$ANDROID_HOME/build-tools/37.0.0"
+          (
+            cd V2rayNG
+            ./gradlew --no-daemon -PLIGHTNING_INSTALL_QA=true :app:assemblePlaystoreRelease
+          )
+          release=V2rayNG/app/build/outputs/apk/playstore/release
+          cp "$release"/*-install-qa_{arm64-v8a,universal}.apk "$build"
+          (
+            cd V2rayNG
+            ./gradlew --no-daemon -PABI_FILTERS=x86_64 :app:assemblePlaystoreRelease
+          )
+          export LIGHTNING_APK_KEY_ALIAS=installation-test
+          export LIGHTNING_APK_STORE_PASSWORD
+          LIGHTNING_APK_STORE_PASSWORD=$(openssl rand -hex 32)
+          echo "::add-mask::$LIGHTNING_APK_STORE_PASSWORD"
+          export LIGHTNING_APK_KEY_PASSWORD="$LIGHTNING_APK_STORE_PASSWORD"
+          keystore="$build/install-test.p12"
+          trap 'rm -f "$keystore"' EXIT
+          keytool -genkeypair -keystore "$keystore" -storetype PKCS12 \
+            -storepass:env LIGHTNING_APK_STORE_PASSWORD -alias "$LIGHTNING_APK_KEY_ALIAS" \
+            -keyalg RSA -keysize 3072 -validity 3650 -dname 'CN=Lightning Installation Test'
+          export LIGHTNING_EXPECTED_CERT_SHA256
+          LIGHTNING_EXPECTED_CERT_SHA256=$(keytool -exportcert -keystore "$keystore" \
+            -storepass:env LIGHTNING_APK_STORE_PASSWORD -alias "$LIGHTNING_APK_KEY_ALIAS" | sha256sum | cut -d' ' -f1)
+          for abi in universal arm64-v8a; do
+            source="$build/LIGH7NING_2.4.3-ligh7ning.12-install-qa_$abi.apk"
+            signed="dist/Lightning_2.4.3-ligh7ning.12-install-qa_$abi.apk"
+            bash tools/sign-lightning-apk.sh "$source" "$signed" "$keystore"
+            "$sdk/aapt" dump badging "$signed" > "$build/badging"
+            grep -F "package: name='com.ligh7ning.pattngbase.installqa' versionCode='4000774'" "$build/badging"
+            grep -Fx "sdkVersion:'29'" "$build/badging"
+            grep -Fx "targetSdkVersion:'37'" "$build/badging"
+            grep -F "application-label:'Lightning Install Test'" "$build/badging"
+            if grep -Eq '^application-debuggable|^package:.* split=' "$build/badging"; then exit 1; fi
+            if [[ "$abi" == universal ]]; then
+              python3 tools/verify-lightning-native.py "$signed" arm64-v8a armeabi-v7a x86_64 x86
+            else
+              python3 tools/verify-lightning-native.py "$signed" "$abi"
+            fi
+            python3 tools/verify-signature-v7.py --aapt2 "$sdk/aapt2" "$signed"
+          done
+          # These two emulator fixtures are never included in the download.
+          bash tools/sign-lightning-apk.sh "$release/LIGH7NING_2.4.3-ligh7ning.12_x86_64.apk" \
+            "$build/upgrade-new.apk" "$keystore"
+          bash tools/sign-lightning-apk.sh "$build/LIGH7NING_2.4.3-ligh7ning.4_universal.apk" \
+            "$build/upgrade-old.apk" "$keystore"
+          (cd dist && sha256sum Lightning_*.apk > SHA256SUMS.txt)
+          printf 'Signing certificate SHA-256: %s\n' "$LIGHTNING_EXPECTED_CERT_SHA256" >> "$GITHUB_STEP_SUMMARY"
+          cat dist/SHA256SUMS.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Verify install, startup and upgrade on Android 16
+        id: android16
+        env:
+          STORM_ANDROID_API: '36'
+          STORM_ANDROID_GPU: swangle
+          STORM_INSTALL_AUDIT: '1'
+        run: |
+          build="$RUNNER_TEMP/lightning-apks"
+          bash tools/smoke-pattng.sh "$build/"*ligh7ning.4_universal.apk "$build/"*personal-test_universal.apk \
+            "$GITHUB_WORKSPACE/dist/"*install-qa_universal.apk "$build/upgrade-old.apk" "$build/upgrade-new.apk"
+      - name: Deliver only the verified QA packages to the private draft
+        if: github.ref == 'refs/heads/fix/android-apk-installation'
+        run: |
+          set -euo pipefail
+          release_id=468402199
+          draft="repos/$GITHUB_REPOSITORY/releases/$release_id"
+          test "$(gh api "$draft" --jq .draft)" = true
+          upload="https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$release_id/assets"
+          for path in dist/Lightning_*.apk dist/SHA256SUMS.txt; do
+            name="${path##*/}"
+            test -s "$path"
+            expected="sha256:$(sha256sum "$path" | cut -d' ' -f1)"
+            if [[ "$name" == *.apk ]]; then
+              mime=application/vnd.android.package-archive
+            else
+              mime=text/plain
+            fi
+            response=$(curl --silent --show-error --fail-with-body --retry 2 --max-time 180 \
+              -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: $mime" \
+              --data-binary "@$path" "$upload?name=$name")
+            jq -e --arg name "$name" --arg digest "$expected" \
+              '.name == $name and .state == "uploaded" and .digest == $digest' <<< "$response"
+          done
+      - name: Verify clean install and startup on Android 10
+        if: ${{ !cancelled() && steps.android16.outcome == 'success' }}
+        env:
+          STORM_ANDROID_API: '29'
+          STORM_ANDROID_GPU: swiftshader
+          STORM_INSTALL_AUDIT: '1'
+        run: |
+          build="$RUNNER_TEMP/lightning-apks"
+          bash tools/smoke-pattng.sh "$build/"*ligh7ning.4_universal.apk "$build/"*personal-test_universal.apk \
+            "$GITHUB_WORKSPACE/dist/"*install-qa_universal.apk "$build/upgrade-old.apk" "$build/upgrade-new.apk"

@@ -47,6 +47,10 @@ until [[ "$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d 
 done
 timeout 15 adb shell getprop ro.build.version.sdk | tr -d '\r' | grep -Fx "$api"
 timeout 15 adb shell getprop ro.product.cpu.abi | tr -d '\r' | grep -Fx x86_64
+if [[ "${STORM_INSTALL_AUDIT:-0}" == 1 ]]; then
+  bash tools/smoke-apk-installation.sh "$@"
+  exit
+fi
 if [[ "${STORM_SIGNATURE_NOTIFICATION_ONLY:-0}" == 1 ]]; then
   # Android 10 system_server can start with night changes locked on a fresh emulator.
   # Seed the saved setting before this dedicated test boot, before any entitlement is activated.

@@ -1,9 +1,18 @@
+import com.android.build.api.variant.ResValue
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     id("com.jaredsburrows.license")
 }
+
+androidComponents.onVariants { variant ->
+    val shortcutPackage = variant.makeResValueKey("string", "lightning_shortcut_package")
+    variant.resValues.put(shortcutPackage, variant.applicationId.map { ResValue(it) })
+}
+
+val installationQa = providers.gradleProperty("LIGHTNING_INSTALL_QA").orNull == "true"
 
 android {
     namespace = "com.v2ray.ang"
@@ -17,8 +26,9 @@ android {
         applicationId = "com.ligh7ning.pattngbase"
         minSdk = 29
         targetSdk = 37
-        versionCode = 773
-        versionName = (project.findProperty("pattngVersion") as? String)?.takeIf { it.isNotBlank() } ?: "2.4.3-ligh7ning.11"
+        versionCode = 774
+        versionName = (project.findProperty("pattngVersion") as? String)?.takeIf { it.isNotBlank() } ?: "2.4.3-ligh7ning.12"
+        manifestPlaceholders["lightningAppLabel"] = "@string/app_name"
         val accountApi = providers.gradleProperty("LIGH7NING_ACCOUNT_API").orElse("").get().trim()
         require(accountApi.none { it == '"' || it == '\\' || it.isISOControl() }) { "Invalid account API origin" }
         buildConfigField("String", "ACCOUNT_API", "\"$accountApi\"")
@@ -51,6 +61,13 @@ android {
 
     buildTypes {
         release {
+            isDebuggable = false
+            if (installationQa) {
+                applicationIdSuffix = ".installqa"
+                versionNameSuffix = "-install-qa"
+                resValue("string", "lightning_install_qa_app_name", "Lightning Install Test")
+                manifestPlaceholders["lightningAppLabel"] = "@string/lightning_install_qa_app_name"
+            }
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
