@@ -22,6 +22,11 @@ jobs:
       ORG_GRADLE_PROJECT_LIGHTNING_ENTITLEMENT_KEYS: ${{ vars.LIGHTNING_STAGING_PUBLIC_KEYS }}
     steps:
       - uses: actions/checkout@v7
+      - name: Verify the destination is the private installation draft
+        if: github.ref == 'refs/heads/fix/android-apk-installation'
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases/468402199" --jq '{id, draft, tag_name}'
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/468402199" --jq .draft)" = true
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -99,6 +104,7 @@ jobs:
           printf 'Signing certificate SHA-256: %s\n' "$LIGHTNING_EXPECTED_CERT_SHA256" >> "$GITHUB_STEP_SUMMARY"
           cat dist/SHA256SUMS.txt >> "$GITHUB_STEP_SUMMARY"
       - name: Verify install, startup and upgrade on Android 16
+        id: android16
         env:
           STORM_ANDROID_API: '36'
           STORM_ANDROID_GPU: swangle
@@ -111,11 +117,27 @@ jobs:
         if: github.ref == 'refs/heads/fix/android-apk-installation'
         run: |
           set -euo pipefail
-          draft="repos/$GITHUB_REPOSITORY/releases/468402199"
-          tag=untagged-9b3df2f8bdc443b4d379
-          test "$(gh api "$draft" --jq 'select(.draft == true) | .tag_name')" = "$tag"
-          gh release upload "$tag" dist/Lightning_*.apk dist/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY"
+          release_id=468402199
+          draft="repos/$GITHUB_REPOSITORY/releases/$release_id"
+          test "$(gh api "$draft" --jq .draft)" = true
+          upload="https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$release_id/assets"
+          for path in dist/Lightning_*.apk dist/SHA256SUMS.txt; do
+            name="${path##*/}"
+            test -s "$path"
+            expected="sha256:$(sha256sum "$path" | cut -d' ' -f1)"
+            if [[ "$name" == *.apk ]]; then
+              mime=application/vnd.android.package-archive
+            else
+              mime=text/plain
+            fi
+            response=$(curl --silent --show-error --fail-with-body --retry 2 --max-time 180 \
+              -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: $mime" \
+              --data-binary "@$path" "$upload?name=$name")
+            jq -e --arg name "$name" --arg digest "$expected" \
+              '.name == $name and .state == "uploaded" and .digest == $digest' <<< "$response"
+          done
       - name: Verify clean install and startup on Android 10
+        if: ${{ !cancelled() && steps.android16.outcome == 'success' }}
         env:
           STORM_ANDROID_API: '29'
           STORM_ANDROID_GPU: swiftshader
