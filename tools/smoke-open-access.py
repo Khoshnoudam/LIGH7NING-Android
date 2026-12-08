@@ -13,6 +13,8 @@ if os.environ.get("STORM_ANDROID_IMAGE_TAG") == "default":
 shell("svc", "wifi", "disable")
 shell("svc", "data", "disable")
 tap(find("text", re.compile(r"English"), 60))
+if int(shell("getprop", "ro.build.version.sdk").strip()) >= 33:
+    tap(find("text", re.compile(r"Don[’']t allow", re.IGNORECASE), 25))
 tap(find("content-desc", "Select location", 45))
 find("text", "All (27)", 35)
 tap(find("text", "United States", 30))
