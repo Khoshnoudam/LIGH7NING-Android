@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.annotation.StringRes
 import com.google.gson.JsonParser
 import com.v2ray.ang.AppConfig
+import com.v2ray.ang.BuildConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.AetherEndpoint
 import com.v2ray.ang.dto.AetherRange
@@ -1061,6 +1062,7 @@ object AetherCoreManager {
 
     /** What to tell the user of the session core that ended on its own last, or was ended for it, in the words it ended with. */
     fun stoppedMessage(context: Context): String {
+        if (BuildConfig.OPEN_ACCESS) return context.getString(R.string.aether_core_stopped)
         val chainEnd = stoppedChainEnd
         val message = stoppedMessage(stoppedForEchKey, chainEnded = chainEnd != null)
         return if (chainEnd != null) context.getString(message, chainEnd) else context.getString(message)
@@ -1147,6 +1149,7 @@ object AetherCoreManager {
         if (text.isEmpty()) return
         // Psiphon's report of the countries it can leave from is kept for the editor's list.
         PsiphonServerList.regionsOf(text)?.let(PsiphonServerList::remember)
+        if (BuildConfig.OPEN_ACCESS) return
         val message = "[$source] $text"
         when (outputPriority(text)) {
             Log.ERROR -> LogUtil.e(AppConfig.TAG, message)

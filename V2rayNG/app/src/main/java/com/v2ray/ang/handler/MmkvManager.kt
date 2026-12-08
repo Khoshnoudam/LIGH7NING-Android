@@ -291,7 +291,7 @@ object MmkvManager {
         if (guid.isBlank()) {
             return null
         }
-        if (BuildConfig.OPEN_ACCESS) return LocationCatalog.personalProfile(guid)
+        if (BuildConfig.OPEN_ACCESS) LocationCatalog.personalProfile(guid)?.let { return it }
         if (LocationCatalog.managed(guid)) return LocationCatalog.managedProfile(guid)
         val json = profileFullStorage.decodeString(guid)
         if (json.isNullOrBlank()) {

@@ -26,6 +26,7 @@ import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.BrowserDialerMode
 import com.v2ray.ang.extension.delay
 import com.v2ray.ang.extension.isNotNullEmpty
+import com.v2ray.ang.handler.LocationCatalog
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.NotificationManager
 import com.v2ray.ang.handler.SettingsManager
@@ -257,11 +258,15 @@ object CoreServiceManager {
         goesOn: () -> Boolean = { true },
     ): Boolean {
         val guid = MmkvManager.getSelectServer() ?: error("No server selected")
-        val config = MmkvManager.decodeServerConfig(guid) ?: error("Failed to decode server config")
+        val config = if (BuildConfig.OPEN_ACCESS) {
+            LocationCatalog.personalProfile(guid) ?: throw StartFailure(service.getString(R.string.locations_title))
+        } else {
+            MmkvManager.decodeServerConfig(guid) ?: error("Failed to decode server config")
+        }
 
         LogUtil.i(AppConfig.TAG, "StartCore-Manager: Starting core loop for ${config.remarks}")
         val result = CoreConfigManager.getV2rayConfig(service, guid)
-        LogUtil.d(AppConfig.TAG, result.content)
+        if (!BuildConfig.OPEN_ACCESS) LogUtil.d(AppConfig.TAG, result.content)
         if (!result.status) {
             if (result.localizedError) throw StartFailure(result.errorMessage)
             error(result.errorMessage.ifBlank { "Failed to get V2Ray config" })
