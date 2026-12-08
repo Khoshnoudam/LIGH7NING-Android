@@ -17,6 +17,8 @@ if int(shell("getprop", "ro.build.version.sdk").strip()) >= 33:
     tap(find("text", re.compile(r"Don[’']t allow", re.IGNORECASE), 25))
 tap(find("content-desc", "Select location", 45))
 find("text", "All (27)", 35)
+tap(find("class", "android.widget.EditText", 15))
+shell("input", "text", "United")
 tap(find("text", "United States", 30))
 tap(find("text", "Offline US", 30))
 find("text", "Offline US", 25)
