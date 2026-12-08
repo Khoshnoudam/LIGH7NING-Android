@@ -1,6 +1,7 @@
 package com.v2ray.ang.handler
 
 import android.content.Context
+import com.v2ray.ang.AngApplication
 import com.v2ray.ang.BuildConfig
 import com.v2ray.ang.account.AccountRuntime
 import com.v2ray.ang.dto.entities.ProfileItem
@@ -26,8 +27,34 @@ internal object LocationCatalog {
     const val FILE_NAME = "ligh7ning-locations.txt"
     private const val MAX_BYTES = 256_000
     private const val MAX_LOCATIONS = 200
+    private const val PERSONAL_FILE = "lightning-open-access-locations.txt"
+
+    // The signed assets are canonical for this installation. Never consult the old MMKV profiles
+    // or an on-device provisioned file. Installing a new version replaces this process cache.
+    private val personalCatalog by lazy {
+        runCatching {
+            AngApplication.application.assets.open(PERSONAL_FILE).bufferedReader().use { reader ->
+                validatePersonal(reader.readText()).associateBy { it.location.id }
+            }
+        }.getOrDefault(emptyMap())
+    }
 
     internal class Source(val location: CatalogLocation, val link: String)
+
+    internal fun validatePersonal(contents: String): List<Source> {
+        require(contents.length in 1..MAX_BYTES)
+        val sources = parse(contents)
+        require(sources.size == 27 && sources.map { it.location.code }.distinct().size == sources.size)
+        for (source in sources) {
+            val profile = decode(source)
+            require(profile.aetherProtocol == "masque" && profile.aetherTransport == "h2" &&
+                profile.aetherScanMode == "balanced" && profile.aetherIpVersion == "both" &&
+                profile.aetherMasqueSni == "chatgpt.com" && profile.aetherPsiphon == "chain" &&
+                profile.aetherPsiphonMode == "auto" && profile.aetherPsiphonRegion == source.location.code &&
+                !profile.server.isNullOrBlank())
+        }
+        return sources
+    }
 
     internal fun parse(contents: String): List<Source> {
         val lines = contents.removePrefix("\uFEFF").lineSequence().map(String::trim)
@@ -54,6 +81,10 @@ internal object LocationCatalog {
 
     /** Parse the complete catalog before publishing anything to the existing profile store. */
     fun load(context: Context): List<CatalogLocation> {
+        if (BuildConfig.OPEN_ACCESS) {
+            check(personalCatalog.isNotEmpty()) { "The personal catalog could not be loaded" }
+            return personalCatalog.values.map(Source::location)
+        }
         if (BuildConfig.LIGHTNING_ENTITLEMENT_KEYS.isNotBlank()) {
             val protectedCatalog = AccountRuntime.store.catalog() ?: return emptyList()
             return parse(protectedCatalog).map(Source::location)
@@ -70,6 +101,8 @@ internal object LocationCatalog {
 
     fun managed(id: String): Boolean =
         BuildConfig.LIGHTNING_ENTITLEMENT_KEYS.isNotBlank() && AccountRuntime.store.managedLocation(id)
+
+    fun personalProfile(id: String): ProfileItem? = personalCatalog[id]?.let(::decode)
 
     fun managedProfile(id: String): ProfileItem? {
         val catalog = AccountRuntime.store.catalog() ?: return null

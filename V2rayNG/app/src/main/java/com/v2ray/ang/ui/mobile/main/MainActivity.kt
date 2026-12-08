@@ -27,6 +27,7 @@ import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.account.AccessStatus
 import com.v2ray.ang.account.AccountRuntime
+import com.v2ray.ang.BuildConfig
 import com.v2ray.ang.core.LauncherManager
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.EConfigType
@@ -109,7 +110,7 @@ open class MainActivity : HelperBaseComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         mainViewModel.onAction(MainAction.Initialize)
-        lifecycleScope.launch {
+        if (!BuildConfig.OPEN_ACCESS) lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 coroutineScope {
                     launch {
@@ -357,7 +358,7 @@ open class MainActivity : HelperBaseComponentActivity() {
     }
 
     private fun requireSubscription(): Boolean {
-        val allowed = AccountRuntime.state.value.entitlement.allowed
+        val allowed = BuildConfig.OPEN_ACCESS || AccountRuntime.state.value.entitlement.allowed
         if (!allowed) toast(R.string.account_required)
         return allowed
     }

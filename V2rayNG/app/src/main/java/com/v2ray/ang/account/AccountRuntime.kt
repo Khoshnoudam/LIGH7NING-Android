@@ -20,6 +20,7 @@ import kotlinx.coroutines.withContext
 internal object AccountRuntime {
     val store by lazy { AccountStore(AngApplication.application) }
     val backend: AccountBackend by lazy {
+        check(!BuildConfig.OPEN_ACCESS) { "Account services are unavailable in the personal edition" }
         if (BuildConfig.LIGHTNING_ENTITLEMENT_KEYS.isNotBlank()) {
             HubAccountBackend(BuildConfig.ACCOUNT_API, BuildConfig.LIGHTNING_ENTITLEMENT_KEYS, store)
         } else {

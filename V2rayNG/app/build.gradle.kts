@@ -13,6 +13,22 @@ androidComponents.onVariants { variant ->
 }
 
 val installationQa = providers.gradleProperty("LIGHTNING_INSTALL_QA").orNull == "true"
+val accessMode = providers.gradleProperty("LIGHTNING_ACCESS_MODE").orElse("COMMERCIAL").get()
+require(accessMode == "OPEN" || accessMode == "COMMERCIAL") { "Invalid LIGHTNING_ACCESS_MODE" }
+val openAccess = accessMode == "OPEN"
+val openAccessAssets = rootProject.file("private-open-access")
+val openAccessCatalog = openAccessAssets.resolve("lightning-open-access-locations.txt")
+if (openAccess) {
+    require(!installationQa && !providers.gradleProperty("ABI_FILTERS").isPresent) { "OPEN requires standalone packaging" }
+    require(openAccessAssets.listFiles()?.toList() == listOf(openAccessCatalog) && openAccessCatalog.isFile &&
+        openAccessCatalog.length() in 1..256_000 && openAccessCatalog.readLines().count { it.trim().startsWith("aether://") } == 27) {
+        "OPEN requires the validated 27-location catalog as the only file in private-open-access"
+    }
+    require(!file("src/main/assets/ligh7ning-locations.txt").exists()) { "Remove the legacy build input before building OPEN" }
+    androidComponents.beforeVariants(androidComponents.selector().withBuildType("release")) { variant ->
+        variant.enableUnitTest = true
+    }
+}
 
 android {
     namespace = "com.v2ray.ang"
@@ -36,11 +52,13 @@ android {
         val entitlementKeys = providers.gradleProperty("LIGHTNING_ENTITLEMENT_KEYS").orElse("").get().trim()
         require(entitlementKeys.matches(Regex("[A-Za-z0-9_=:,;-]*"))) { "Invalid Lightning public keys" }
         buildConfigField("String", "LIGHTNING_ENTITLEMENT_KEYS", "\"$entitlementKeys\"")
+        buildConfigField("boolean", "OPEN_ACCESS", "false")
+        if (openAccess) ndk.abiFilters.addAll(listOf("arm64-v8a", "armeabi-v7a", "x86_64"))
 
         val abiFilterList = (properties["ABI_FILTERS"] as? String)?.split(';')
         splits {
             abi {
-                isEnable = true
+                isEnable = !openAccess
                 reset()
                 if (!abiFilterList.isNullOrEmpty()) {
                     include(*abiFilterList.toTypedArray())
@@ -62,7 +80,15 @@ android {
     buildTypes {
         release {
             isDebuggable = false
-            if (installationQa) {
+            if (openAccess) {
+                applicationIdSuffix = ".personal"
+                versionNameSuffix = "-open-access-qa"
+                buildConfigField("boolean", "OPEN_ACCESS", "true")
+                buildConfigField("String", "ACCOUNT_API", "\"\"")
+                buildConfigField("String", "LIGHTNING_ENTITLEMENT_KEYS", "\"\"")
+                resValue("string", "lightning_personal_app_name", "Lightning Personal")
+                manifestPlaceholders["lightningAppLabel"] = "@string/lightning_personal_app_name"
+            } else if (installationQa) {
                 applicationIdSuffix = ".installqa"
                 versionNameSuffix = "-install-qa"
                 resValue("string", "lightning_install_qa_app_name", "Lightning Install Test")
@@ -94,6 +120,7 @@ android {
             jniLibs.srcDirs("libs")
             assets.srcDir(rootProject.file("../design/storm-glass/packaging"))
         }
+        if (openAccess) getByName("release").assets.srcDir(openAccessAssets)
     }
 
     compileOptions {
@@ -191,6 +218,9 @@ android {
             // The key is @API(status = EXPERIMENTAL) in JUnit 6; after a JUnit upgrade, check
             // that a temporary `@Test fun probe() = 1` still fails the unit test task.
             it.systemProperty("junit.platform.discovery.issue.severity.critical", "WARNING")
+            if (openAccess && it.name == "testPlaystoreReleaseUnitTest") {
+                it.systemProperty("lightning.open.catalog", openAccessCatalog.absolutePath)
+            }
         }
     }
 

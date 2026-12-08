@@ -1,12 +1,17 @@
 package com.v2ray.ang.handler
 
+import com.v2ray.ang.BuildConfig
+import com.v2ray.ang.account.AccountRuntime
 import com.v2ray.ang.vm.quickestGateways
 import com.v2ray.ang.vm.quickestTunnel
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.io.File
+import java.util.Locale
 
 class LocationCatalogTest {
     private val section = """
@@ -33,6 +38,23 @@ class LocationCatalogTest {
     fun rejectsAmbiguousOrIncompletePrivateData() {
         assertThrows(IllegalArgumentException::class.java) { LocationCatalog.parse(section + "\nMissing a route") }
         assertThrows(IllegalArgumentException::class.java) { LocationCatalog.parse(section.replace("region=GB", "region=GB&region=AU")) }
+    }
+
+    @Test
+    fun personalCatalogParsesUnderTheRealPolicyAndCannotUseTheAccountBackend() {
+        val input = System.getProperty("lightning.open.catalog")
+        assertEquals(input != null, BuildConfig.OPEN_ACCESS)
+        if (input == null) return
+        assertTrue(BuildConfig.APPLICATION_ID.endsWith(".personal"))
+        assertTrue(BuildConfig.ACCOUNT_API.isEmpty() && BuildConfig.LIGHTNING_ENTITLEMENT_KEYS.isEmpty())
+        assertThrows(IllegalStateException::class.java) { AccountRuntime.backend }
+        val catalog = try {
+            LocationCatalog.validatePersonal(File(input).readText())
+        } catch (_: Exception) {
+            throw AssertionError("The private catalog did not pass validation with the Android parser")
+        }
+        assertEquals(27, catalog.map { it.location.id }.distinct().size)
+        assertEquals(Locale.US.country, catalog.last().location.code)
     }
 
     @Test

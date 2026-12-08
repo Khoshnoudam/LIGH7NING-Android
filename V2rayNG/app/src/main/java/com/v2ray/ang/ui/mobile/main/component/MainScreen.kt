@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.v2ray.ang.BuildConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.account.AccessStatus
 import com.v2ray.ang.account.AccountRuntime
@@ -43,10 +44,10 @@ fun MainScreen(
     val ui by mainViewModel.uiState.collectAsStateWithLifecycle()
     val traffic by mainViewModel.dashboardTraffic.collectAsStateWithLifecycle()
     val catalog by mainViewModel.locations.state.collectAsStateWithLifecycle()
-    val accountModel: AccountViewModel = viewModel()
+    val accountModel = if (BuildConfig.OPEN_ACCESS) null else viewModel<AccountViewModel>()
     val account by AccountRuntime.state.collectAsStateWithLifecycle()
     val accessStatus = account.entitlement.status
-    val permitted = accessStatus == AccessStatus.ACTIVE_SUBSCRIPTION || accessStatus == AccessStatus.ACTIVE_FREE_TRIAL
+    val permitted = BuildConfig.OPEN_ACCESS || account.entitlement.allowed
     var accountPage by rememberSaveable { mutableStateOf<AccountPage?>(null) }
     var redemptionBack by rememberSaveable { mutableStateOf(AccountPage.OVERVIEW) }
     var showSubscription by rememberSaveable { mutableStateOf(false) }
@@ -130,7 +131,7 @@ fun MainScreen(
     BackHandler(showLocations, onBack = back)
 
     val closeAccount = {
-        if (accountModel.form.value.result.status != CodeStatus.ACTIVATING) {
+        if (accountModel != null && accountModel.form.value.result.status != CodeStatus.ACTIVATING) {
             accountModel.begin(RedemptionKind.SUBSCRIPTION)
             accountPage = when (accountPage) {
                 AccountPage.OVERVIEW, null -> null
@@ -141,7 +142,7 @@ fun MainScreen(
         }
     }
     BackHandler(accountPage != null, onBack = closeAccount)
-    accountPage?.let { page ->
+    if (accountModel != null) accountPage?.let { page ->
         AccountScreen(accountModel, page, {
             if (it == AccountPage.REDEEM || it == AccountPage.TRIAL) redemptionBack = page
             accountPage = it
@@ -157,7 +158,7 @@ fun MainScreen(
         showSubscription = false
         accountPage = AccountPage.MANAGE
     }
-    if (showActivated) {
+    if (accountModel != null && showActivated) {
         MidnightDialog(stringResource(R.string.account_redeem_done), stringResource(R.string.account_redeem_done_body),
             R.drawable.signature_success, StormColors.Emerald, { showActivated = false }) {
             MidnightButton(stringResource(android.R.string.ok), { showActivated = false }, primary = true)
@@ -217,7 +218,7 @@ fun MainScreen(
                 showLocations = false
                 countryCode = null
             },
-            onDonate = { accountPage = AccountPage.MANAGE },
+            onDonate = if (accountModel == null) null else ({ accountPage = AccountPage.MANAGE }),
         )
     } else {
         StormDashboard(
@@ -244,13 +245,13 @@ fun MainScreen(
             },
             onProfiles = { if (permitted) showLocations = true else showSubscription = true },
             onSettings = { onNavigate(MainDestination.Settings) },
-            onSubscription = { accountPage = AccountPage.MANAGE },
+            onSubscription = if (accountModel == null) null else ({ accountPage = AccountPage.MANAGE }),
             insightsSelected = showPing,
             onInsights = {
                 if (permitted) { showPing = true; if (!isTesting) runPing() }
                 else showSubscription = true
             },
-            onAbout = { accountPage = AccountPage.OVERVIEW },
+            onAbout = if (accountModel == null) null else ({ accountPage = AccountPage.OVERVIEW }),
         )
     }
 }

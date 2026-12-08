@@ -11,6 +11,7 @@ import android.os.ParcelFileDescriptor
 import android.system.OsConstants
 import androidx.core.content.ContextCompat
 import com.v2ray.ang.AppConfig
+import com.v2ray.ang.BuildConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.account.AccessStatus
 import com.v2ray.ang.account.AccountRuntime
@@ -41,6 +42,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -54,6 +56,7 @@ import java.net.InetSocketAddress
 object CoreServiceManager {
 
     private const val AETHER_WARM_UP_MS = 30_000L
+    private const val PERSONAL_AETHER_WARM_UP_MS = 120_000L
 
     private val coreController: CoreController = CoreNativeManager.newCoreController(CoreCallback())
     private val mMsgReceive = ReceiveMessageHandler()
@@ -126,6 +129,10 @@ object CoreServiceManager {
         val service = control.getService()
         registerCommandReceiver(service)
         accessJob = accessScope.launch {
+            if (BuildConfig.OPEN_ACCESS) {
+                start()
+                return@launch
+            }
             var access = AccountRuntime.readPersisted()
             if (access.status == AccessStatus.UNKNOWN || access.status == AccessStatus.VALIDATION_ERROR) {
                 access = AccountRuntime.refresh()
@@ -443,9 +450,24 @@ object CoreServiceManager {
         MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_CONNECTING, connecting)
         NotificationManager.setStatusLine(connecting)
         aetherWarmUpJob = aetherScope.launch {
-            var listening = false
-            while (isActive && !listening && AetherCoreManager.isRunning) {
-                listening = AetherCoreManager.awaitListening(AETHER_WARM_UP_MS)
+            val listening = if (BuildConfig.OPEN_ACCESS) {
+                AetherCoreManager.awaitListening(PERSONAL_AETHER_WARM_UP_MS)
+            } else {
+                var ready = false
+                while (isActive && !ready && AetherCoreManager.isRunning) {
+                    ready = AetherCoreManager.awaitListening(AETHER_WARM_UP_MS)
+                }
+                ready
+            }
+            if (BuildConfig.OPEN_ACCESS && AetherCoreManager.isRunning && (!listening || !canCarryPersonalTraffic())) {
+                withContext(Dispatchers.Main.immediate) {
+                    val control = serviceControl?.get()?.takeIf { it.getService() === service } ?: return@withContext
+                    if (!isRunning()) return@withContext
+                    LogUtil.w(AppConfig.TAG, "Personal ${service.javaClass.simpleName} warm-up failed, guid=$guid")
+                    MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_START_FAILURE, service.getString(R.string.connection_test_fail))
+                    control.stopService()
+                }
+                return@launch
             }
             when (AetherCoreManager.warmUpOutcome(listening, isActive, isRunning())) {
                 AetherCoreManager.WarmUpOutcome.ABANDONED -> Unit
@@ -459,6 +481,12 @@ object CoreServiceManager {
             }
         }
     }
+
+    private suspend fun canCarryPersonalTraffic(): Boolean =
+        listOf(AppConfig.DELAY_TEST_URL, AppConfig.DELAY_TEST_URL2).any { url ->
+            currentCoroutineContext().ensureActive()
+            runCatching { coreController.measureDelay(url) >= 0 }.getOrDefault(false)
+        }
 
     private fun isAetherWarmingUp(): Boolean = aetherWarmUpJob?.isActive == true
 

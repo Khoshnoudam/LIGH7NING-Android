@@ -86,9 +86,9 @@ internal fun StormDashboard(
     onToggle: () -> Unit,
     onProfiles: () -> Unit,
     onSettings: () -> Unit,
-    onSubscription: () -> Unit,
+    onSubscription: (() -> Unit)?,
     onInsights: () -> Unit,
-    onAbout: () -> Unit,
+    onAbout: (() -> Unit)?,
     locked: Boolean = false,
     insightsSelected: Boolean = false,
 ) {
@@ -215,7 +215,7 @@ private fun stormStatus(phase: StormPhase) = when (phase) {
 private fun StormHeader(
     phase: StormPhase,
     onSettings: () -> Unit,
-    onSubscription: () -> Unit,
+    onSubscription: (() -> Unit)?,
     modifier: Modifier,
 ) {
     val status = stringResource(stormStatus(phase))
@@ -231,7 +231,9 @@ private fun StormHeader(
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-            StormGlassIconButton(R.drawable.signature_crown, stringResource(R.string.account_overview), onSubscription, premium = true)
+            if (onSubscription != null) {
+                StormGlassIconButton(R.drawable.signature_crown, stringResource(R.string.account_overview), onSubscription, premium = true)
+            }
             StormGlassIconButton(R.drawable.signature_settings, stringResource(R.string.title_settings), onSettings)
         }
     }
@@ -326,7 +328,7 @@ private fun StormServerCard(profile: CatalogLocation?, ping: Long?, locked: Bool
 }
 
 @Composable
-internal fun StormNavigation(onInsights: () -> Unit, onProfiles: () -> Unit, onAbout: () -> Unit, modifier: Modifier,
+internal fun StormNavigation(onInsights: () -> Unit, onProfiles: () -> Unit, onAbout: (() -> Unit)?, modifier: Modifier,
     locked: Boolean = false, insightsSelected: Boolean = false) {
     Row(modifier.height(57.dp).stormGlass(CircleShape)
         .padding(3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -335,7 +337,7 @@ internal fun StormNavigation(onInsights: () -> Unit, onProfiles: () -> Unit, onA
         NavigationMark(IconMark.Gauge, stringResource(R.string.storm_insights), onInsights, Modifier.weight(1f), insightsSelected)
         NavigationMark(if (locked) IconMark.Lock else IconMark.Globe, stringResource(R.string.locations_title),
             onProfiles, Modifier.weight(1f))
-        NavigationMark(IconMark.Person, stringResource(R.string.account_title), onAbout, Modifier.weight(1f))
+        if (onAbout != null) NavigationMark(IconMark.Person, stringResource(R.string.account_title), onAbout, Modifier.weight(1f))
     }
 }
 

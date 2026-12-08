@@ -79,7 +79,7 @@ internal fun LocationPicker(
     onFastest: () -> Unit,
     onCountry: (String) -> Unit,
     onSelect: (String) -> Unit,
-    onDonate: () -> Unit,
+    onDonate: (() -> Unit)?,
 ) {
     val search = rememberTextFieldState()
     var filter by rememberSaveable { mutableStateOf(LocationFilter.ALL) }
@@ -112,7 +112,9 @@ internal fun LocationPicker(
                 }
                 StormGlassIconButton(R.drawable.signature_refresh, stringResource(R.string.locations_refresh), onRefresh,
                     busy = state.refreshing || state.loading)
-                StormGlassIconButton(R.drawable.signature_crown, stringResource(R.string.account_overview), onDonate, premium = true)
+                if (onDonate != null) {
+                    StormGlassIconButton(R.drawable.signature_crown, stringResource(R.string.account_overview), onDonate, premium = true)
+                }
             }
 
             when {

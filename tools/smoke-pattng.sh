@@ -5,7 +5,7 @@ build_dir="$(mktemp -d)"
 export ANDROID_AVD_HOME="$build_dir/avd"
 mkdir -p "$ANDROID_AVD_HOME"
 api="${STORM_ANDROID_API:-29}"
-image="system-images;android-$api;google_apis;x86_64"
+image="system-images;android-$api;${STORM_ANDROID_IMAGE_TAG:-google_apis};x86_64"
 name='ligh7ning-pattng'
 app='com.ligh7ning.pattngbase'
 sdkmanager emulator "$image"
@@ -49,6 +49,12 @@ timeout 15 adb shell getprop ro.build.version.sdk | tr -d '\r' | grep -Fx "$api"
 timeout 15 adb shell getprop ro.product.cpu.abi | tr -d '\r' | grep -Fx x86_64
 if [[ "${STORM_INSTALL_AUDIT:-0}" == 1 ]]; then
   bash tools/smoke-apk-installation.sh "$@"
+  exit
+fi
+if [[ "${STORM_OPEN_SMOKE:-0}" == 1 ]]; then
+  timeout --kill-after=10 180 adb install --no-streaming "$1"
+  timeout 30 adb shell am start -W -n com.ligh7ning.pattngbase.personal/com.v2ray.ang.ui.mobile.main.MainActivity
+  python3 tools/smoke-open-access.py
   exit
 fi
 if [[ "${STORM_SIGNATURE_NOTIFICATION_ONLY:-0}" == 1 ]]; then

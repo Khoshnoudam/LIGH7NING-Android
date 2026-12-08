@@ -73,3 +73,4 @@ V2rayNG/app/src/main/assets/psiphon_servers.stamp
 
 # Location list supplied for the APK at build time.
 /V2rayNG/app/src/main/assets/ligh7ning-locations.txt
+/V2rayNG/private-open-access/
