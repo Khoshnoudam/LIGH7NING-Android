@@ -1,3 +1,4 @@
+import com.android.build.api.variant.HostTestBuilder
 import com.android.build.api.variant.ResValue
 
 plugins {
@@ -26,7 +27,7 @@ if (openAccess) {
     }
     require(!file("src/main/assets/ligh7ning-locations.txt").exists()) { "Remove the legacy build input before building OPEN" }
     androidComponents.beforeVariants(androidComponents.selector().withBuildType("release")) { variant ->
-        variant.enableUnitTest = true
+        requireNotNull(variant.hostTests[HostTestBuilder.UNIT_TEST_TYPE]).enable = true
     }
 }
 
